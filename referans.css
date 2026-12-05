@@ -59,3 +59,5 @@ main{position:relative;isolation:isolate}
  .hero .cinema::after{background:none}
  .hero .cinema.theme-minikpark img{object-position:center}
 }
+
+.studio-header-mark{display:block;width:clamp(140px,15vw,208px);height:auto}.studio-footer-mark{display:block;width:155px;height:auto;margin:0 0 .45rem}@media(max-width:380px){.studio-header-mark{width:120px}}
