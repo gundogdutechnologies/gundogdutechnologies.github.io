@@ -1848,7 +1848,13 @@ window.addEventListener('load',()=>{
 })();
 
 </script>
-<script src="server-integration/gnd-update.js"></script>
-  <script src="gnd-support.js" data-game-id="resonance" data-game-name="GND Resonance" data-game-version="0.8.0" defer></script>
+<script>
+if (window.self === window.top && window.Capacitor) {
+  var s1 = document.createElement('script'); s1.src = 'server-integration/gnd-update.js'; document.body.appendChild(s1);
+  var s2 = document.createElement('script'); s2.src = 'gnd-support.js'; s2.defer = true;
+  s2.setAttribute('data-game-id','resonance'); s2.setAttribute('data-game-name','GND Resonance'); s2.setAttribute('data-game-version','0.8.0');
+  document.body.appendChild(s2);
+}
+</script>
 </body>
 </html>

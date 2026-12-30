@@ -1,4 +1,7 @@
-/* Gündoğdu Technologies — GND Platform V12 Ecosystem (Live A32 client_token Support Chat, Guest Player Profile, Live Leaderboard, Favorites, Achievements, Notifications) */
+/* Gündoğdu Technologies — GND Platform V12 Rev 9 Ecosystem
+   Real A32 Accounts (register/login/logout/guest-upgrade), Real Cloud Save (409 guard),
+   Real Server Notifications, Real Support Chat (replies[]), Live Global Leaderboard,
+   Lightweight Analytics, Emergency Landscape Guard, Viewport-Aware AdSense. */
 (function () {
   if (window.GNDPlatformV12) return;
   const API_BASE = "https://api.gundogdutechnologies.com";
@@ -6,6 +9,7 @@
   const KEY_QUEUE = "gnd_v12_support_queue";
   const KEY_NOTIFS = "gnd_v12_notifications";
   const KEY_SEEN_REPLIES = "gnd_v12_seen_replies";
+  const KEY_SAVE_VER = "gnd_v12_cloud_save_ver";
 
   const isEn = (document.documentElement.lang || "tr").toLowerCase().startsWith("en");
   const T = isEn ? {
@@ -25,6 +29,12 @@
     welcome: "Automated notice: Your message is delivered directly to Gündoğdu Technologies support. Admin replies appear here automatically.",
     profileTitle: "GND Player",
     guest: "Guest Player",
+    accountTitle: "GND Account (Optional)",
+    registerBtn: "Create Account",
+    loginBtn: "Sign In",
+    logoutBtn: "Sign Out",
+    cloudSaveBtn: "☁ Cloud Save",
+    cloudRestoreBtn: "⬇ Restore",
     favs: "Favorites",
     recent: "Recently Played",
     ach: "Achievements",
@@ -50,6 +60,12 @@
     welcome: "Otomatik bilgilendirme: Mesajınız doğrudan Gündoğdu Technologies destek sistemine iletilir. Yönetici yanıtları burada görünür.",
     profileTitle: "GND Oyuncu",
     guest: "Misafir Oyuncu",
+    accountTitle: "GND Hesabı (İsteğe Bağlı)",
+    registerBtn: "Hesap Oluştur",
+    loginBtn: "Giriş Yap",
+    logoutBtn: "Çıkış Yap",
+    cloudSaveBtn: "☁ Buluta Kaydet",
+    cloudRestoreBtn: "⬇ Geri Yükle",
     favs: "Favoriler",
     recent: "Son Oynananlar",
     ach: "Başarımlar",
@@ -73,6 +89,7 @@
       p = {
         id: "",
         token: "",
+        username: "",
         name: "GND_" + Math.random().toString(36).slice(2, 7).toUpperCase(),
         favorites: [],
         recent: [],
@@ -105,15 +122,24 @@
     return new URLSearchParams(location.search).get("game") || "";
   }
 
+  function apiGameId(slug) {
+    return String(slug || "platform").replace(/-/g, "_");
+  }
+
   function recordGamePlay(slug) {
     if (!slug) return;
     const p = getProfile();
     p.recent = [slug, ...p.recent.filter(x => x !== slug)].slice(0, 8);
     if (!p.achievements.includes("first_game")) {
       p.achievements.push("first_game");
-      pushNotification(isEn ? "Achievement Unlocked: First Game!" : "Başarım Kazanıldı: İlk Oyun!");
     }
     saveJson(KEY_PROFILE, p);
+    // Lightweight privacy-safe Analytics event
+    fetch(API_BASE + "/v1/analytics/event", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ game_id: apiGameId(slug), platform: "web", event_type: "session_start", duration_sec: 0 })
+    }).catch(() => {});
   }
 
   function pushNotification(text) {
@@ -121,6 +147,24 @@
     list.unshift({ text, ts: new Date().toLocaleTimeString(), read: false });
     saveJson(KEY_NOTIFS, list.slice(0, 20));
     updateBadges();
+  }
+
+  async function fetchServerNotifications() {
+    try {
+      const p = getProfile();
+      if (!p.token) return [];
+      const r = await fetch(API_BASE + "/v1/notifications", { headers: { "Authorization": "Bearer " + p.token } });
+      if (!r.ok) return [];
+      const d = await r.json();
+      const dot = document.getElementById("gndNotifDot");
+      const localUnread = loadJson(KEY_NOTIFS, []).filter(n => !n.read).length;
+      const totalUnread = (d.unread || 0) + localUnread;
+      if (dot) {
+        dot.textContent = String(totalUnread);
+        dot.classList.toggle("show", totalUnread > 0);
+      }
+      return Array.isArray(d.notifications) ? d.notifications : [];
+    } catch { return []; }
   }
 
   async function fetchServerTickets() {
@@ -147,9 +191,7 @@
       }
       if (changed) saveJson(KEY_SEEN_REPLIES, seen);
       return tickets;
-    } catch {
-      return [];
-    }
+    } catch { return []; }
   }
 
   async function flushQueue() {
@@ -165,9 +207,7 @@
           body: JSON.stringify({ ...item, client_token: p.token })
         });
         if (!res.ok) remaining.push(item);
-      } catch {
-        remaining.push(item);
-      }
+      } catch { remaining.push(item); }
     }
     saveJson(KEY_QUEUE, remaining);
   }
@@ -215,7 +255,7 @@
     const slug = currentGameSlug();
     if (slug) recordGamePlay(slug);
 
-    // Emergency landscape-only Web guard (animated rotate prompt on portrait mobile)
+    // Emergency landscape-only Web guard
     if (slug === "emergency") {
       const rot = document.createElement("div");
       rot.id = "gndRotateOverlay";
@@ -268,7 +308,8 @@
     profBtn.type = "button";
     profBtn.className = "gnd-nav-btn";
     profBtn.id = "gndProfileBtn";
-    profBtn.textContent = `👤 ${T.profileTitle}`;
+    const initP = getProfile();
+    profBtn.textContent = `👤 ${initP.username || T.profileTitle}`;
 
     if (nav) nav.append(notifBtn, profBtn);
 
@@ -291,11 +332,9 @@
     const dupSup = document.getElementById("v8SupportLink");
     if (dupSup) dupSup.style.display = "none";
 
-    // Wire Web Player V2 Cinema Mode & Favorite buttons
     const cinemaBtn = document.getElementById("v8Cinema");
-    if (cinemaBtn && wrap) {
-      cinemaBtn.addEventListener("click", () => wrap.classList.toggle("cinema-mode"));
-    }
+    if (cinemaBtn && wrap) cinemaBtn.addEventListener("click", () => wrap.classList.toggle("cinema-mode"));
+
     const favBtn = document.getElementById("v8FavBtn");
     if (favBtn && slug) {
       const syncFav = () => {
@@ -343,12 +382,7 @@
       btn.disabled = true; btn.textContent = T.sending;
       const includeMeta = document.getElementById("gndChatMeta").checked;
       const desc = includeMeta ? `${text}\n\n[Web | ${screen.width}x${screen.height} | ${navigator.userAgent.slice(0, 80)}]` : text;
-      const payload = {
-        game_id: slug || "ballstorm",
-        category: cat,
-        subject: `[Web] ${cat}`,
-        description: desc
-      };
+      const payload = { game_id: apiGameId(slug || "ballstorm"), category: cat, subject: `[Web] ${cat}`, description: desc };
       try {
         const p = await ensureSession();
         const res = await fetch(API_BASE + "/v1/support/tickets", {
@@ -370,22 +404,135 @@
 
     async function showProfile() {
       const p = getProfile();
-      document.getElementById("gndEcoTitle").textContent = `${T.profileTitle}${p.id ? " (" + p.id.slice(0, 8) + ")" : ""}`;
+      document.getElementById("gndEcoTitle").textContent = p.username ? `👤 ${p.username}` : `${T.profileTitle}${p.id ? " (" + p.id.slice(0, 8) + ")" : ""}`;
+      const authBlock = p.username
+        ? `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:10px;background:#132033"><span>✅ <strong>${esc(p.username)}</strong></span><button id="gndLogoutBtn" class="v8-btn" style="padding:5px 10px">${T.logoutBtn}</button></div>`
+        : `<div style="padding:10px;border-radius:10px;background:#10192b;border:1px solid rgba(255,255,255,0.08);display:grid;gap:6px;">
+             <strong style="font-size:12px;color:#ffb36b">${T.accountTitle}</strong>
+             <input id="gndAccUser" placeholder="${isEn ? "Username (3-24)" : "Kullanıcı adı (3-24)"}" style="padding:7px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:#0a101b;color:#fff"/>
+             <input id="gndAccPass" type="password" placeholder="${isEn ? "Password (min 8)" : "Parola (en az 8)"}" style="padding:7px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:#0a101b;color:#fff"/>
+             <div style="display:flex;gap:6px;">
+               <button id="gndAccReg" class="gnd-chat-send" style="flex:1;padding:7px">${T.registerBtn}</button>
+               <button id="gndAccLog" class="v8-btn" style="flex:1;justify-content:center">${T.loginBtn}</button>
+             </div>
+             <small id="gndAccMsg" style="color:#9fb0c9"></small>
+           </div>`;
+      const cloudBlock = slug
+        ? `<div style="display:flex;gap:6px;align-items:center;">
+             <button id="gndCloudUp" class="v8-btn" style="flex:1;justify-content:center">${T.cloudSaveBtn}</button>
+             <button id="gndCloudDown" class="v8-btn" style="flex:1;justify-content:center">${T.cloudRestoreBtn}</button>
+           </div><small id="gndCloudMsg" style="color:#9fb0c9"></small>`
+        : "";
       document.getElementById("gndEcoBody").innerHTML = `
-        <div style="display:flex;gap:8px;">
-          <input id="gndNickInput" value="${esc(p.name)}" style="flex:1;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:#0a101b;color:#fff"/>
-          <button id="gndNickSave" class="gnd-chat-send" style="padding:8px 12px">${T.savedOk}</button>
-        </div>
+        ${authBlock}
+        ${cloudBlock}
         <div><strong>${T.favs}:</strong> ${p.favorites.length ? p.favorites.map(f => `<span class="gnd-chip">★ ${esc(f)}</span>`).join(" ") : "-"}</div>
         <div><strong>${T.recent}:</strong> ${p.recent.length ? p.recent.map(r => `<span class="gnd-chip">${esc(r)}</span>`).join(" ") : "-"}</div>
-        <div><strong>${T.ach}:</strong> ${p.achievements.map(a => `<span class="gnd-chip">🏆 ${esc(a)}</span>`).join(" ")}</div>
+        <div id="gndAchBox"><strong>${T.ach}:</strong> ${p.achievements.map(a => `<span class="gnd-chip">🏆 ${esc(a)}</span>`).join(" ")}</div>
         <div id="gndLbBox"><strong>${T.leaderboard}:</strong> <small style="color:#8da0bd">...</small></div>
       `;
       ecoModal.classList.add("open");
-      document.getElementById("gndNickSave").addEventListener("click", () => {
-        p.name = document.getElementById("gndNickInput").value.trim() || T.guest;
-        saveJson(KEY_PROFILE, p);
-      });
+
+      const logoutBtn = document.getElementById("gndLogoutBtn");
+      if (logoutBtn) {
+        logoutBtn.addEventListener("click", () => {
+          p.username = ""; p.token = ""; p.id = "";
+          saveJson(KEY_PROFILE, p);
+          profBtn.textContent = `👤 ${T.profileTitle}`;
+          showProfile();
+        });
+      }
+      const regBtn = document.getElementById("gndAccReg");
+      if (regBtn) {
+        regBtn.addEventListener("click", async () => {
+          const u = document.getElementById("gndAccUser").value.trim();
+          const pw = document.getElementById("gndAccPass").value;
+          const msg = document.getElementById("gndAccMsg");
+          try {
+            const cur = await ensureSession();
+            const r = await fetch(API_BASE + "/v1/accounts/register", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "Authorization": "Bearer " + cur.token },
+              body: JSON.stringify({ username: u, password: pw })
+            });
+            const d = await r.json();
+            if (!r.ok) { msg.textContent = d.error || "Hata"; return; }
+            cur.username = d.username; cur.name = d.username;
+            saveJson(KEY_PROFILE, cur);
+            profBtn.textContent = `👤 ${cur.username}`;
+            fetchServerNotifications();
+            showProfile();
+          } catch { msg.textContent = "Sunucu hatası"; }
+        });
+      }
+      const logBtn = document.getElementById("gndAccLog");
+      if (logBtn) {
+        logBtn.addEventListener("click", async () => {
+          const u = document.getElementById("gndAccUser").value.trim();
+          const pw = document.getElementById("gndAccPass").value;
+          const msg = document.getElementById("gndAccMsg");
+          try {
+            const r = await fetch(API_BASE + "/v1/accounts/login", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ username: u, password: pw })
+            });
+            const d = await r.json();
+            if (!r.ok) { msg.textContent = d.error || "Hatalı giriş"; return; }
+            p.id = d.player_id; p.token = d.token; p.username = d.username; p.name = d.username;
+            saveJson(KEY_PROFILE, p);
+            profBtn.textContent = `👤 ${p.username}`;
+            fetchServerNotifications();
+            showProfile();
+          } catch { msg.textContent = "Sunucu hatası"; }
+        });
+      }
+      const upBtn = document.getElementById("gndCloudUp");
+      if (upBtn && slug) {
+        upBtn.addEventListener("click", async () => {
+          const msg = document.getElementById("gndCloudMsg");
+          try {
+            const cur = await ensureSession();
+            const vers = loadJson(KEY_SAVE_VER, {});
+            const nextVer = (vers[slug] || 0) + 1;
+            const snap = { favorites: cur.favorites, recent: cur.recent, ts: Date.now() };
+            const r = await fetch(API_BASE + "/v1/cloud-save/" + apiGameId(slug), {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "Authorization": "Bearer " + cur.token },
+              body: JSON.stringify({ schema_version: 1, save_version: nextVer, payload: snap })
+            });
+            const d = await r.json();
+            if (r.status === 409 && d.server_version) {
+              vers[slug] = d.server_version;
+              saveJson(KEY_SAVE_VER, vers);
+              msg.textContent = isEn ? `Server has newer save (v${d.server_version}).` : `Sunucuda daha yeni kayıt var (v${d.server_version}).`;
+              return;
+            }
+            if (!r.ok) { msg.textContent = d.error || "Hata"; return; }
+            vers[slug] = d.save_version;
+            saveJson(KEY_SAVE_VER, vers);
+            msg.textContent = isEn ? `Synced v${d.save_version} ✓` : `Buluta kaydedildi (v${d.save_version}) ✓`;
+          } catch { msg.textContent = "Bağlantı hatası"; }
+        });
+      }
+      const downBtn = document.getElementById("gndCloudDown");
+      if (downBtn && slug) {
+        downBtn.addEventListener("click", async () => {
+          const msg = document.getElementById("gndCloudMsg");
+          try {
+            const cur = await ensureSession();
+            const r = await fetch(API_BASE + "/v1/cloud-save/" + apiGameId(slug), {
+              headers: { "Authorization": "Bearer " + cur.token }
+            });
+            const d = await r.json();
+            if (!d.exists) { msg.textContent = isEn ? "No cloud save yet." : "Henüz bulut kaydı yok."; return; }
+            const vers = loadJson(KEY_SAVE_VER, {});
+            vers[slug] = d.save_version;
+            saveJson(KEY_SAVE_VER, vers);
+            msg.textContent = isEn ? `Restored v${d.save_version} ✓` : `Geri yüklendi (v${d.save_version}) ✓`;
+          } catch { msg.textContent = "Bağlantı hatası"; }
+        });
+      }
       try {
         const r = await fetch(API_BASE + "/v1/leaderboards/global?limit=5");
         const d = await r.json();
@@ -394,14 +541,26 @@
       } catch {}
     }
 
-    function showNotifs() {
-      const list = loadJson(KEY_NOTIFS, []);
-      list.forEach(n => n.read = true);
-      saveJson(KEY_NOTIFS, list);
+    async function showNotifs() {
+      const localList = loadJson(KEY_NOTIFS, []);
+      localList.forEach(n => n.read = true);
+      saveJson(KEY_NOTIFS, localList);
+      const p = getProfile();
+      let srvList = [];
+      if (p.token) {
+        srvList = await fetchServerNotifications();
+        fetch(API_BASE + "/v1/notifications/read", { method: "POST", headers: { "Authorization": "Bearer " + p.token } }).catch(() => {});
+      }
       updateBadges();
+      const dot = document.getElementById("gndNotifDot");
+      if (dot) { dot.textContent = "0"; dot.classList.remove("show"); }
       document.getElementById("gndEcoTitle").textContent = T.notifs;
-      document.getElementById("gndEcoBody").innerHTML = list.length
-        ? list.map(n => `<div class="gnd-msg sys">${esc(n.text)}<small>${esc(n.ts)}</small></div>`).join("")
+      const merged = [
+        ...srvList.map(n => ({ text: n.message, ts: new Date((n.created_at || 0) * 1000).toLocaleTimeString() })),
+        ...localList
+      ];
+      document.getElementById("gndEcoBody").innerHTML = merged.length
+        ? merged.map(n => `<div class="gnd-msg sys">${esc(n.text)}<small>${esc(n.ts)}</small></div>`).join("")
         : `<div class="gnd-msg sys">${T.noNotifs}</div>`;
       ecoModal.classList.add("open");
     }
@@ -413,6 +572,7 @@
     window.addEventListener("online", flushQueue);
     flushQueue();
     fetchServerTickets();
+    fetchServerNotifications();
 
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => {});

@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "revision": "V12-Rev9",
+  "games": [
+    {
+      "game_id": "ballstorm",
+      "name": "GND BallStorm",
+      "version": "v16.0",
+      "orient": "portrait",
+      "playable": true,
+      "cover": "/assets/ballstorm/cover.png",
+      "cover_sha256": "34feb08990a95622"
+    },
+    {
+      "game_id": "breaker",
+      "name": "GND Breaker",
+      "version": "v1.2.0",
+      "orient": "portrait",
+      "playable": true,
+      "cover": "/assets/breaker/cover.png",
+      "cover_sha256": "db30deb05016ec98"
+    },
+    {
+      "game_id": "emergency",
+      "name": "GND Emergency",
+      "version": "v3.0.0",
+      "orient": "landscape",
+      "playable": true,
+      "cover": "/assets/emergency/cover.png",
+      "cover_sha256": "51884780fa0ceff4"
+    },
+    {
+      "game_id": "kafe-telasi",
+      "name": "GND Kafe Telaşı",
+      "version": "v0.6 Beta",
+      "orient": "portrait",
+      "playable": true,
+      "cover": "/assets/kafe-telasi/cover.png",
+      "cover_sha256": "MISSING"
+    },
+    {
+      "game_id": "kelime-arenasi",
+      "name": "GND Kelime Arenası",
+      "version": "v0.20.5",
+      "orient": "portrait",
+      "playable": true,
+      "cover": "/assets/kelime-arenasi/cover.png",
+      "cover_sha256": "8ea76d8e229f954c"
+    },
+    {
+      "game_id": "orbit",
+      "name": "GND Orbit",
+      "version": "v1.0.3",
+      "orient": "portrait",
+      "playable": true,
+      "cover": "/assets/orbit/cover.png",
+      "cover_sha256": "7e09d157e8f80d15"
+    },
+    {
+      "game_id": "override",
+      "name": "GND Override",
+      "version": "v1.0 Beta",
+      "orient": "landscape",
+      "playable": true,
+      "cover": "/assets/override/cover.png",
+      "cover_sha256": "08f9322e71b93e91"
+    },
+    {
+      "game_id": "polarity",
+      "name": "GND Polarity",
+      "version": "v0.6 (Kaynak Bekleniyor)",
+      "orient": "portrait",
+      "playable": false,
+      "cover": "/assets/polarity/cover.png",
+      "cover_sha256": "3b6743b11985b181"
+    },
+    {
+      "game_id": "pong",
+      "name": "GND Pong",
+      "version": "v0.8 Beta",
+      "orient": "landscape",
+      "playable": true,
+      "cover": "/assets/pong/cover.png",
+      "cover_sha256": "73985068943c51a1"
+    },
+    {
+      "game_id": "prismatic-defense",
+      "name": "GND Prismatic Defense",
+      "version": "v3.2.4",
+      "orient": "portrait",
+      "playable": true,
+      "cover": "/assets/prismatic-defense/cover.png",
+      "cover_sha256": "f29b73530b0c78ac"
+    },
+    {
+      "game_id": "resonance",
+      "name": "GND Resonance",
+      "version": "v0.8",
+      "orient": "portrait",
+      "playable": true,
+      "cover": "/assets/resonance/cover.png",
+      "cover_sha256": "56869f7b248afd14"
+    },
+    {
+      "game_id": "route",
+      "name": "GND Route",
+      "version": "v0.18.0",
+      "orient": "landscape",
+      "playable": true,
+      "cover": "/assets/route/cover.png",
+      "cover_sha256": "f5b0e3b5cc8935ef"
+    }
+  ]
+}

@@ -1351,15 +1351,21 @@
     canvas.addEventListener('pointerup', releaseJoystick);
     canvas.addEventListener('pointercancel', releaseJoystick);
 
-    // Responsive Canvas
+    // Responsive Canvas (jitter-free & full-width fit without right-side clipping)
     function resizeCanvas() {
       const dpr = Math.min(window.devicePixelRatio || 1, Cafe.quality()==='low'?1.4:2);
-      canvas.width = window.innerWidth * dpr;
-      canvas.height = window.innerHeight * dpr;
+      const nw = Math.round(window.innerWidth * dpr);
+      const nh = Math.round(window.innerHeight * dpr);
+      if (canvas.width !== nw || canvas.height !== nh) {
+        canvas.width = nw;
+        canvas.height = nh;
+      }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const sx = window.innerWidth / 960;
+      const sx = window.innerWidth / 980;
       const sy = window.innerHeight / 680;
-      camera.zoom = sx < .72 && window.innerHeight > window.innerWidth ? Math.max(.62, sx * 1.62) : Math.min(1.18,Math.min(sx,sy));
+      camera.zoom = window.innerHeight > window.innerWidth
+        ? Math.min(1.08, Math.max(0.42, Math.min(sx * 1.02, sy)))
+        : Math.min(1.16, Math.min(sx, sy));
     }
     window.addEventListener('resize', resizeCanvas);
 
