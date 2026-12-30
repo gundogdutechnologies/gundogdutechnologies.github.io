@@ -69,20 +69,16 @@
 }
 .gnd-chat-send:disabled { opacity: 0.55; cursor: not-allowed; }
 
-/* Floating Player & Notification Pill */
-.gnd-eco-bar {
-  position: fixed; left: 20px; bottom: 20px; z-index: 9989;
-  display: inline-flex; align-items: center; gap: 8px;
+/* Top Nav Player & Notification Controls (No bottom-left overflow) */
+.gnd-nav-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px;
+  border-radius: 999px; border: 1px solid rgba(255,255,255,0.18);
+  background: rgba(16, 23, 38, 0.9); color: #e8eef8; font: 600 13px/1 system-ui, sans-serif;
+  cursor: pointer; margin-left: 6px; white-space: nowrap;
 }
-.gnd-eco-btn {
-  display: inline-flex; align-items: center; gap: 7px; padding: 10px 14px;
-  border-radius: 999px; border: 1px solid rgba(255,255,255,0.16);
-  background: rgba(12, 18, 30, 0.92); color: #e8eef8; font: 600 13px/1 system-ui, sans-serif;
-  cursor: pointer; backdrop-filter: blur(8px);
-}
-.gnd-eco-btn:hover { border-color: #ff9429; color: #fff; }
+.gnd-nav-btn:hover { border-color: #ff9429; color: #fff; }
 .gnd-eco-modal {
-  position: fixed; left: 20px; bottom: 72px; z-index: 9991;
+  position: fixed; right: 20px; top: 72px; z-index: 9991;
   width: min(360px, calc(100vw - 24px)); max-height: min(520px, calc(100vh - 100px));
   display: none; flex-direction: column; overflow: hidden;
   border-radius: 16px; border: 1px solid rgba(255,148,41,0.35);

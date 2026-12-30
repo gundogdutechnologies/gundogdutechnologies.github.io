@@ -177,13 +177,23 @@
       </form>
     `;
 
-    // Floating Player & Notifications Bar
-    const ecoBar = document.createElement("div");
-    ecoBar.className = "gnd-eco-bar";
-    ecoBar.innerHTML = `
-      <button type="button" class="gnd-eco-btn" id="gndProfileBtn">👤 ${T.profileTitle}</button>
-      <button type="button" class="gnd-eco-btn" id="gndNotifBtn">🔔 <span class="gnd-badge-dot" id="gndNotifDot">0</span></button>
-    `;
+    // Mount Player & Notifications cleanly inside top <header><nav> (no bottom-left overflow)
+    const nav = document.querySelector("header nav");
+    const notifBtn = document.createElement("button");
+    notifBtn.type = "button";
+    notifBtn.className = "gnd-nav-btn";
+    notifBtn.id = "gndNotifBtn";
+    notifBtn.innerHTML = `🔔 <span class="gnd-badge-dot" id="gndNotifDot">0</span>`;
+
+    const profBtn = document.createElement("button");
+    profBtn.type = "button";
+    profBtn.className = "gnd-nav-btn";
+    profBtn.id = "gndProfileBtn";
+    profBtn.textContent = `👤 ${T.profileTitle}`;
+
+    if (nav) {
+      nav.append(notifBtn, profBtn);
+    }
     const ecoModal = document.createElement("aside");
     ecoModal.className = "gnd-eco-modal";
     ecoModal.id = "gndEcoModal";
@@ -195,7 +205,14 @@
       <div class="gnd-eco-body" id="gndEcoBody"></div>
     `;
 
-    document.body.append(ecoBar, ecoModal, fab, panel);
+    document.body.append(ecoModal, fab, panel);
+
+    // Unify Support: header Destek link opens in-page Support Chat, remove duplicate Web Player Support button
+    document.querySelectorAll("header nav a[href*='destek'], header nav a[href*='support']").forEach(a => {
+      a.addEventListener("click", (e) => { e.preventDefault(); openChat(); });
+    });
+    const dupSup = document.getElementById("v8SupportLink");
+    if (dupSup) dupSup.style.display = "none";
 
     function renderChat() {
       const body = document.getElementById("gndChatBody");
