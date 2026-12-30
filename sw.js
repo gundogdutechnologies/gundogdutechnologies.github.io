@@ -1,1 +1,18 @@
-const C='gnd-v6';self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(['./','./tr/','./en/','./gnd-new.css','./gnd-motion.js','./gnd-v5.js','./gnd-v6.js','./assets/gnd-studio.svg']))));self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('gnd-')&&x!==C).map(x=>caches.delete(x))))));self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;e.respondWith(fetch(e.request).catch(()=>caches.match(e.request).then(x=>x||Response.error())))})
+// Gündoğdu Technologies — GND Platform V12 Safe Service Worker
+// Network-first for HTML & manifests so automatic Web updates always take effect.
+// Never force-caches large game bundles (.pck/.wasm/.part*).
+const CACHE = "gnd-platform-v12-shell";
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (e) => {
+  e.waitUntil(
+    caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+self.addEventListener("fetch", (e) => {
+  if (e.request.method !== "GET") return;
+  const url = new URL(e.request.url);
+  if (url.origin !== location.origin) return;
+  if (url.pathname.endsWith(".pck") || url.pathname.endsWith(".wasm") || url.pathname.includes(".part")) return;
+  e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+});

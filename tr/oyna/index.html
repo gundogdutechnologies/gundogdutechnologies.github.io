@@ -15,15 +15,17 @@
   <link href="../../gnd-new.css" rel="stylesheet"/>
   <link href="../../gnd-v7.css" rel="stylesheet"/>
   <link href="../../play/gnd-player.css" rel="stylesheet"/>
+  <link rel="manifest" href="../../manifest.webmanifest"/>
+  <link rel="stylesheet" href="../../play/gnd-platform.css"/>
 </head>
 <body>
   <header><div class="wrap nav"><a class="brand" href="../../tr/index.html"><img alt="Gündoğdu Technologies" src="../../assets/gnd-studio.svg"/></a><button aria-expanded="false" class="menu-toggle" type="button">Menü</button><nav><a href="../games/index.html">GND Games</a><a href="../web/index.html">GND Web</a><a href="../apps/index.html">GND Apps</a><a href="../kurumsal/index.html">Kurumsal</a><a href="../iletisim/index.html">İletişim</a><a href="../destek/index.html">Destek</a><a class="language" href="../../en/oyna/index.html">EN</a></nav></div></header>
 
   <main id="main">
     <div class="v8-play-wrap">
-      <aside class="v8-ad-slot v8-ad-side" aria-label="Sol Reklam Alanı">
+      <aside data-ad-ready="false" class="v8-ad-slot v8-ad-side" aria-label="Sol Reklam Alanı">
         <strong>160×600</strong>
-        <span>Reklam Alanı<br/>(AdSense Onayı Bekleniyor)</span>
+        <span></span>
       </aside>
 
       <div class="v8-stage-col">
@@ -60,9 +62,9 @@
           </div>
         </section>
 
-        <aside class="v8-ad-slot v8-ad-mobile" aria-label="Mobil Reklam Alanı">
+        <aside data-ad-ready="false" class="v8-ad-slot v8-ad-mobile" aria-label="Mobil Reklam Alanı">
           <strong>320×100</strong>
-          <span>Reklam Alanı (AdSense Onayı Bekleniyor)</span>
+          <span></span>
         </aside>
 
         <section class="v8-info-card">
@@ -75,9 +77,9 @@
         </section>
       </div>
 
-      <aside class="v8-ad-slot v8-ad-side" aria-label="Sağ Reklam Alanı">
+      <aside data-ad-ready="false" class="v8-ad-slot v8-ad-side" aria-label="Sağ Reklam Alanı">
         <strong>160×600</strong>
-        <span>Reklam Alanı<br/>(AdSense Onayı Bekleniyor)</span>
+        <span></span>
       </aside>
     </div>
   </main>
@@ -85,5 +87,6 @@
   <footer><div class="wrap"><div class="footer-brand"><img alt="GND" class="studio-footer-mark" src="../../assets/gnd-studio.svg"/><span>Gündoğdu Technologies</span></div><div class="footer-bottom">© <span data-year="">2026</span> Gündoğdu Technologies</div></div></footer>
   <script src="../../play/gnd-player.js"></script>
   <script>document.addEventListener("DOMContentLoaded", () => window.GNDWebPlayer.initPlayer("tr"));</script>
+  <script src="../../play/gnd-platform.js"></script>
 </body>
 </html>

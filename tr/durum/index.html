@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Hizmet Durumu | Gündoğdu Technologies</title>
+  <link rel="icon" href="../../favicon.ico"/>
+  <link rel="manifest" href="../../manifest.webmanifest"/>
+  <link rel="stylesheet" href="../../gnd-new.css"/>
+  <link rel="stylesheet" href="../../gnd-v7.css"/>
+  <link rel="stylesheet" href="../../play/gnd-platform.css"/>
+</head>
+<body>
+  <header><div class="wrap nav"><a class="brand" href="../index.html"><img alt="Gündoğdu Technologies" src="../../assets/gnd-studio.svg"/></a><nav><a href="../games/index.html">GND Games</a><a href="../web/index.html">GND Web</a><a href="../apps/index.html">GND Apps</a><a href="../destek/index.html">Destek</a></nav></div></header>
+  <main class="wrap" style="padding:48px 20px;max-width:860px;">
+    <h1>GND Hizmet Durumu</h1>
+    <p style="color:#9fb0c9;">Gündoğdu Technologies web platformu ve ortak oyun servislerinin canlı erişim durumu.</p>
+    <div id="statusGrid" style="display:grid;gap:14px;margin-top:24px;"></div>
+  </main>
+  <script src="../../play/gnd-platform.js"></script>
+  <script>
+    (async function () {
+      const grid = document.getElementById("statusGrid");
+      const items = [
+        { name: "Web Platformu & Oyun Kataloğu", status: "Çalışıyor", ok: true },
+        { name: "Oyun Servisleri (GND Core)", status: "Kontrol ediliyor...", ok: null },
+        { name: "Destek Sistemi (GND Support)", status: "Kontrol ediliyor...", ok: null },
+        { name: "Skor ve Liderlik Tabloları", status: "Kontrol ediliyor...", ok: null }
+      ];
+      function render() {
+        grid.innerHTML = items.map(i => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-radius:14px;background:#101726;border:1px solid rgba(255,255,255,0.1);">
+            <strong>${i.name}</strong>
+            <span style="font-weight:700;color:${i.ok === true ? '#4ade80' : i.ok === false ? '#f87171' : '#fbbf24'}">${i.status}</span>
+          </div>
+        `).join("");
+      }
+      render();
+      try {
+        const r = await fetch("https://api.gundogdutechnologies.com/v1/health");
+        const d = await r.json();
+        const healthy = r.ok && d.database === "ok";
+        items[1] = { name: "Oyun Servisleri (GND Core)", status: healthy ? "Çalışıyor" : "Kısmi Kesinti", ok: healthy };
+        items[2] = { name: "Destek Sistemi (GND Support)", status: healthy ? "Çalışıyor" : "Kısmi Kesinti", ok: healthy };
+        items[3] = { name: "Skor ve Liderlik Tabloları", status: healthy ? "Çalışıyor" : "Kısmi Kesinti", ok: healthy };
+      } catch {
+        items[1].status = items[2].status = items[3].status = "Geçici Erişim Sorunu";
+        items[1].ok = items[2].ok = items[3].ok = false;
+      }
+      render();
+    })();
+  </script>
+</body>
+</html>

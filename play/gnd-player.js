@@ -6,7 +6,7 @@
     "ballstorm": {
       name: "GND BallStorm", version: "v16.0", orient: "portrait",
       src: "/play/games/ballstorm/index.html",
-      statusTr: "Web Oynanabilir · Google Play: Üretim erişimi incelemede",
+      statusTr: "Web Oynanabilir · Google Play: Android (Google Play)",
       statusEn: "Playable on Web · Google Play: Production access review",
       descTr: "Atış açısını hesapla, topların sekmelerini kullan ve 100 stratejik bölümde blokları temizle.",
       descEn: "Calculate launch angles, use ball bounces, and clear neon blocks across 100 strategic levels.",
