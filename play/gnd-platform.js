@@ -495,11 +495,26 @@
             const cur = await ensureSession();
             const vers = loadJson(KEY_SAVE_VER, {});
             const nextVer = (vers[slug] || 0) + 1;
-            const snap = { favorites: cur.favorites, recent: cur.recent, ts: Date.now() };
+            // Capture real same-origin game localStorage keys for this game
+            const gameKeys = {};
+            const prefixes = {
+              "kafe-telasi": ["gnd.cafe.", "cafe_"],
+              "prismatic-defense": ["gnd_pd_", "prismatic", "pd_"],
+              "resonance": ["gnd_res", "resonance"],
+              "override": ["gnd_override", "override_"]
+            }[slug] || ["gnd_" + apiGameId(slug)];
+            for (let i = 0; i < localStorage.length; i++) {
+              const k = localStorage.key(i);
+              if (k && prefixes.some(pr => k.toLowerCase().startsWith(pr))) {
+                const v = localStorage.getItem(k);
+                if (v && v.length < 16000) gameKeys[k] = v;
+              }
+            }
+            const snap = { favorites: cur.favorites, recent: cur.recent, game_storage: gameKeys, ts: Date.now() };
             const r = await fetch(API_BASE + "/v1/cloud-save/" + apiGameId(slug), {
               method: "POST",
               headers: { "Content-Type": "application/json", "Authorization": "Bearer " + cur.token },
-              body: JSON.stringify({ schema_version: 1, save_version: nextVer, payload: snap })
+              body: JSON.stringify({ schema_version: 2, save_version: nextVer, payload: snap })
             });
             const d = await r.json();
             if (r.status === 409 && d.server_version) {
@@ -511,7 +526,8 @@
             if (!r.ok) { msg.textContent = d.error || "Hata"; return; }
             vers[slug] = d.save_version;
             saveJson(KEY_SAVE_VER, vers);
-            msg.textContent = isEn ? `Synced v${d.save_version} ✓` : `Buluta kaydedildi (v${d.save_version}) ✓`;
+            const kCnt = Object.keys(gameKeys).length;
+            msg.textContent = isEn ? `Synced v${d.save_version} (${kCnt} game keys) ✓` : `Buluta kaydedildi v${d.save_version} (${kCnt} oyun verisi) ✓`;
           } catch { msg.textContent = "Bağlantı hatası"; }
         });
       }
@@ -526,10 +542,21 @@
             });
             const d = await r.json();
             if (!d.exists) { msg.textContent = isEn ? "No cloud save yet." : "Henüz bulut kaydı yok."; return; }
+            const gs = d.payload && d.payload.game_storage;
+            let restored = 0;
+            if (gs && typeof gs === "object") {
+              for (const [k, v] of Object.entries(gs)) {
+                if (typeof v === "string") { localStorage.setItem(k, v); restored++; }
+              }
+            }
             const vers = loadJson(KEY_SAVE_VER, {});
             vers[slug] = d.save_version;
             saveJson(KEY_SAVE_VER, vers);
-            msg.textContent = isEn ? `Restored v${d.save_version} ✓` : `Geri yüklendi (v${d.save_version}) ✓`;
+            msg.textContent = isEn ? `Restored v${d.save_version} (${restored} game keys) ✓` : `Geri yüklendi v${d.save_version} (${restored} oyun verisi) ✓`;
+            if (restored > 0) {
+              const fr = document.getElementById("v8Frame");
+              if (fr && fr.src) fr.src = fr.src;
+            }
           } catch { msg.textContent = "Bağlantı hatası"; }
         });
       }

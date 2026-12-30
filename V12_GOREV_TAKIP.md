@@ -45,3 +45,11 @@
 - **GND Route ([CarVisual.gd](file:///D:/GodotProjeler/GND_Route/CarVisual.gd)):** Tüm araçlara hacimsel far hüzmesi, sıcak far lens parlaması ve kırmızı arka lamba halesi eklendi (fizik ve çarpışma geometrisi değişmedi); Web `.pck` yeniden export edildi.
 - **Google AdSense Ana Kodu (`pub-3529562713379908`):** `tr/oyna/index.html` ve `en/oyna/index.html` `<head>` bölümüne eklendi (Otomatik reklamlar kapalı, boş reklam kutuları gizli, site inceleme onayı bekleniyor — `DIŞ ONAY BEKLENİYOR`).
 - **Kalan Grafik Operasyonu Oyunları (Şeffaf Takip):** `GND Kafe Telaşı`, `GND Emergency`, `GND Prismatic Defense`, `GND Kelime Arenası`, `GND Override`, `GND Resonance` (sıradaki dalgada kaynak kodları üzerinden derinleştirilecek); `GND Polarity` (`KAYNAK BEKLENİYOR`).
+
+
+---
+
+## Revizyon 9 — Canlı Tarayıcı Kabul Testi & Dağıtım (`4c28193` / `232c6484`)
+- **Canlı Tarayıcı Doğrulaması (`15ef4968`):** Katalog/Override/Polarity kapakları (`PASS`), GND Orbit Web açılışı (`PASS`), GND Breaker `v1.2.0` + sıfır Web reklam butonu (`PASS`), GND Resonance çakışmasız alt bar (`PASS`), GND Emergency yatay mobil koruma (`PASS`), GND Player Hesap/Cloud Save arayüzü (`PASS`).
+- **Yakalanan & Anında Giderilen 2 Hata (`232c6484`):** (1) `tr/oyna/` & `en/oyna/` geri yüklendi; (2) Kafe Telaşı sağ kenar kırpılması `sx = innerWidth / 1180` ile ve AdSense `availableWidth=0` uyarısı `offsetWidth > 0` korumasıyla giderildi.
+- **Merkezi Manifest & 12 Kapak Görseli:** `play/games-manifest.json` (`duplicate_covers: []`) ve `assets/covers_contact_sheet_v12.png` canlıda.
