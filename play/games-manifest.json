@@ -63,7 +63,7 @@
       "orient": "landscape",
       "playable": true,
       "cover": "/assets/override/cover.webp",
-      "cover_sha256": "08f9322e71b93e91"
+      "cover_sha256": "061df93a07ae661e"
     },
     {
       "game_id": "polarity",
@@ -72,7 +72,7 @@
       "orient": "portrait",
       "playable": false,
       "cover": "/assets/polarity/cover.webp",
-      "cover_sha256": "3b6743b11985b181"
+      "cover_sha256": "1668b1468b85783c"
     },
     {
       "game_id": "pong",

@@ -6,14 +6,15 @@ import hashlib
 import json
 import os
 import sys
+from pathlib import Path
 
-ROOT = r"D:\GND_Web_Yayin"
+ROOT = Path(__file__).resolve().parents[1]
 MAX_CF_BYTES = 25 * 1024 * 1024
 CRITICAL_HTML = [
-    r"tr\index.html", r"en\index.html",
-    r"tr\games\index.html", r"en\games\index.html",
-    r"tr\oyna\index.html", r"en\oyna\index.html",
-    r"tr\durum\index.html",
+    "tr/index.html", "en/index.html",
+    "tr/games/index.html", "en/games/index.html",
+    "tr/oyna/index.html", "en/oyna/index.html",
+    "tr/durum/index.html",
 ]
 FORBIDDEN_STRINGS = [
     "adsense onayı bekleniyor",
@@ -65,6 +66,8 @@ else:
             errors.append(f"MISSING_COVER: {g['game_id']} -> {g['cover']}")
             continue
         sha = hashlib.sha256(open(cpath, "rb").read()).hexdigest()[:16]
+        if g.get("cover_sha256") != sha:
+            errors.append(f"COVER_HASH_MISMATCH: {g['game_id']} -> {g['cover']}")
         if sha in seen:
             errors.append(f"DUPLICATE_COVER: {g['game_id']} == {seen[sha]}")
         seen[sha] = g["game_id"]
@@ -72,12 +75,31 @@ else:
 # 4. Emergency 5 chunks integrity
 em_dir = os.path.join(ROOT, "play", "games", "emergency")
 ch_json = os.path.join(em_dir, "index.pck.chunks.json")
-if os.path.exists(ch_json):
-    ch = json.load(open(ch_json, encoding="utf-8"))
-    for part in ch.get("parts", []):
-        pp = os.path.join(em_dir, part["file"])
-        if not os.path.exists(pp):
-            errors.append(f"MISSING_EMERGENCY_CHUNK: {part['file']}")
+if not os.path.isfile(ch_json):
+    errors.append("MISSING_EMERGENCY_MANIFEST")
+else:
+    with open(ch_json, encoding="utf-8") as manifest:
+        ch = json.load(manifest)
+    parts = ch.get("parts", [])
+    expected_names = [f"index.pck.part{i}" for i in range(5)]
+    if [part["file"] for part in parts] != expected_names:
+        errors.append("INVALID_EMERGENCY_CHUNK_ORDER")
+    else:
+        total_hash = hashlib.sha256()
+        total_size = 0
+        for part in parts:
+            pp = os.path.join(em_dir, part["file"])
+            if not os.path.isfile(pp):
+                errors.append(f"MISSING_EMERGENCY_CHUNK: {part['file']}")
+                continue
+            with open(pp, "rb") as stream:
+                contents = stream.read()
+            if len(contents) != part["size"] or hashlib.sha256(contents).hexdigest() != part["sha256"]:
+                errors.append(f"EMERGENCY_CHUNK_MISMATCH: {part['file']}")
+            total_hash.update(contents)
+            total_size += len(contents)
+        if total_size != ch.get("total_size") or total_hash.hexdigest() != ch.get("total_sha256"):
+            errors.append("EMERGENCY_PACK_MISMATCH")
 
 if errors:
     print("PRE_DEPLOY_GATE: FAIL")
