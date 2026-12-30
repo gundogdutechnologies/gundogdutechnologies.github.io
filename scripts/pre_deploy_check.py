@@ -61,6 +61,19 @@ else:
     data = json.load(open(mp, encoding="utf-8"))
     seen = {}
     for g in data.get("games", []):
+        game_id = g["game_id"]
+        if g["playable"]:
+            entry = ROOT / "play" / "games" / game_id / "index.html"
+            if not entry.is_file() or not entry.stat().st_size:
+                errors.append(f"MISSING_GAME_ENTRY: {game_id}")
+            elif '"mainPack":"index.pck"' in entry.read_text(encoding="utf-8"):
+                if game_id != "emergency":
+                    pack = entry.with_name("index.pck")
+                    if not pack.is_file() or not pack.stat().st_size:
+                        errors.append(f"MISSING_GAME_PACK: {game_id}")
+                runtime = ROOT / "play" / "runtime" / "godot2d.wasm"
+                if not runtime.is_file() or not runtime.stat().st_size:
+                    errors.append(f"MISSING_GODOT_RUNTIME: {game_id}")
         cpath = os.path.join(ROOT, g["cover"].lstrip("/").replace("/", os.sep))
         if not os.path.exists(cpath):
             errors.append(f"MISSING_COVER: {g['game_id']} -> {g['cover']}")
