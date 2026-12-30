@@ -258,6 +258,27 @@
     const dupSup = document.getElementById("v8SupportLink");
     if (dupSup) dupSup.style.display = "none";
 
+    // Wire Web Player V2 Cinema Mode & Favorite buttons
+    const cinemaBtn = document.getElementById("v8Cinema");
+    if (cinemaBtn && wrap) {
+      cinemaBtn.addEventListener("click", () => wrap.classList.toggle("cinema-mode"));
+    }
+    const favBtn = document.getElementById("v8FavBtn");
+    if (favBtn && slug) {
+      const syncFav = () => {
+        const isFav = getProfile().favorites.includes(slug);
+        favBtn.textContent = isFav ? (isEn ? "★ Favorited" : "★ Favoride") : (isEn ? "☆ Favorite" : "☆ Favori");
+      };
+      syncFav();
+      favBtn.addEventListener("click", () => {
+        const p = getProfile();
+        const i = p.favorites.indexOf(slug);
+        if (i >= 0) p.favorites.splice(i, 1); else p.favorites.unshift(slug);
+        saveJson(KEY_PROFILE, p);
+        syncFav();
+      });
+    }
+
     async function renderChat() {
       const body = document.getElementById("gndChatBody");
       body.innerHTML = `<div class="gnd-msg sys">${T.welcome}</div>`;
