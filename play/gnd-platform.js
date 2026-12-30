@@ -1,28 +1,34 @@
-/* Gündoğdu Technologies — GND Platform V12 Ecosystem (Support Chat, Guest Player Profile, Favorites, Achievements, Notifications) */
+/* Gündoğdu Technologies — GND Platform V12 Ecosystem (Live A32 client_token Support Chat, Guest Player Profile, Live Leaderboard, Favorites, Achievements, Notifications) */
 (function () {
   if (window.GNDPlatformV12) return;
   const API_BASE = "https://api.gundogdutechnologies.com";
   const KEY_PROFILE = "gnd_v12_player_profile";
-  const KEY_TICKETS = "gnd_v12_support_history";
   const KEY_QUEUE = "gnd_v12_support_queue";
   const KEY_NOTIFS = "gnd_v12_notifications";
+  const KEY_SEEN_REPLIES = "gnd_v12_seen_replies";
 
   const isEn = (document.documentElement.lang || "tr").toLowerCase().startsWith("en");
   const T = isEn ? {
     supportTitle: "GND Support",
     supportSub: "In-page support • Your game stays open",
-    catLabel: "Category",
-    cats: ["Game Bug", "Technical Support", "Account & Save", "Suggestion & Feedback", "GND Web", "GND Apps", "General"],
+    cats: [
+      { v: "bug", l: "Game Bug" },
+      { v: "technical", l: "Technical Support" },
+      { v: "account", l: "Account & Save" },
+      { v: "suggestion", l: "Suggestion & Feedback" },
+      { v: "other", l: "General Support" }
+    ],
     msgPlaceholder: "Describe your issue or feedback...",
     send: "Send Message",
     sending: "Sending...",
     includeMeta: "Include technical info (game, browser, resolution)",
-    welcome: "Automated notice: Your message is delivered directly to the Gündoğdu Technologies support queue. Replies appear here.",
+    welcome: "Automated notice: Your message is delivered directly to Gündoğdu Technologies support. Admin replies appear here automatically.",
     profileTitle: "GND Player",
     guest: "Guest Player",
     favs: "Favorites",
     recent: "Recently Played",
     ach: "Achievements",
+    leaderboard: "Global Leaderboard",
     notifs: "Notifications",
     noNotifs: "No notifications yet.",
     savedOk: "Saved",
@@ -30,18 +36,24 @@
   } : {
     supportTitle: "GND Support",
     supportSub: "Sayfa içi destek • Oyununuz açık kalır",
-    catLabel: "Kategori",
-    cats: ["Oyun Hatası", "Teknik Destek", "Hesap & Kayıt", "Öneri & Geri Bildirim", "GND Web", "GND Apps", "Genel Destek"],
+    cats: [
+      { v: "bug", l: "Oyun Hatası" },
+      { v: "technical", l: "Teknik Destek" },
+      { v: "account", l: "Hesap & Kayıt" },
+      { v: "suggestion", l: "Öneri & Geri Bildirim" },
+      { v: "other", l: "Genel Destek" }
+    ],
     msgPlaceholder: "Sorununuzu veya geri bildiriminizi yazın...",
     send: "Mesaj Gönder",
     sending: "Gönderiliyor...",
     includeMeta: "Teknik bilgiyi ekle (oyun, tarayıcı, çözünürlük)",
-    welcome: "Otomatik bilgilendirme: Mesajınız doğrudan Gündoğdu Technologies destek kuyruğuna iletilir. Yönetici yanıtları burada görünür.",
+    welcome: "Otomatik bilgilendirme: Mesajınız doğrudan Gündoğdu Technologies destek sistemine iletilir. Yönetici yanıtları burada görünür.",
     profileTitle: "GND Oyuncu",
     guest: "Misafir Oyuncu",
     favs: "Favoriler",
     recent: "Son Oynananlar",
     ach: "Başarımlar",
+    leaderboard: "Global Sıralama",
     notifs: "Bildirimler",
     noNotifs: "Henüz bildirim yok.",
     savedOk: "Kaydedildi",
@@ -59,12 +71,31 @@
     let p = loadJson(KEY_PROFILE, null);
     if (!p) {
       p = {
-        id: "GND-" + Math.random().toString(36).slice(2, 8).toUpperCase(),
-        name: T.guest,
+        id: "",
+        token: "",
+        name: "GND_" + Math.random().toString(36).slice(2, 7).toUpperCase(),
         favorites: [],
         recent: [],
         achievements: ["first_visit"]
       };
+      saveJson(KEY_PROFILE, p);
+    }
+    return p;
+  }
+
+  async function ensureSession() {
+    const p = getProfile();
+    if (p.token && p.id) return p;
+    const res = await fetch(API_BASE + "/v1/players", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: p.name || "GND_Web_Player" })
+    });
+    if (!res.ok) throw new Error("register_failed_" + res.status);
+    const data = await res.json();
+    if (data.token && data.player_id) {
+      p.id = data.player_id;
+      p.token = data.token;
       saveJson(KEY_PROFILE, p);
     }
     return p;
@@ -85,21 +116,34 @@
     saveJson(KEY_PROFILE, p);
   }
 
-  function toggleFavorite(slug) {
-    if (!slug) return false;
-    const p = getProfile();
-    const idx = p.favorites.indexOf(slug);
-    if (idx >= 0) p.favorites.splice(idx, 1);
-    else p.favorites.unshift(slug);
-    saveJson(KEY_PROFILE, p);
-    return idx < 0;
-  }
-
   function pushNotification(text) {
     const list = loadJson(KEY_NOTIFS, []);
     list.unshift({ text, ts: new Date().toLocaleTimeString(), read: false });
     saveJson(KEY_NOTIFS, list.slice(0, 20));
     updateBadges();
+  }
+
+  async function fetchServerTickets() {
+    try {
+      const p = await ensureSession();
+      const res = await fetch(`${API_BASE}/v1/support/tickets?client_token=${encodeURIComponent(p.token)}`);
+      if (!res.ok) return [];
+      const data = await res.json();
+      const tickets = Array.isArray(data.tickets) ? data.tickets : [];
+      const seen = loadJson(KEY_SEEN_REPLIES, {});
+      let changed = false;
+      for (const t of tickets) {
+        if (t.admin_reply && !seen[t.ticket_code]) {
+          seen[t.ticket_code] = true;
+          changed = true;
+          pushNotification((isEn ? "Support Reply (" : "Destek Yanıtı (") + t.ticket_code + "): " + String(t.admin_reply).slice(0, 80));
+        }
+      }
+      if (changed) saveJson(KEY_SEEN_REPLIES, seen);
+      return tickets;
+    } catch {
+      return [];
+    }
   }
 
   async function flushQueue() {
@@ -108,10 +152,11 @@
     const remaining = [];
     for (const item of q) {
       try {
+        const p = await ensureSession();
         const res = await fetch(API_BASE + "/v1/support/tickets", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(item)
+          body: JSON.stringify({ ...item, client_token: p.token })
         });
         if (!res.ok) remaining.push(item);
       } catch {
@@ -136,8 +181,11 @@
     }
   }
 
+  function esc(s) {
+    return String(s || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[m]));
+  }
+
   function mountUI() {
-    // Hide unapproved empty ad slots and expand stage
     const adSlots = document.querySelectorAll(".v8-ad-slot");
     let anyReady = false;
     adSlots.forEach(s => {
@@ -150,7 +198,6 @@
     const slug = currentGameSlug();
     if (slug) recordGamePlay(slug);
 
-    // Floating Support Chat Button + Panel
     const fab = document.createElement("button");
     fab.type = "button";
     fab.className = "gnd-chat-fab";
@@ -170,14 +217,13 @@
       </div>
       <div class="gnd-chat-body" id="gndChatBody"></div>
       <form class="gnd-chat-form" id="gndChatForm">
-        <select id="gndChatCat">${T.cats.map(c => `<option value="${c}">${c}</option>`).join("")}</select>
+        <select id="gndChatCat">${T.cats.map(c => `<option value="${c.v}">${c.l}</option>`).join("")}</select>
         <textarea id="gndChatMsg" required placeholder="${T.msgPlaceholder}"></textarea>
         <label class="gnd-chat-meta"><input type="checkbox" id="gndChatMeta" checked style="width:auto"/> ${T.includeMeta}</label>
         <button type="submit" class="gnd-chat-send" id="gndChatSend">${T.send}</button>
       </form>
     `;
 
-    // Mount Player & Notifications cleanly inside top <header><nav> (no bottom-left overflow)
     const nav = document.querySelector("header nav");
     const notifBtn = document.createElement("button");
     notifBtn.type = "button";
@@ -191,9 +237,8 @@
     profBtn.id = "gndProfileBtn";
     profBtn.textContent = `👤 ${T.profileTitle}`;
 
-    if (nav) {
-      nav.append(notifBtn, profBtn);
-    }
+    if (nav) nav.append(notifBtn, profBtn);
+
     const ecoModal = document.createElement("aside");
     ecoModal.className = "gnd-eco-modal";
     ecoModal.id = "gndEcoModal";
@@ -207,31 +252,28 @@
 
     document.body.append(ecoModal, fab, panel);
 
-    // Unify Support: header Destek link opens in-page Support Chat, remove duplicate Web Player Support button
     document.querySelectorAll("header nav a[href*='destek'], header nav a[href*='support']").forEach(a => {
       a.addEventListener("click", (e) => { e.preventDefault(); openChat(); });
     });
     const dupSup = document.getElementById("v8SupportLink");
     if (dupSup) dupSup.style.display = "none";
 
-    function renderChat() {
+    async function renderChat() {
       const body = document.getElementById("gndChatBody");
-      const hist = loadJson(KEY_TICKETS, []);
-      body.innerHTML = `<div class="gnd-msg sys">${T.welcome}</div>` + hist.map(m =>
-        `<div class="gnd-msg ${m.role === 'user' ? 'user' : 'sys'}">${m.text}<small>${m.meta || ""}</small></div>`
-      ).join("");
+      body.innerHTML = `<div class="gnd-msg sys">${T.welcome}</div>`;
+      const tickets = await fetchServerTickets();
+      for (const t of tickets.slice().reverse()) {
+        body.innerHTML += `<div class="gnd-msg user">${esc(t.description)}<small>${esc(t.ticket_code)} • ${esc(t.status)}</small></div>`;
+        if (t.admin_reply) {
+          body.innerHTML += `<div class="gnd-msg sys">${esc(t.admin_reply)}<small>GND Support • ${esc(t.ticket_code)}</small></div>`;
+        }
+      }
       body.scrollTop = body.scrollHeight;
     }
 
     function openChat() { panel.classList.add("open"); renderChat(); }
-    fab.addEventListener("click", () => panel.classList.toggle("open") && renderChat());
+    fab.addEventListener("click", () => { if (panel.classList.toggle("open")) renderChat(); });
     document.getElementById("gndChatClose").addEventListener("click", () => panel.classList.remove("open"));
-
-    // Hook existing "GND Support" button in Web Player so it opens in-page chat instead of navigating away
-    const supBtn = document.getElementById("v8SupportLink");
-    if (supBtn) {
-      supBtn.addEventListener("click", (e) => { e.preventDefault(); openChat(); });
-    }
 
     document.getElementById("gndChatForm").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -241,59 +283,57 @@
       const text = msgEl.value.trim();
       if (!text) return;
       btn.disabled = true; btn.textContent = T.sending;
-      const p = getProfile();
       const includeMeta = document.getElementById("gndChatMeta").checked;
+      const desc = includeMeta ? `${text}\n\n[Web | ${screen.width}x${screen.height} | ${navigator.userAgent.slice(0, 80)}]` : text;
       const payload = {
-        game_id: slug || "gnd_web_platform",
-        player_id: p.id,
+        game_id: slug || "ballstorm",
         category: cat,
         subject: `[Web] ${cat}`,
-        message: includeMeta ? `${text}\n\n[Web | ${screen.width}x${screen.height} | ${navigator.userAgent.slice(0, 80)}]` : text
+        description: desc
       };
-      const hist = loadJson(KEY_TICKETS, []);
-      hist.push({ role: "user", text, meta: `${cat} • ${new Date().toLocaleTimeString()}` });
       try {
+        const p = await ensureSession();
         const res = await fetch(API_BASE + "/v1/support/tickets", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
+          body: JSON.stringify({ ...payload, client_token: p.token })
         });
-        if (res.ok) {
-          const data = await res.json().catch(() => ({}));
-          const tid = data.ticket_id || data.id || "OK";
-          hist.push({ role: "sys", text: isEn ? `Ticket received (#${tid}).` : `Talebiniz alındı (#${tid}).`, meta: "GND Support" });
-        } else {
-          throw new Error("HTTP " + res.status);
-        }
+        if (!res.ok) throw new Error("HTTP_" + res.status);
+        msgEl.value = "";
       } catch {
         const q = loadJson(KEY_QUEUE, []);
         q.push(payload);
         saveJson(KEY_QUEUE, q);
-        hist.push({ role: "sys", text: T.queued, meta: "Offline Queue" });
+        pushNotification(T.queued);
       }
-      saveJson(KEY_TICKETS, hist.slice(-30));
-      msgEl.value = "";
       btn.disabled = false; btn.textContent = T.send;
       renderChat();
     });
 
-    function showProfile() {
+    async function showProfile() {
       const p = getProfile();
-      document.getElementById("gndEcoTitle").textContent = `${T.profileTitle} (${p.id})`;
+      document.getElementById("gndEcoTitle").textContent = `${T.profileTitle}${p.id ? " (" + p.id.slice(0, 8) + ")" : ""}`;
       document.getElementById("gndEcoBody").innerHTML = `
         <div style="display:flex;gap:8px;">
-          <input id="gndNickInput" value="${p.name}" style="flex:1;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:#0a101b;color:#fff"/>
+          <input id="gndNickInput" value="${esc(p.name)}" style="flex:1;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:#0a101b;color:#fff"/>
           <button id="gndNickSave" class="gnd-chat-send" style="padding:8px 12px">${T.savedOk}</button>
         </div>
-        <div><strong>${T.favs}:</strong> ${p.favorites.length ? p.favorites.map(f => `<span class="gnd-chip">★ ${f}</span>`).join(" ") : "-"}</div>
-        <div><strong>${T.recent}:</strong> ${p.recent.length ? p.recent.map(r => `<span class="gnd-chip">${r}</span>`).join(" ") : "-"}</div>
-        <div><strong>${T.ach}:</strong> ${p.achievements.map(a => `<span class="gnd-chip">🏆 ${a}</span>`).join(" ")}</div>
+        <div><strong>${T.favs}:</strong> ${p.favorites.length ? p.favorites.map(f => `<span class="gnd-chip">★ ${esc(f)}</span>`).join(" ") : "-"}</div>
+        <div><strong>${T.recent}:</strong> ${p.recent.length ? p.recent.map(r => `<span class="gnd-chip">${esc(r)}</span>`).join(" ") : "-"}</div>
+        <div><strong>${T.ach}:</strong> ${p.achievements.map(a => `<span class="gnd-chip">🏆 ${esc(a)}</span>`).join(" ")}</div>
+        <div id="gndLbBox"><strong>${T.leaderboard}:</strong> <small style="color:#8da0bd">...</small></div>
       `;
       ecoModal.classList.add("open");
       document.getElementById("gndNickSave").addEventListener("click", () => {
         p.name = document.getElementById("gndNickInput").value.trim() || T.guest;
         saveJson(KEY_PROFILE, p);
       });
+      try {
+        const r = await fetch(API_BASE + "/v1/leaderboards/global?limit=5");
+        const d = await r.json();
+        const rows = (d.entries || []).map(e => `<div>#${e.rank} <strong>${esc(e.name)}</strong> — ${e.total_value}</div>`).join("");
+        document.getElementById("gndLbBox").innerHTML = `<strong>${T.leaderboard}:</strong><div style="margin-top:6px;display:grid;gap:4px">${rows || "-"}</div>`;
+      } catch {}
     }
 
     function showNotifs() {
@@ -303,7 +343,7 @@
       updateBadges();
       document.getElementById("gndEcoTitle").textContent = T.notifs;
       document.getElementById("gndEcoBody").innerHTML = list.length
-        ? list.map(n => `<div class="gnd-msg sys">${n.text}<small>${n.ts}</small></div>`).join("")
+        ? list.map(n => `<div class="gnd-msg sys">${esc(n.text)}<small>${esc(n.ts)}</small></div>`).join("")
         : `<div class="gnd-msg sys">${T.noNotifs}</div>`;
       ecoModal.classList.add("open");
     }
@@ -314,14 +354,14 @@
     updateBadges();
     window.addEventListener("online", flushQueue);
     flushQueue();
+    fetchServerTickets();
 
-    // Register safe PWA Service Worker
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
   }
 
-  window.GNDPlatformV12 = { getProfile, toggleFavorite, recordGamePlay, pushNotification };
+  window.GNDPlatformV12 = { getProfile, ensureSession, recordGamePlay, pushNotification };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountUI);
   else mountUI();
 })();
