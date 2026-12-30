@@ -232,21 +232,29 @@
   }
 
   function mountUI() {
-    const adSlots = document.querySelectorAll(".v8-ad-slot");
+    const adSlots = Array.from(document.querySelectorAll(".v8-ad-slot"));
     const isDesktopAds = window.innerWidth >= 1120;
     let anyReady = false;
+    // Pass 1: Remove inactive viewport <ins> nodes BEFORE any adsbygoogle.push(),
+    // because adsbygoogle.js always claims uninitialized <ins class="adsbygoogle"> in DOM order.
+    const activeInsList = [];
     adSlots.forEach(s => {
       const pos = s.getAttribute("data-ad-pos");
       const activeForViewport = (pos === "desktop" && isDesktopAds) || (pos === "mobile" && !isDesktopAds);
-      if (s.getAttribute("data-ad-ready") === "true" && activeForViewport) {
+      const ins = s.querySelector("ins.adsbygoogle");
+      if (s.getAttribute("data-ad-ready") === "true" && activeForViewport && ins && s.offsetWidth >= 120 && ins.offsetWidth >= 120) {
         anyReady = true;
-        const ins = s.querySelector("ins.adsbygoogle");
-        if (ins && s.offsetWidth > 0 && ins.offsetWidth > 0 && !ins.getAttribute("data-gnd-pushed")) {
-          ins.setAttribute("data-gnd-pushed", "1");
-          try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch {}
-        }
+        activeInsList.push(ins);
       } else {
         s.setAttribute("data-ad-ready", "false");
+        if (ins) ins.remove();
+      }
+    });
+    // Pass 2: Push strictly once per visible, non-zero-width active slot.
+    activeInsList.forEach(ins => {
+      if (!ins.getAttribute("data-gnd-pushed")) {
+        ins.setAttribute("data-gnd-pushed", "1");
+        try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch {}
       }
     });
     const wrap = document.querySelector(".v8-play-wrap");
