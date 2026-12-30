@@ -215,6 +215,22 @@
     const slug = currentGameSlug();
     if (slug) recordGamePlay(slug);
 
+    // Emergency landscape-only Web guard (animated rotate prompt on portrait mobile)
+    if (slug === "emergency") {
+      const rot = document.createElement("div");
+      rot.id = "gndRotateOverlay";
+      rot.style.cssText = "position:fixed;inset:0;z-index:9999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(7,10,18,0.96);color:#f8fafc;text-align:center;padding:24px;font-family:system-ui,sans-serif;";
+      rot.innerHTML = `<div style="font-size:48px">📱↻</div><strong style="font-size:20px">${isEn ? "Rotate Your Device to Landscape" : "Telefonunuzu Yatay Çevirin"}</strong><p style="max-width:320px;color:#94a3b8;font-size:14px;margin:0">${isEn ? "GND Emergency Web requires landscape orientation for full city map control." : "GND Emergency Web sürümü geniş şehir haritası için yalnızca yatay modda oynanır."}</p>`;
+      document.body.appendChild(rot);
+      const checkOrient = () => {
+        const isPortraitMobile = window.innerWidth < 900 && window.innerHeight > window.innerWidth;
+        rot.style.display = isPortraitMobile ? "flex" : "none";
+      };
+      window.addEventListener("resize", checkOrient);
+      window.addEventListener("orientationchange", checkOrient);
+      checkOrient();
+    }
+
     const fab = document.createElement("button");
     fab.type = "button";
     fab.className = "gnd-chat-fab";

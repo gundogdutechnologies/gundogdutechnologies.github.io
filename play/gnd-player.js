@@ -23,22 +23,31 @@
       playUrl: "", privacySlug: "restoran"
     },
     "breaker": {
-      name: "GND Breaker", version: "v0.9 Beta", orient: "portrait",
+      name: "GND Breaker", version: "v1.2.0", orient: "portrait",
       src: "/play/games/breaker/index.html",
-      statusTr: "Web Beta · Oynanabilir",
-      statusEn: "Web Beta · Playable",
-      descTr: "Topun açısını ve raketini kontrol ederek blokları kır; farklı bölüm düzenlerinde ilerle.",
-      descEn: "Control the paddle and ball angle to break blocks across varied stage layouts.",
+      statusTr: "",
+      statusEn: "",
+      descTr: "Topun açısını ve raketini kontrol ederek blokları kır; 200 bölümde ilerle.",
+      descEn: "Control the paddle and ball angle to break blocks across 200 stages.",
       playUrl: "", privacySlug: "breaker"
     },
     "emergency": {
-      name: "GND Emergency", version: "v3.0.0", orient: "portrait",
+      name: "GND Emergency", version: "v3.0.0", orient: "landscape",
       src: "/play/games/emergency/index.html",
       statusTr: "",
       statusEn: "",
-      descTr: "Şehirdeki acil ihbarları değerlendir, ambulans, polis ve itfaiye ekiplerini yönlendir.",
-      descEn: "Dispatch ambulance, police, and fire units to city emergencies with real-time priority management.",
+      descTr: "Şehirdeki acil ihbarları değerlendir, ambulans, polis ve itfaiye ekiplerini yatay haritada yönlendir.",
+      descEn: "Dispatch ambulance, police, and fire units across the landscape city map.",
       playUrl: "", privacySlug: "emergency"
+    },
+    "orbit": {
+      name: "GND Orbit", version: "v1.0.3", orient: "portrait",
+      src: "/play/games/orbit/index.html",
+      statusTr: "",
+      statusEn: "",
+      descTr: "Yörünge fiziğini kullanarak asteroidlerden kaçın, coin topla ve rekor kır.",
+      descEn: "Master orbital physics to dodge asteroids, collect coins, and set high scores.",
+      playUrl: "", privacySlug: "orbit"
     },
     "kelime-arenasi": {
       name: "GND Kelime Arenası", version: "v0.20.5", orient: "portrait",
@@ -88,21 +97,21 @@
       privacySlug: "prismatic-defense"
     },
     "resonance": {
-      name: "GND Resonance", version: "v0.8 Beta", orient: "portrait",
+      name: "GND Resonance", version: "v0.8", orient: "portrait",
       src: "/play/games/resonance/index.html",
-      statusTr: "Web Beta · Oynanabilir",
-      statusEn: "Web Beta · Playable",
-      descTr: "Tellerin uzunluğunu ve gerginliğini kullanarak küreyi hedefe yönlendiren 50 bölümlük bulmaca.",
-      descEn: "50-level physics puzzle where string length and tension guide the orb to the target.",
+      statusTr: "Beta",
+      statusEn: "Beta",
+      descTr: "Tellerin uzunluğunu ve gerginliğini kullanarak küreyi hedefe yönlendiren 100 bölümlük fizik bulmacası.",
+      descEn: "100-level physics puzzle where string length and tension guide the orb to the target.",
       playUrl: "", privacySlug: "resonance"
     },
     "route": {
-      name: "GND Route", version: "v0.2 Beta", orient: "landscape",
+      name: "GND Route", version: "v0.18.0", orient: "landscape",
       src: "/play/games/route/index.html",
       statusTr: "Beta",
       statusEn: "Beta",
-      descTr: "Araçların hareketini ve fizik kurallarını dikkate alarak yollar oluştur ve rota problemlerini çöz.",
-      descEn: "Build roads using physics and vehicle dynamics to solve routing puzzles.",
+      descTr: "Araçların hareketini ve fizik kurallarını dikkate alarak köprüler ve rotalar inşa et.",
+      descEn: "Build bridges and routes using physics and vehicle dynamics.",
       playUrl: "", privacySlug: "route"
     }
   };

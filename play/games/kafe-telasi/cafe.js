@@ -49,7 +49,7 @@ const Cafe = (() => {
       thermalLimit = Math.max(30, [...supportedFps].reverse().find(fps => fps < frameLimit()) || 30);
       slowWindows = 0;
     }
-    if((previousLimit<=30)!==(thermalLimit<=30)&&graphicsQuality==='auto')resizeCanvas();
+    if(window.GNDNative&&(previousLimit<=30)!==(thermalLimit<=30)&&graphicsQuality==='auto')resizeCanvas();
     window.GNDNative?.metrics(1000 / average, p95, p99, frameLimit(), thermal);
     requestRate();
   }
