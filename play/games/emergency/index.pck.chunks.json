@@ -1,0 +1,32 @@
+{
+  "file": "index.pck",
+  "total_size": 109035588,
+  "sha256": "892262965d419c4e260c0aeacfe17314e29899fa1f56d388307a91b31d52ba41",
+  "parts": [
+    {
+      "file": "index.pck.part0",
+      "size": 23068672,
+      "sha256": "1593f23159cb23f930dc455df17fc4a08fa1fceaee43144d784868f69a7ddd44"
+    },
+    {
+      "file": "index.pck.part1",
+      "size": 23068672,
+      "sha256": "bc1b3e93047bd4f0e25edcc14b0ea9c972b62b2b5da505c1b5fe1eaa42cac1c3"
+    },
+    {
+      "file": "index.pck.part2",
+      "size": 23068672,
+      "sha256": "28ab9ab22a8433a6414476b5a1d0522ce6245e7e047f6882383260a64264ba25"
+    },
+    {
+      "file": "index.pck.part3",
+      "size": 23068672,
+      "sha256": "53cdf73a17f3a83e33b818d7bc58de5fe7bccc8fb3c47995bea8e3e4cdddab0c"
+    },
+    {
+      "file": "index.pck.part4",
+      "size": 16760900,
+      "sha256": "79cda561968a6458f54370c6e855f556b309c9f34d24f018c2c996fd6947ea5c"
+    }
+  ]
+}

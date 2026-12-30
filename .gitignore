@@ -1,2 +1,3 @@
 play/runtime/*.wasm
 play/games/**/*.pck
+play/games/**/*.part*
