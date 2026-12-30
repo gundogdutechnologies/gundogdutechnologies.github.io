@@ -241,7 +241,7 @@
       if (s.getAttribute("data-ad-ready") === "true" && activeForViewport) {
         anyReady = true;
         const ins = s.querySelector("ins.adsbygoogle");
-        if (ins && !ins.getAttribute("data-gnd-pushed")) {
+        if (ins && s.offsetWidth > 0 && ins.offsetWidth > 0 && !ins.getAttribute("data-gnd-pushed")) {
           ins.setAttribute("data-gnd-pushed", "1");
           try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch {}
         }
