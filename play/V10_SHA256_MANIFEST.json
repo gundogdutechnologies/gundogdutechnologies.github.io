@@ -1,0 +1,398 @@
+{
+  "play/gnd-player.css": {
+    "size": 4172,
+    "sha256": "11c0885c44b9f73a64ce8784bb2c7017074f1af332dc2f86e98913a9438170eb"
+  },
+  "play/gnd-player.js": {
+    "size": 8670,
+    "sha256": "3df4d8f37e5cdb7fd6b3bcd06c98aa87b91ec1bda69a477d524ae10164a50843"
+  },
+  "play/V9_SHA256_MANIFEST.json": {
+    "size": 8666,
+    "sha256": "61c51b6efbd273a2171861b22bb3ccf150ee465e8a17e52af401028e83eafc21"
+  },
+  "play/games/ballstorm/index.apple-touch-icon.png": {
+    "size": 47389,
+    "sha256": "4e7b31c57f2e9ee9b26d64780cc6a00017bdd0265b024e5deac0e9e4c2e98c91"
+  },
+  "play/games/ballstorm/index.html": {
+    "size": 5719,
+    "sha256": "4a1f5062df413b3c8544659c9fc3dadb9b6d934714b0632c21f9c1ed03d461be"
+  },
+  "play/games/ballstorm/index.icon.png": {
+    "size": 276535,
+    "sha256": "4a7ee43d6746a29139954a9edd5bc56eda60a448786f03c359908c0952c5960a"
+  },
+  "play/games/ballstorm/index.pck": {
+    "size": 5155900,
+    "sha256": "c0f9187c6bbe41b43cd3881c1313e482e882faafef90e6b89eb8b2916ee3729a"
+  },
+  "play/games/ballstorm/index.png": {
+    "size": 21443,
+    "sha256": "3cb4495c0b98dfbe4b663cbf2b6836473572339beb66d902367893162a70be0e"
+  },
+  "play/games/breaker/index.apple-touch-icon.png": {
+    "size": 42648,
+    "sha256": "3804834884f5135f9387fb18a7c9f6c49a2a013f7fa8ae9bc96697e4858027da"
+  },
+  "play/games/breaker/index.html": {
+    "size": 5717,
+    "sha256": "73bf2e845b2d04a1e1acaf4922e7035c428045d17b7fc37f4741b736b07e8556"
+  },
+  "play/games/breaker/index.icon.png": {
+    "size": 254853,
+    "sha256": "2a987481b752efeae3c701eec251e0e2e5b80b18f1895190b3b37cc160f65232"
+  },
+  "play/games/breaker/index.pck": {
+    "size": 2620056,
+    "sha256": "628e313d3d1275051cc1c2816690804925ea97920b7796d4f5adf6bae4c938f3"
+  },
+  "play/games/breaker/index.png": {
+    "size": 21443,
+    "sha256": "3cb4495c0b98dfbe4b663cbf2b6836473572339beb66d902367893162a70be0e"
+  },
+  "play/games/emergency/index.apple-touch-icon.png": {
+    "size": 49377,
+    "sha256": "2bc6740a7c74d17c3dbcf95e17048990d59b7ee4332cdfbab1dff8b61e9255ee"
+  },
+  "play/games/emergency/index.html": {
+    "size": 7190,
+    "sha256": "3876be905ac80b5e2b7da85dcf8ecd8065dc93aac3ce91f597684afe87a3e2b6"
+  },
+  "play/games/emergency/index.icon.png": {
+    "size": 281114,
+    "sha256": "6a7d54607c65e784294fc1161899d6c156ea7ce2f5dc7cf4f6fd03de77e7b8c4"
+  },
+  "play/games/emergency/index.pck.chunks.json": {
+    "size": 951,
+    "sha256": "d0439ba59ae2700c0f6bc22f057a5e6627ffe68ef2eeb35cab1d95080f2c6bbb"
+  },
+  "play/games/emergency/index.pck.part0": {
+    "size": 23068672,
+    "sha256": "0b9fa88b23f6d45ce2ff23b933766cd6dcf5c4e178a35b319b7f6326f62bae57"
+  },
+  "play/games/emergency/index.pck.part1": {
+    "size": 23068672,
+    "sha256": "c87b594b2ba5b8f7a7ac72706b36dfba5deda5552697f8fecc0833ff4dc4b4da"
+  },
+  "play/games/emergency/index.pck.part2": {
+    "size": 23068672,
+    "sha256": "f0e3adef2b9c486a33115f0c15cc9a75b0ec84d5e29a5caa396f2970f3bdd637"
+  },
+  "play/games/emergency/index.pck.part3": {
+    "size": 23068672,
+    "sha256": "b299f6023ce480393cbcd91a9a3389998aa927d6beef68257c2ff82a6f665970"
+  },
+  "play/games/emergency/index.pck.part4": {
+    "size": 16753336,
+    "sha256": "daf8f169d173e03cda54a55bf973e0e766cd5d087a0e683b218dca2840991e29"
+  },
+  "play/games/emergency/index.png": {
+    "size": 21443,
+    "sha256": "3cb4495c0b98dfbe4b663cbf2b6836473572339beb66d902367893162a70be0e"
+  },
+  "play/games/kafe-telasi/cafe.css": {
+    "size": 6112,
+    "sha256": "50360aee74b65e9f64fdd6c5306a47ba8e73aa6db3d6ad03ce12237776e8b11e"
+  },
+  "play/games/kafe-telasi/cafe.js": {
+    "size": 29185,
+    "sha256": "a7b36b5792a9cc37d01f3289810f90d27bc8607b0a67b9e260ea28757ea06581"
+  },
+  "play/games/kafe-telasi/index.html": {
+    "size": 130608,
+    "sha256": "f708b732f5a87cb5dc09ce01246f160e14077cb7db98f26c7720886f2a7eb327"
+  },
+  "play/games/kafe-telasi/privacy.html": {
+    "size": 1489,
+    "sha256": "289f491f739b8513254b5d7635552c816ab80f5385b9254c13796fef20adce6c"
+  },
+  "play/games/kafe-telasi/assets/branch-music-1.mp3": {
+    "size": 224829,
+    "sha256": "de345567295fe83943df92fb86882565610a36b5fc435bdeabc0e083f6233fd7"
+  },
+  "play/games/kafe-telasi/assets/branch-music-2.mp3": {
+    "size": 224829,
+    "sha256": "12ee431fba33e7b78b243095947c1a5b3b6dc7f672c83b31b16f87b944b8d3aa"
+  },
+  "play/games/kafe-telasi/assets/branch-music-3.mp3": {
+    "size": 224829,
+    "sha256": "f7a12986c361353f74ca4e9bb92b15d0575986035df930f62bf2fc63ed98360f"
+  },
+  "play/games/kafe-telasi/assets/branch-music-4.mp3": {
+    "size": 224829,
+    "sha256": "bc4752039009a587448e962d652ca17b032163495f4d61a513d14764b8216916"
+  },
+  "play/games/kafe-telasi/assets/branch-music-5.mp3": {
+    "size": 224829,
+    "sha256": "56feb519b635597f2f81df6eadf77da31e03c14b9f4e0bb2e1f3e880df6eb3d9"
+  },
+  "play/games/kafe-telasi/assets/branches-06.webp": {
+    "size": 623260,
+    "sha256": "71dcd8469ab9eab35e565211089fad7c986ddd172a8a976474e693bcfcd23dda"
+  },
+  "play/games/kafe-telasi/assets/cafe-ambience-06.mp3": {
+    "size": 216621,
+    "sha256": "e9a5605175a9fc7492c681546fed0defd5e68a8a8623e13e8b10dac68b0f356d"
+  },
+  "play/games/kafe-telasi/assets/cafe-mark.webp": {
+    "size": 27714,
+    "sha256": "fc9a832596f8113296327fcb1786fe49578bf347314ebfed2183602d91d9572f"
+  },
+  "play/games/kafe-telasi/assets/cafe-music.mp3": {
+    "size": 336717,
+    "sha256": "2e2fa14f38f0dff52f44404babe08fa9d2881f7c99bccc972b32a29f4ae07209"
+  },
+  "play/games/kafe-telasi/assets/cafe.webp": {
+    "size": 272782,
+    "sha256": "887539c8a04a992d41d138b658878b20dc075b7eaf44e2e7f5fe55e81c2c4089"
+  },
+  "play/games/kafe-telasi/assets/fixtures-06.webp": {
+    "size": 394914,
+    "sha256": "040a5a1c077e43fc61b1ee576ea65f104576773dd193f0323b26d6dc5536e85e"
+  },
+  "play/games/kafe-telasi/assets/gnd.png": {
+    "size": 6474,
+    "sha256": "a8a4a7dfffc5abaead96b7f493cd272ad08a8bb4d7efd298d1582cb2846d842d"
+  },
+  "play/games/kafe-telasi/assets/intro.mp4": {
+    "size": 320866,
+    "sha256": "59c7d1220d2df430ea48e4acb7a4c6d731a898c33a4be6c0b2ddcf7bb6945b70"
+  },
+  "play/games/kafe-telasi/assets/oak-06.webp": {
+    "size": 112012,
+    "sha256": "a87bb8988aa5f5162d7dc43a03f3525853c3c5fbf64b384f7b5ecf3bb196fa80"
+  },
+  "play/games/kafe-telasi/assets/wordmark.svg": {
+    "size": 32566,
+    "sha256": "3d1f6b2f147f7d79921b7e5428598f967eb4a5274e608b49af34617d9d752c0e"
+  },
+  "play/games/kelime-arenasi/index.apple-touch-icon.png": {
+    "size": 72842,
+    "sha256": "519c9039cfd2ca1953e05486e007ec4924317782b74217b943677926bc860024"
+  },
+  "play/games/kelime-arenasi/index.html": {
+    "size": 5726,
+    "sha256": "6522551539f082c880820d9356969ac252fa33385740899daaf61a4dba582920"
+  },
+  "play/games/kelime-arenasi/index.icon.png": {
+    "size": 1543772,
+    "sha256": "70db12e2e164c2404a5212587403e2c38d490fabe71fe3905cce477f812b691a"
+  },
+  "play/games/kelime-arenasi/index.pck": {
+    "size": 14604672,
+    "sha256": "c3c63f03740eca57c74166dc2540e0936ebc2f7f303ee0b44300639f9a07408a"
+  },
+  "play/games/kelime-arenasi/index.png": {
+    "size": 21443,
+    "sha256": "3cb4495c0b98dfbe4b663cbf2b6836473572339beb66d902367893162a70be0e"
+  },
+  "play/games/override/gnd-support.js": {
+    "size": 16569,
+    "sha256": "344a080612dc9af6cced8ef153a0d18442fd6e841358dc139b328727cd75afc0"
+  },
+  "play/games/override/index.html": {
+    "size": 63205,
+    "sha256": "388c80e9e99a601bcdc70598a1ff1a7beca542c5c169e302abf88c97ff3c1b02"
+  },
+  "play/games/override/src/ai-director.js": {
+    "size": 11423,
+    "sha256": "0e1ba47cda2b8b5c2a9d1879d1e8f5fb4ece7011487af102db58fd845f416559"
+  },
+  "play/games/override/src/constants.js": {
+    "size": 43061,
+    "sha256": "40da147786e2bb7b569b3628d8d7bd7c81b4a95b8668bc78d95b8b5a5cb82acb"
+  },
+  "play/games/override/src/math-physics.js": {
+    "size": 17416,
+    "sha256": "d0b2d3ce7a9b117c3414ac6cd1be7ddd4608651fc268d1b3ce1299d167034c08"
+  },
+  "play/games/override/src/motherboard-renderer.js": {
+    "size": 48306,
+    "sha256": "7ef6bca647ef4a6e4259118692fbf8a55735783fcbfa44fe87697acc9746354e"
+  },
+  "play/games/override/src/security-engine.js": {
+    "size": 10769,
+    "sha256": "7f2b541a85554da2073c0c2fa345de520dea03fe0937874543d4a58f88e13337"
+  },
+  "play/games/override/src/simulation.js": {
+    "size": 47818,
+    "sha256": "4f7aab1312865e4f97d5f972de39a524c4881478e58ab2b4ff537d2d40517e87"
+  },
+  "play/games/override/src/virtual-os.js": {
+    "size": 22114,
+    "sha256": "1425c3061e2399d78e58361aedb636854d8c3faaaea77215f2ff1e0922b3b09e"
+  },
+  "play/games/polarity/gnd-support.js": {
+    "size": 16569,
+    "sha256": "344a080612dc9af6cced8ef153a0d18442fd6e841358dc139b328727cd75afc0"
+  },
+  "play/games/polarity/index.html": {
+    "size": 817,
+    "sha256": "c17176f8849724d511a1603cf3cad09dfb547bf2ffca036289897137ce168616"
+  },
+  "play/games/pong/index.apple-touch-icon.png": {
+    "size": 33720,
+    "sha256": "910df7a84e12977b08091938abca8e7136b142b8b4d9c036a46b5e6e144b7833"
+  },
+  "play/games/pong/index.html": {
+    "size": 5714,
+    "sha256": "f5dd7006f181adb45d6ca9c5b37ecbeda2216916d25c3b8aec42ecfde22c8042"
+  },
+  "play/games/pong/index.icon.png": {
+    "size": 195486,
+    "sha256": "73d4fecb782079256da7b8c8e00dabfa06176447f20d6846d5dbc1751f6a0f69"
+  },
+  "play/games/pong/index.pck": {
+    "size": 2194676,
+    "sha256": "b9eb37f5ab9c40a6e6bc593964bc4f5d5546ce134e725898a10ef4355709391b"
+  },
+  "play/games/pong/index.png": {
+    "size": 21443,
+    "sha256": "3cb4495c0b98dfbe4b663cbf2b6836473572339beb66d902367893162a70be0e"
+  },
+  "play/games/prismatic-defense/atmosphere.js": {
+    "size": 15268,
+    "sha256": "9d93efe6a2c6bf0a7246e2c40de413e329644db1e9d9715f94edcd3e3660dd10"
+  },
+  "play/games/prismatic-defense/audio.js": {
+    "size": 17302,
+    "sha256": "a4732619d33231ba51b1094590052eed8f87860b150413696ae678a7eee4c51f"
+  },
+  "play/games/prismatic-defense/balance.js": {
+    "size": 5385,
+    "sha256": "b4ace9a865f311fedd839f5ba97e3fefe6253e561f4c2818e49d0eca005f73db"
+  },
+  "play/games/prismatic-defense/cosmetics.js": {
+    "size": 13952,
+    "sha256": "df5757667556f9a0843a3a6e4fb96e111474ae39fa0e603e0919b009a0273228"
+  },
+  "play/games/prismatic-defense/economy.js": {
+    "size": 4737,
+    "sha256": "84d58a4ab8cebbed2285a264b56a78758b201982c142d45449395e810866806a"
+  },
+  "play/games/prismatic-defense/favicon.ico": {
+    "size": 7652,
+    "sha256": "01082b500544a965462ccbaa1d628d3076897b4500b17501957b0c2f06342aa5"
+  },
+  "play/games/prismatic-defense/gnd-core.js": {
+    "size": 15469,
+    "sha256": "7829b27a460fb1a3b82fd7b2d04c5adb63c967af26fa92029349d33a06bc963f"
+  },
+  "play/games/prismatic-defense/gnd-mark.png": {
+    "size": 23681,
+    "sha256": "487a32648ba457b259e5a25e1a8153c9ce0fc5fc9862c196d6014d482a779198"
+  },
+  "play/games/prismatic-defense/gnd-prismatic-logo.svg": {
+    "size": 3438,
+    "sha256": "bc9a9659613f107c5b3c18f4504cf0573c3b4d6717d9c57032e62f1d457a2c17"
+  },
+  "play/games/prismatic-defense/gnd-prismatic.ico": {
+    "size": 90151,
+    "sha256": "a0b3b1fc61443cfe7a26bc4ed1b2ac4f7fa42031ae295887c2f93e86b01a744f"
+  },
+  "play/games/prismatic-defense/gnd-services.js": {
+    "size": 510,
+    "sha256": "54a1c77b199411d338fe67d02989eeff1c72a70b85e5d1f1e964ae7731f7a68d"
+  },
+  "play/games/prismatic-defense/gnd-support.js": {
+    "size": 16573,
+    "sha256": "e178cd1cedd05afae00a5fce2917fc8b82d1a17183fa452b7202c9318d9bfe9f"
+  },
+  "play/games/prismatic-defense/gpu-effects.js": {
+    "size": 12490,
+    "sha256": "f46f242afdb2bcdb9717451f61873a6139cbea1e2e72623082ce64714776f609"
+  },
+  "play/games/prismatic-defense/index.html": {
+    "size": 105859,
+    "sha256": "8e8eda1feda8fbe8151808a53c5e79ce1cd47a2ce81ca1dc08e583413a5cba82"
+  },
+  "play/games/prismatic-defense/interface.css": {
+    "size": 36861,
+    "sha256": "bda648db7561fcb8f5e581787e69ea229797f68ba9a86a3f44dc7cec84b68393"
+  },
+  "play/games/prismatic-defense/intro.js": {
+    "size": 15092,
+    "sha256": "34f1e427af17702231ef2160819015c6f3914ea469dc4e91e0ffc77528db32c2"
+  },
+  "play/games/prismatic-defense/menu-lab.js": {
+    "size": 25040,
+    "sha256": "91cfbba2a365f7c5bc97097176c05775d2f3f881188e234dd9c566afab21e9e3"
+  },
+  "play/games/prismatic-defense/prism.svg": {
+    "size": 5515,
+    "sha256": "4e8576c1c80d59ca357d1ac5cb14d79f8081dbae6c087ace3501e39bea7c2ce0"
+  },
+  "play/games/prismatic-defense/privacy.html": {
+    "size": 3199,
+    "sha256": "9d405d955e48a9f0a971a5ac328e784ead9f658f9b103b6467cc4d1fc8d63c64"
+  },
+  "play/games/prismatic-defense/renderer.js": {
+    "size": 40422,
+    "sha256": "257567bc4f23d70c5a3deb26c5475f64e18fc8014b0a9c88a5df70e1e669acff"
+  },
+  "play/games/prismatic-defense/systems.js": {
+    "size": 55079,
+    "sha256": "4ea8883589d8c5b83a6e71c0cbbb5bc21ed4fb1498de2855b62bf3d6a9c5f836"
+  },
+  "play/games/prismatic-defense/webgl-preview.js": {
+    "size": 4076,
+    "sha256": "e86efcbbb2d8fa997ba977b8f4aaada94e839fb23b24aa6ee0ae695bba3e8fd4"
+  },
+  "play/games/resonance/gnd-support.js": {
+    "size": 16569,
+    "sha256": "344a080612dc9af6cced8ef153a0d18442fd6e841358dc139b328727cd75afc0"
+  },
+  "play/games/resonance/index.html": {
+    "size": 223969,
+    "sha256": "25660cfc7b94ed9ae53fe7bd1074f9a689b1e966944b1bd0d8870abafd6a8943"
+  },
+  "play/games/resonance/server-integration/gnd-resonance-core.js": {
+    "size": 6307,
+    "sha256": "fe39aa06477af24118cfefb7d57b8a63af48de8e3d41780597d7c0fd0793afe9"
+  },
+  "play/games/resonance/server-integration/gnd-resonance-ui.js": {
+    "size": 8714,
+    "sha256": "fba2df48a93f9bb5eb43ad93a52c9eb6a041894f8194d89eb75e39088698d199"
+  },
+  "play/games/resonance/server-integration/gnd-update.js": {
+    "size": 2851,
+    "sha256": "04039e84e78062035f42e2df20454f71c46400efe214558b9486da190051b01d"
+  },
+  "play/games/route/index.apple-touch-icon.png": {
+    "size": 9853,
+    "sha256": "ea17b6118c5a847b5c4bc00a92e14ad7db1d8b615b749f83e35642f950da3d7c"
+  },
+  "play/games/route/index.html": {
+    "size": 5715,
+    "sha256": "4daf7b971ab25047fbe070ad87af578b472ae0f373ee32cfb6c9b84b967ec0c5"
+  },
+  "play/games/route/index.icon.png": {
+    "size": 11903,
+    "sha256": "189e9282e8883017a51928ad0618cd2f0b631e403ec5efba1d0aceb64125b4f6"
+  },
+  "play/games/route/index.pck": {
+    "size": 2042236,
+    "sha256": "e293a2ca520f758199ea099068de8ad1ba0d7a55b05f2ff25a63f22aed90b14f"
+  },
+  "play/games/route/index.png": {
+    "size": 21443,
+    "sha256": "3cb4495c0b98dfbe4b663cbf2b6836473572339beb66d902367893162a70be0e"
+  },
+  "play/runtime/godot2d.audio.position.worklet.js": {
+    "size": 2973,
+    "sha256": "be33985bc7160d6bf9646f259cd86b259cd67b02ccb297ee5c44f8ac84327bc8"
+  },
+  "play/runtime/godot2d.audio.worklet.js": {
+    "size": 7298,
+    "sha256": "5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3"
+  },
+  "play/runtime/godot2d.js": {
+    "size": 260224,
+    "sha256": "49cc5f3ba13fadec11a3c80f2c71d5e987fab31602ce7c34f3c7af8489c85b38"
+  },
+  "play/runtime/godot2d.wasm": {
+    "size": 24825081,
+    "sha256": "9db1f4b01aed5b0ea534635280377721f6f3670b3945f301842c95e0fe96793c"
+  }
+}
