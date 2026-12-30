@@ -187,10 +187,21 @@
 
   function mountUI() {
     const adSlots = document.querySelectorAll(".v8-ad-slot");
+    const isDesktopAds = window.innerWidth >= 1120;
     let anyReady = false;
     adSlots.forEach(s => {
-      if (s.getAttribute("data-ad-ready") === "true") anyReady = true;
-      else s.setAttribute("data-ad-ready", "false");
+      const pos = s.getAttribute("data-ad-pos");
+      const activeForViewport = (pos === "desktop" && isDesktopAds) || (pos === "mobile" && !isDesktopAds);
+      if (s.getAttribute("data-ad-ready") === "true" && activeForViewport) {
+        anyReady = true;
+        const ins = s.querySelector("ins.adsbygoogle");
+        if (ins && !ins.getAttribute("data-gnd-pushed")) {
+          ins.setAttribute("data-gnd-pushed", "1");
+          try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch {}
+        }
+      } else {
+        s.setAttribute("data-ad-ready", "false");
+      }
     });
     const wrap = document.querySelector(".v8-play-wrap");
     if (wrap && !anyReady) wrap.classList.add("no-ads");
