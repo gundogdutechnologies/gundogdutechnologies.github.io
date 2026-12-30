@@ -35,8 +35,8 @@
       "version": "v0.6 Beta",
       "orient": "portrait",
       "playable": true,
-      "cover": "/assets/kafe-telasi/cover.png",
-      "cover_sha256": "MISSING"
+      "cover": "/assets/kafe-telasi/cover.webp",
+      "cover_sha256": "887539c8a04a992d"
     },
     {
       "game_id": "kelime-arenasi",
