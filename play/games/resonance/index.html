@@ -719,6 +719,7 @@ cv.addEventListener('pointerup', e => {
   if (!dragging) return;
   const wire=measuredWire({...dragging,mat:dragging.mat||selectedMat});
   if(wire){
+    wire.vib=0.52;wire.strike=0.5;wire.strikeTime=running?simTime:visualTime;
     if(dragging.edit===undefined){selectedWire=strings.length;editEndpoint=0;strings.push(wire);}
     else strings[dragging.edit]=wire;
     playTone(wire.freq,wire.mat);
@@ -1219,40 +1220,144 @@ function drawWires(){
 function paintWire(ctx,s){
     const mp = MAT_PROPS[s.mat];
     const broken = s.hits >= mp.durability;
+    const brightTint = s.mat==='copper'?'#ffe4bd':s.mat==='cnt'?'#9cfbff':'#f5d0ff';
+    const overtoneTint = s.mat==='copper'?'#ffcf8b':s.mat==='cnt'?'#64f6ff':'#eba8ff';
     ctx.save();
-    ctx.strokeStyle = broken ? 'rgba(100,116,139,0.25)' : mp.color;
-    ctx.lineWidth = broken ? 1.5 : 3.5;
+    ctx.lineCap='round';
+    ctx.lineJoin='round';
     const detailed=!broken&&quality!=='low';
-    ctx.beginPath();
-    ctx.moveTo(s.x1, s.y1);
+
     if (s.vib > 0 && !broken) {
       const nx = -(s.y2 - s.y1) / s.len, ny = (s.x2 - s.x1) / s.len;
-      const elapsed=simTime-s.strikeTime, segments=quality==='high'?20:quality==='low'?6:12;
-      const visualFrequency=Math.min(16,Math.max(4,4+2.6*Math.log2(s.freq/80)));
-      for(let i=1;i<=segments;i++){
-        const t=i/segments,distance=Math.abs(t-s.strike),travel=elapsed-distance*.10;
-        const wave=travel<0?0:Math.sin(travel*2*Math.PI*visualFrequency)*Math.sin(Math.PI*t)*s.vib*8;
-        ctx.lineTo(s.x1+(s.x2-s.x1)*t+nx*wave,s.y1+(s.y2-s.y1)*t+ny*wave);
+      const strike = Number.isFinite(s.strike) ? s.strike : 0.5;
+      const clock = running ? simTime : visualTime;
+      const elapsed = Math.max(0, clock - (s.strikeTime || 0));
+      const segments = quality==='high'?28:quality==='low'?8:16;
+      const visualFrequency = Math.min(16,Math.max(4,4+2.6*Math.log2(s.freq/80)));
+      const vib = s.vib;
+      const ptsMain = [];
+      const ptsMirror = [];
+      const ptsHarm2 = [];
+      const strikeBias2 = Math.sin(Math.PI * 2 * strike);
+
+      for (let i = 0; i <= segments; i++) {
+        const t = i / segments;
+        const bx = s.x1 + (s.x2 - s.x1) * t;
+        const by = s.y1 + (s.y2 - s.y1) * t;
+        const distance = Math.abs(t - strike);
+        const travel = elapsed - distance * 0.08;
+        let w1 = 0, w2 = 0;
+        if (travel >= 0 && i > 0 && i < segments) {
+          const phase = travel * 2 * Math.PI * visualFrequency;
+          const env1 = Math.sin(Math.PI * t);
+          const env2 = Math.sin(2 * Math.PI * t);
+          const env3 = Math.sin(3 * Math.PI * t);
+          w1 = (Math.sin(phase) * env1 + Math.sin(phase * 2 + 0.7) * env2 * 0.30 * strikeBias2 + Math.sin(phase * 3) * env3 * 0.12) * vib * 8.6;
+          w2 = Math.cos(phase * 1.95) * env2 * vib * 5.2;
+        }
+        ptsMain.push([bx + nx * w1, by + ny * w1]);
+        ptsMirror.push([bx - nx * w1 * 0.72, by - ny * w1 * 0.72]);
+        ptsHarm2.push([bx + nx * w2, by + ny * w2]);
       }
+
+      const trace = pts => {
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+      };
+
+      if (detailed) {
+        // Layer 1: Wide standing-wave outer bloom + conjugate anti-phase mirror envelope
+        trace(ptsMirror);
+        ctx.strokeStyle = mp.color;
+        ctx.globalAlpha = 0.10 + 0.16 * vib;
+        ctx.lineWidth = quality==='high' ? 11 : 7.5;
+        ctx.stroke();
+        ctx.globalAlpha = 0.24 * vib;
+        ctx.strokeStyle = overtoneTint;
+        ctx.lineWidth = quality==='high' ? 2.4 : 1.8;
+        ctx.stroke();
+
+        // Layer 2: 2nd harmonic overtone shimmer wave
+        trace(ptsHarm2);
+        ctx.strokeStyle = overtoneTint;
+        ctx.globalAlpha = 0.44 * vib;
+        ctx.lineWidth = quality==='high' ? 1.9 : 1.4;
+        ctx.stroke();
+
+        // Layer 3: Multi-layered fundamental composite standing-wave glow + hot core
+        trace(ptsMain);
+        ctx.strokeStyle = mp.color;
+        ctx.globalAlpha = 0.15 + 0.16 * vib;
+        ctx.lineWidth = quality==='high' ? 15 : 10;
+        ctx.stroke();
+        ctx.globalAlpha = 0.40 + 0.18 * vib;
+        ctx.lineWidth = 6.5;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.lineWidth = 3.5;
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.globalAlpha = 0.72 + 0.28 * vib;
+        ctx.lineWidth = 1.45;
+        ctx.stroke();
+
+        // Strike-point harmonic resonance node flare
+        const sx = s.x1 + (s.x2 - s.x1) * strike;
+        const sy = s.y1 + (s.y2 - s.y1) * strike;
+        const flareR = 5 + vib * 11;
+        const flare = ctx.createRadialGradient(sx, sy, 0.5, sx, sy, flareR);
+        flare.addColorStop(0, '#ffffff');
+        flare.addColorStop(0.45, mp.color);
+        flare.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.globalAlpha = Math.min(1, vib * 0.9);
+        ctx.fillStyle = flare;
+        ctx.beginPath();
+        ctx.arc(sx, sy, flareR, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        trace(ptsMain);
+        ctx.strokeStyle = mp.color;
+        ctx.lineWidth = 3.5;
+        ctx.stroke();
+        ctx.strokeStyle = brightTint;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
     } else {
+      ctx.strokeStyle = broken ? 'rgba(100,116,139,0.25)' : mp.color;
+      ctx.lineWidth = broken ? 1.5 : 3.5;
+      ctx.beginPath();
+      ctx.moveTo(s.x1, s.y1);
       ctx.lineTo(s.x2, s.y2);
-    }
-    if(detailed){
-      ctx.lineCap='round';ctx.strokeStyle=mp.color;ctx.globalAlpha=.12;ctx.lineWidth=quality==='high'?13:9;ctx.stroke();
-      ctx.globalAlpha=.32;ctx.lineWidth=6;ctx.stroke();
-      ctx.globalAlpha=1;ctx.lineWidth=3.5;ctx.stroke();
-      ctx.strokeStyle=s.mat==='copper'?'#ffe1bc':s.mat==='cnt'?'#c1f7ff':'#f5ddff';
-      ctx.lineWidth=1.1;ctx.stroke();
-      if(s.vib<=0&&quality==='high'){
-        ctx.strokeStyle=s.mat==='copper'?'#a9532a':s.mat==='cnt'?'#215c6d':'#9a5bd6';
-        ctx.lineWidth=1.3;
-        ctx.setLineDash(s.mat==='copper'?[1,2]:s.mat==='cnt'?[2,3]:[5,3]);
-        ctx.stroke();ctx.setLineDash([]);
+      if (detailed) {
+        ctx.strokeStyle = mp.color; ctx.globalAlpha = .12; ctx.lineWidth = quality==='high'?13:9; ctx.stroke();
+        ctx.globalAlpha = .32; ctx.lineWidth = 6; ctx.stroke();
+        ctx.globalAlpha = 1; ctx.lineWidth = 3.5; ctx.stroke();
+        ctx.strokeStyle = brightTint;
+        ctx.lineWidth = 1.1; ctx.stroke();
+        if (quality==='high') {
+          ctx.strokeStyle = s.mat==='copper'?'#a9532a':s.mat==='cnt'?'#215c6d':'#9a5bd6';
+          ctx.lineWidth = 1.3;
+          ctx.setLineDash(s.mat==='copper'?[1,2]:s.mat==='cnt'?[2,3]:[5,3]);
+          ctx.stroke(); ctx.setLineDash([]);
+        }
+      } else {
+        ctx.stroke();
       }
-    }else ctx.stroke();
-    // Anchor dots
+    }
+
+    // Anchor dots with harmonic vibration halos when plucked/hit
     for(const end of [1,2]){
       const x=s['x'+end],y=s['y'+end];
+      if (!broken && s.vib > 0 && detailed) {
+        ctx.strokeStyle = mp.color;
+        ctx.globalAlpha = s.vib * 0.65;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(x, y, 5.5 + (1 - s.vib) * 7, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
       ctx.fillStyle=broken?'#475569':mp.color;ctx.beginPath();ctx.arc(x,y,4.5,0,Math.PI*2);ctx.fill();
       ctx.fillStyle=broken?'#253442':'#effaff';ctx.beginPath();ctx.arc(x-.7,y-.7,2.4,0,Math.PI*2);ctx.fill();
     }
@@ -1263,44 +1368,196 @@ function paintBall(){
   const key=(ball.charged?'charged':'normal')+':'+(quality==='low'?'low':'full');
   if(!orbSprites.has(key)){
     const sprite=document.createElement('canvas');
-    sprite.width=sprite.height=60;
+    sprite.width=sprite.height=64;
     const light=sprite.getContext('2d');
-    const color=ball.charged?'#ce87ff':'#65dcff';
-    const halo=light.createRadialGradient(30,30,2,30,30,quality==='low'?16:29);
-    halo.addColorStop(0,color+'a0');halo.addColorStop(.4,color+'62');halo.addColorStop(1,color+'00');
-    light.fillStyle=halo;light.fillRect(0,0,60,60);
-    const sphere=light.createRadialGradient(27,26,1,30,30,ball.r);
-    sphere.addColorStop(0,'#ffffff');sphere.addColorStop(.45,ball.charged?'#f7dcff':'#d8fbff');sphere.addColorStop(1,ball.charged?'#a454ec':'#269cbc');
-    light.fillStyle=sphere;
-    light.beginPath();light.arc(30,30,ball.r,0,Math.PI*2);light.fill();
+    const cx=32,cy=32,r=ball.r;
+    const color=ball.charged?'#d966ff':'#4de8ff';
+    // Multi-stop outer atmospheric bloom
+    const halo=light.createRadialGradient(cx,cy,r*0.3,cx,cy,quality==='low'?17:31);
+    halo.addColorStop(0,color+'b8');
+    halo.addColorStop(0.36,color+'60');
+    halo.addColorStop(0.7,color+'1c');
+    halo.addColorStop(1,color+'00');
+    light.fillStyle=halo;light.fillRect(0,0,64,64);
+
+    // Metallic specular resonator sphere (clipped)
+    light.save();
+    light.beginPath();light.arc(cx,cy,r,0,Math.PI*2);light.clip();
+    // Base brushed metallic shading
+    const metal=light.createRadialGradient(cx-r*0.34,cy-r*0.36,r*0.08,cx+r*0.1,cy+r*0.12,r*1.25);
+    if(ball.charged){
+      metal.addColorStop(0,'#ffffff');
+      metal.addColorStop(0.24,'#f4d4ff');
+      metal.addColorStop(0.55,'#b555f5');
+      metal.addColorStop(0.84,'#4d1c88');
+      metal.addColorStop(1,'#240b46');
+    }else{
+      metal.addColorStop(0,'#ffffff');
+      metal.addColorStop(0.24,'#d9f9ff');
+      metal.addColorStop(0.56,'#4bb3d4');
+      metal.addColorStop(0.85,'#164b6e');
+      metal.addColorStop(1,'#092338');
+    }
+    light.fillStyle=metal;
+    light.fillRect(cx-r-1,cy-r-1,r*2+2,r*2+2);
+
+    // Lower-right Fresnel metallic bounce light
+    const fresnel=light.createRadialGradient(cx+r*0.46,cy+r*0.48,0.5,cx+r*0.35,cy+r*0.38,r*0.9);
+    fresnel.addColorStop(0,ball.charged?'rgba(245,190,255,0.68)':'rgba(155,244,255,0.66)');
+    fresnel.addColorStop(0.55,ball.charged?'rgba(217,102,255,0.18)':'rgba(0,242,255,0.18)');
+    fresnel.addColorStop(1,'rgba(0,0,0,0)');
+    light.fillStyle=fresnel;
+    light.fillRect(cx-r,cy-r,r*2,r*2);
+
+    // Curved studio specular reflection band
+    light.save();
+    light.translate(cx-r*0.26,cy-r*0.30);
+    light.rotate(-0.62);
+    light.fillStyle='rgba(255,255,255,0.56)';
+    light.beginPath();light.ellipse(0,0,r*0.44,r*0.22,0,0,Math.PI*2);light.fill();
+    light.restore();
+
+    // Pinpoint crisp mirror specular highlight
+    light.fillStyle='#ffffff';
+    light.beginPath();light.arc(cx-r*0.34,cy-r*0.36,r*0.19,0,Math.PI*2);light.fill();
+    light.restore();
+
+    // Fine polished metallic rim bevel
+    light.strokeStyle=ball.charged?'rgba(248,220,255,0.88)':'rgba(225,252,255,0.85)';
+    light.lineWidth=1.0;
+    light.beginPath();light.arc(cx,cy,r-0.3,0,Math.PI*2);light.stroke();
     orbSprites.set(key,sprite);
   }
-  ctx.drawImage(orbSprites.get(key),ball.x-30,ball.y-30);
+  ctx.drawImage(orbSprites.get(key),ball.x-32,ball.y-32);
+  if(ball.charged&&quality!=='low'){
+    const p=0.5+0.5*Math.sin(visualTime*11);
+    ctx.save();
+    ctx.strokeStyle='#f0b5ff';
+    ctx.globalAlpha=0.38+0.34*p;
+    ctx.lineWidth=1.3;
+    ctx.setLineDash([4,4]);
+    ctx.lineDashOffset=-visualTime*36;
+    ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r+3.5+p*1.8,0,Math.PI*2);ctx.stroke();
+    ctx.restore();
+  }
 }
 function paintTrail(){
   if(trail.length<2)return;
   const steps=quality==='high'?12:quality==='low'?5:8;
   ctx.save();
-  ctx.lineWidth=3;
+  ctx.lineCap='round';
+  ctx.lineJoin='round';
   let start=1;
   while(start<trail.length){
     const charged=trail[start].c;
     const opacity=Math.ceil(start*steps/trail.length)/steps;
-    ctx.strokeStyle=charged?'#d966ff':'#00f2ff';
-    ctx.globalAlpha=opacity;
     ctx.beginPath();ctx.moveTo(trail[start-1].x,trail[start-1].y);
     do{
       ctx.lineTo(trail[start].x,trail[start].y);
       start++;
     }while(start<trail.length&&trail[start].c===charged&&Math.ceil(start*steps/trail.length)/steps===opacity);
+    if(quality!=='low'){
+      ctx.strokeStyle=charged?'#d966ff':'#00f2ff';
+      ctx.globalAlpha=opacity*0.26;
+      ctx.lineWidth=7;
+      ctx.stroke();
+    }
+    ctx.strokeStyle=charged?'#d966ff':'#00f2ff';
+    ctx.globalAlpha=opacity*0.92;
+    ctx.lineWidth=3.0;
     ctx.stroke();
+    if(quality!=='low'){
+      ctx.strokeStyle='#ffffff';
+      ctx.globalAlpha=opacity*0.65;
+      ctx.lineWidth=1.1;
+      ctx.stroke();
+    }
   }
   ctx.restore();
+}
+
+function paintTargetPulses(){
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const tClock=reduced?0:visualTime;
+  const detailed=quality!=='low';
+  level.targets.forEach((t,idx)=>{
+    const done=hitTargets.has(idx);
+    const later=level.orderedTargets&&idx>hitTargets.size;
+    if(later)return;
+    const locked=level.piezoRequired&&(!ball||!ball.charged);
+    const ringColor=locked&&!done?'#d966ff':'#00ff9d';
+    ctx.save();
+    if(done){
+      ctx.strokeStyle='#00ff9d';
+      ctx.globalAlpha=0.32;
+      ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(t.x,t.y,t.r+5,0,Math.PI*2);ctx.stroke();
+      ctx.restore();
+      return;
+    }
+    const pulse=0.5+0.5*Math.sin(tClock*3.4+idx*1.15);
+    // Breathing outer energy halo
+    if(detailed){
+      ctx.strokeStyle=ringColor;
+      ctx.shadowColor=ringColor;
+      ctx.shadowBlur=(quality==='high'?16:10)*(0.65+0.35*pulse);
+      ctx.globalAlpha=0.18+0.18*pulse;
+      ctx.lineWidth=4.5+pulse*2.2;
+      ctx.beginPath();ctx.arc(t.x,t.y,t.r+2.5+pulse*2.5,0,Math.PI*2);ctx.stroke();
+      ctx.shadowBlur=0;
+    }
+    // Outward harmonic energy ripple ring
+    if(detailed&&!reduced){
+      const waveT=(tClock*0.72+idx*0.37)%1;
+      const waveFade=(1-waveT)*(1-waveT);
+      ctx.strokeStyle=ringColor;
+      ctx.globalAlpha=waveFade*0.58;
+      ctx.lineWidth=1.8*(1-waveT)+0.5;
+      ctx.beginPath();ctx.arc(t.x,t.y,t.r+1.5+waveT*17.5,0,Math.PI*2);ctx.stroke();
+    }
+    // Rotating glowing orbital energy arcs
+    const rot=tClock*(locked?-1.45:1.15)+idx*0.9;
+    ctx.strokeStyle=ringColor;
+    ctx.globalAlpha=0.52+0.34*pulse;
+    ctx.lineWidth=1.9;
+    ctx.lineCap='round';
+    for(let k=0;k<3;k++){
+      const a0=rot+k*(Math.PI*2/3);
+      ctx.beginPath();ctx.arc(t.x,t.y,t.r+5.8,a0,a0+0.92);ctx.stroke();
+    }
+    // Crisp high-quality dashed outer resonance perimeter
+    if(quality==='high'){
+      ctx.strokeStyle=locked?'#f0b5ff':'#b8ffe2';
+      ctx.globalAlpha=0.30+0.22*pulse;
+      ctx.lineWidth=1.15;
+      ctx.setLineDash([4,6]);
+      ctx.lineDashOffset=tClock*16;
+      ctx.beginPath();ctx.arc(t.x,t.y,t.r+11.5,0,Math.PI*2);ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    // Inner luminous white-tinted shimmer on target rim
+    ctx.strokeStyle='#ffffff';
+    ctx.globalAlpha=0.32+0.34*pulse;
+    ctx.lineWidth=1.1;
+    ctx.beginPath();ctx.arc(t.x,t.y,t.r,rot*0.7,rot*0.7+1.4);ctx.stroke();
+    ctx.restore();
+  });
+  // Gentle standby pulse on emitter when idle
+  if(!ball&&detailed){
+    const ep=0.5+0.5*Math.sin(tClock*3.0);
+    ctx.save();
+    ctx.strokeStyle='#00f2ff';
+    ctx.globalAlpha=0.22+0.24*ep;
+    ctx.lineWidth=1.6;
+    ctx.beginPath();ctx.arc(level.emitter.x,level.emitter.y,15.5+ep*4.5,0,Math.PI*2);ctx.stroke();
+    ctx.restore();
+  }
 }
 
 function draw() {
   paintArena();
   ctx.drawImage(arenaLayer,0,0);
+  paintTargetPulses();
   drawPreview();
   drawHintOverlay();
   if(!running&&strings[selectedWire]&&!dragging){
@@ -1349,17 +1606,19 @@ function exportJSON() {
   a.click();
 }
 
-let lastT = performance.now(), lastIdleFrame = '';
+let lastT = performance.now(), lastIdleFrame = '', visualTime = 0;
 function loop(now) {
   const dt = Math.min(0.033, (now - lastT) / 1000);
   lastT = now;
+  visualTime = now * 0.001;
   if (screenName === "game" && !document.hidden) {
     const active=running||particles.length||strings.some(wire=>wire.vib>0);
     if(active){
       accumulator+=Math.max(0,dt);
       while(accumulator>=1/120){accumulator-=1/120;stepPhysics(1/120);}
     }else accumulator=0;
-    const idleKey=active||dragging?'':JSON.stringify([level.id,strings,selectedWire,editEndpoint,hintStep,showHintOverlay,ball?.x,ball?.y,ball?.charged,[...hitTargets]]);
+    const pulseTick=quality!=='low'&&!matchMedia('(prefers-reduced-motion: reduce)').matches?Math.floor(now/(quality==='high'?25:42)):0;
+    const idleKey=active||dragging?'':JSON.stringify([level.id,strings,selectedWire,editEndpoint,hintStep,showHintOverlay,ball?.x,ball?.y,ball?.charged,[...hitTargets],pulseTick]);
     if(!idleKey||idleKey!==lastIdleFrame){draw();lastIdleFrame=idleKey;}
   } else {accumulator=0;lastIdleFrame='';}
   requestAnimationFrame(loop);

@@ -10,6 +10,7 @@
   display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
   text-align: center; padding: 0; user-select: none;
 }
+.v8-ad-slot ins.adsbygoogle { width: 100%; min-width: 160px; }
 .v8-ad-slot ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
 .v8-ad-side { width: 160px; min-height: 600px; position: sticky; top: 84px; }
 .v8-ad-mobile { display: none; width: 100%; max-width: 320px; min-height: 100px; margin: 14px auto 0; }

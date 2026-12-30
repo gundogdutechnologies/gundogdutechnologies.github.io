@@ -58,6 +58,7 @@
     if (expiring) {
       alpha *= 0.58 + 0.42 * Math.sin(time * 18 + p.id);
     }
+    const corePulse = 0.5 + 0.5 * Math.sin(time * 4.2 + (p.id || 0) * 1.37);
 
     ctx.save();
     ctx.translate(mx, my);
@@ -66,7 +67,7 @@
 
     if (glow > 0) {
       ctx.shadowColor = p.flash > 0 ? "#FFFFFF" : mainColor;
-      ctx.shadowBlur = (p.flash > 0 ? 24 : 14 * lifeRatio) * glow;
+      ctx.shadowBlur = (p.flash > 0 ? 28 : (12 + corePulse * 7) * lifeRatio) * glow;
     }
 
     const tipInset = Math.min(12, halfL * 0.26);
@@ -91,19 +92,40 @@
     ctx.lineTo(halfL, 0);
     ctx.closePath();
     ctx.fillStyle = p.flash > 0 ? "#FFFFFF" : subColor;
-    ctx.globalAlpha = Math.max(0.12, alpha * 0.78) * fade;
+    ctx.globalAlpha = Math.max(0.12, alpha * (0.72 + corePulse * 0.14)) * fade;
     ctx.fill();
 
-    // Central luminous refractive facet
-    ctx.globalAlpha = Math.max(0.2, alpha * 0.96) * fade;
+    // Central luminous refractive facet with breathing crystal core pulse
+    ctx.globalAlpha = Math.max(0.2, alpha * (0.86 + corePulse * 0.14)) * fade;
     ctx.beginPath();
     ctx.moveTo(-halfL * 0.86, 0);
-    ctx.lineTo(0, -halfW * 0.48);
+    ctx.lineTo(0, -halfW * (0.46 + corePulse * 0.08));
     ctx.lineTo(halfL * 0.86, 0);
-    ctx.lineTo(0, halfW * 0.48);
+    ctx.lineTo(0, halfW * (0.46 + corePulse * 0.08));
     ctx.closePath();
     ctx.fillStyle = lightFacet;
     ctx.fill();
+
+    // Internal crystal core pulse bloom
+    if (glow > 0 && halfL > 8) {
+      const heartR = Math.min(halfL * 0.56, halfW * (2.2 + corePulse * 0.7));
+      const heart = ctx.createRadialGradient(0, 0, 0.8, 0, 0, heartR);
+      heart.addColorStop(0, p.flash > 0 ? "rgba(255,255,255,0.92)" : "rgba(255,255,255," + (0.42 + corePulse * 0.28).toFixed(3) + ")");
+      heart.addColorStop(0.5, "rgba(255,255,255," + (0.12 + corePulse * 0.12).toFixed(3) + ")");
+      heart.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.save();
+      ctx.globalAlpha = Math.max(0.15, alpha) * fade;
+      ctx.fillStyle = heart;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, Math.min(halfL * 0.72, heartR * 1.45), halfW * (0.95 + corePulse * 0.22), 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else if (halfL > 10) {
+      ctx.globalAlpha = Math.max(0.16, alpha * (0.4 + corePulse * 0.28)) * fade;
+      ctx.fillStyle = "#FFFFFF";
+      drawPolygon(ctx, 0, 0, halfW * 0.44, 4, 0);
+      ctx.fill();
+    }
 
     // Expiring warning bar + pulsing edge along prism (last 1.6s)
     if (expiring && p.life > 0) {
@@ -174,9 +196,10 @@
       ctx.stroke();
     }
 
-    // White specular core axis
+    // White specular core axis with luminous breathing core
     ctx.strokeStyle = "#FFFFFF";
-    ctx.lineWidth = 1.35;
+    ctx.lineWidth = 1.35 + corePulse * 0.4;
+    ctx.globalAlpha = Math.max(0.24, alpha * (0.86 + corePulse * 0.14)) * fade;
     ctx.beginPath();
     ctx.moveTo(-halfL + 4, 0);
     ctx.lineTo(halfL - 4, 0);
@@ -193,7 +216,17 @@
       ctx.fillRect(railStart, railY, railLength * lifeRatio, 2);
     }
 
-    // Faceted diamond end nodes
+    // Faceted diamond end nodes with subtle pulsing halo rings
+    const nodeHaloR = 5.4 + corePulse * 1.6 + (p.flash > 0 ? 2.4 : 0);
+    ctx.strokeStyle = p.flash > 0 ? "#FFFFFF" : mainColor;
+    ctx.lineWidth = 1.1;
+    ctx.globalAlpha = Math.max(0.14, alpha * (0.38 + corePulse * 0.28)) * fade;
+    drawPolygon(ctx, -halfL, 0, nodeHaloR, 4, 0);
+    ctx.stroke();
+    drawPolygon(ctx, halfL, 0, nodeHaloR, 4, 0);
+    ctx.stroke();
+
+    ctx.globalAlpha = Math.max(0.25, alpha) * fade;
     ctx.fillStyle = "#FFFFFF";
     drawPolygon(ctx, -halfL, 0, 3.8, 4, 0);
     ctx.fill();
@@ -264,26 +297,32 @@
     const coreColors = ["#512135", "#FF3B5C", "#FF7957", "#FFD284", "#75E6FF", "#00F0FF"];
     const ratio=Math.max(0,Math.min(1,hp/maxHp));
     const coreColor = coreColors[Math.max(0,Math.min(5,Math.ceil(ratio*5)))];
+    const corePulse = 0.5 + 0.5 * Math.sin(time * 3.1);
 
-    // Ambient energy aura (or ominous controlled 1-HP heartbeat glow)
+    // Ambient energy aura with smooth crystal core pulse (or ominous controlled 1-HP heartbeat glow)
     if (ratio < .25 && hp>0 && !isHero) {
       const pulse = 0.5 + 0.5 * Math.sin(time * 5.0);
-      const aura = ctx.createRadialGradient(0, 0, c.r * 0.35, 0, 0, c.r * (2.0 + pulse * 0.38));
-      aura.addColorStop(0, "rgba(255, 59, 92, " + (0.28 + pulse * 0.16) + ")");
-      aura.addColorStop(0.55, "rgba(180, 20, 62, " + (0.12 + pulse * 0.08) + ")");
+      const aura = ctx.createRadialGradient(0, 0, c.r * 0.35, 0, 0, c.r * (2.05 + pulse * 0.42));
+      aura.addColorStop(0, "rgba(255, 59, 92, " + (0.32 + pulse * 0.18).toFixed(3) + ")");
+      aura.addColorStop(0.55, "rgba(180, 20, 62, " + (0.14 + pulse * 0.09).toFixed(3) + ")");
       aura.addColorStop(1, "rgba(255, 59, 92, 0)");
       ctx.fillStyle = aura;
       ctx.beginPath();
-      ctx.arc(0, 0, c.r * 2.4, 0, Math.PI * 2);
+      ctx.arc(0, 0, c.r * 2.5, 0, Math.PI * 2);
       ctx.fill();
     } else {
-      const aura = ctx.createRadialGradient(0, 0, c.r * 0.15, 0, 0, c.r * (isHero ? 2.15 : 1.72));
-      aura.addColorStop(0, isHero ? "rgba(0, 240, 255, 0.30)" : "rgba(0, 240, 255, 0.18)");
-      aura.addColorStop(0.5, isHero ? "rgba(255, 43, 214, 0.14)" : "rgba(0, 160, 255, 0.07)");
+      const auraRad = c.r * ((isHero ? 2.15 : 1.78) + corePulse * 0.18);
+      const aura = ctx.createRadialGradient(0, 0, c.r * 0.12, 0, 0, auraRad);
+      aura.addColorStop(0, isHero
+        ? "rgba(0, 240, 255, " + (0.28 + corePulse * 0.12).toFixed(3) + ")"
+        : "rgba(0, 240, 255, " + (0.16 + corePulse * 0.10).toFixed(3) + ")");
+      aura.addColorStop(0.48, isHero
+        ? "rgba(255, 43, 214, " + (0.12 + corePulse * 0.07).toFixed(3) + ")"
+        : "rgba(0, 175, 255, " + (0.07 + corePulse * 0.05).toFixed(3) + ")");
       aura.addColorStop(1, "rgba(0, 240, 255, 0)");
       ctx.fillStyle = aura;
       ctx.beginPath();
-      ctx.arc(0, 0, c.r * (isHero ? 2.15 : 1.72), 0, Math.PI * 2);
+      ctx.arc(0, 0, auraRad, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -367,14 +406,35 @@
     }
     ctx.globalAlpha = 1;
 
-    // Outer dashed orbital field ring
+    // Crisp readable outer defense/clearance range indicator ring (subtle dashed + soft outer glow)
+    const rangeR = c.r + (isHero ? 10 : (window.GNDBalance?.rules?.coreClearance || 8));
     ctx.save();
-    ctx.strokeStyle = "rgba(190, 244, 255, 0.36)";
-    ctx.lineWidth = 1.15;
-    ctx.setLineDash([4, 6]);
+    if (glow > 0) {
+      ctx.strokeStyle = ratio <= 0.25 && !isHero ? "rgba(255, 75, 110, 0.20)" : "rgba(110, 236, 255, 0.18)";
+      ctx.lineWidth = 4.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, rangeR, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = ratio <= 0.25 && !isHero
+      ? "rgba(255, 118, 146, " + (0.42 + corePulse * 0.18).toFixed(3) + ")"
+      : "rgba(182, 246, 255, " + (0.38 + corePulse * 0.16).toFixed(3) + ")";
+    ctx.lineWidth = 1.25;
+    ctx.setLineDash([5, 6]);
     ctx.rotate(-coreAngle * 0.45);
     ctx.beginPath();
-    ctx.arc(0, 0, c.r + (isHero ? 8 : 5.5), 0, Math.PI * 2);
+    ctx.arc(0, 0, rangeR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // Four crisp cardinal optical alignment ticks along the perimeter ring
+    ctx.strokeStyle = ratio <= 0.25 && !isHero ? "rgba(255, 140, 165, 0.62)" : "rgba(210, 252, 255, 0.58)";
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    for (let k = 0; k < 4; k++) {
+      const a = k * Math.PI * 0.5;
+      ctx.moveTo(Math.cos(a) * (rangeR - 2.5), Math.sin(a) * (rangeR - 2.5));
+      ctx.lineTo(Math.cos(a) * (rangeR + 3.2), Math.sin(a) * (rangeR + 3.2));
+    }
     ctx.stroke();
     ctx.restore();
 
@@ -421,14 +481,30 @@
       ctx.stroke();
     }
 
-    // Faceted luminous inner crystal center
-    ctx.shadowBlur = 12 * glow;
-    const coreRad = isHero ? c.r * 0.34 : (6.5 + ratio * 5.75);
+    // Faceted luminous inner crystal center with breathing pulse lighting
+    const coreRad = (isHero ? c.r * 0.34 : (6.5 + ratio * 5.75)) * (0.96 + corePulse * 0.10);
+    if (glow > 0) {
+      const innerBloom = ctx.createRadialGradient(0, 0, 1, 0, 0, coreRad * 2.15);
+      innerBloom.addColorStop(0, "rgba(255, 255, 255, " + (0.45 + corePulse * 0.22).toFixed(3) + ")");
+      innerBloom.addColorStop(0.45, ratio <= 0.25 && !isHero ? "rgba(255, 59, 92, 0.26)" : "rgba(0, 240, 255, 0.22)");
+      innerBloom.addColorStop(1, "rgba(0, 240, 255, 0)");
+      ctx.fillStyle = innerBloom;
+      ctx.beginPath();
+      ctx.arc(0, 0, coreRad * 2.15, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.shadowColor = coreColor;
+    ctx.shadowBlur = (12 + corePulse * 8) * glow;
     ctx.fillStyle = coreColor;
     drawPolygon(ctx, 0, 0, coreRad, 4, coreAngle * 0.7);
     ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "rgba(255,255,255," + (0.55 + corePulse * 0.35).toFixed(3) + ")";
+    ctx.lineWidth = 1.1;
+    drawPolygon(ctx, 0, 0, coreRad * 1.14, 4, -coreAngle * 0.9 + Math.PI * 0.25);
+    ctx.stroke();
     ctx.fillStyle = "#FFFFFF";
-    drawPolygon(ctx, 0, 0, coreRad * 0.54, 4, coreAngle * 0.7);
+    drawPolygon(ctx, 0, 0, coreRad * (0.50 + corePulse * 0.10), 4, coreAngle * 0.7);
     ctx.fill();
 
     if (ratio < .5 && hp > 0 && !isHero) {
@@ -608,6 +684,19 @@
       ctx.fill();
     }
 
+    // Crisp enemy hit impact flash halo
+    if (flash) {
+      const fAlpha = Math.min(1, e.hitFlash * 5.2);
+      ctx.save();
+      ctx.shadowBlur = 0;
+      ctx.globalAlpha = fAlpha * 0.85;
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 1.8;
+      drawPolygon(ctx, 0, 0, e.r + 4.5 + (1 - fAlpha) * 6, 4, coreAngle * 2.2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Muzzle charge cue right before existing fire event
     if (charging > 0.05) {
       const nextIsShatter = (e.shotsFired + 1) % 5 === 0;
@@ -630,25 +719,47 @@
 
     const color = b.color;
     const isShatter = Boolean(b.shatter);
+    const beamPulse = 1 + 0.08 * Math.sin(time * 24 + (b.origin || 0));
 
     if (b.trail.length > 1) {
       ctx.beginPath();
       ctx.moveTo(b.trail[0].x, b.trail[0].y);
       for (let t = 1; t < b.trail.length; t++) ctx.lineTo(b.trail[t].x, b.trail[t].y);
 
+      const skinScale = laserSkin === "hyper" ? 1.16 : 1;
+
       if (glow > 0) {
+        // Wide outer optical refraction sheath
         ctx.strokeStyle = color;
         ctx.shadowColor = color;
-        ctx.shadowBlur = (isShatter ? 18 : 13) * glow;
-        ctx.globalAlpha = 0.26;
-        ctx.lineWidth = (b.reflected ? 9.0 : 6.8) * (laserSkin === "hyper" ? 1.14 : 1);
+        ctx.shadowBlur = (isShatter ? 22 : b.reflected ? 18 : 13) * glow;
+        ctx.globalAlpha = (b.reflected ? 0.24 : 0.19) * Math.min(1, 0.75 + glow * 0.35);
+        ctx.lineWidth = (b.reflected ? 12.2 : 8.8) * skinScale * beamPulse;
+        ctx.stroke();
+
+        // Tighter inner refraction halo for smooth exponential bloom falloff
+        ctx.shadowBlur = (isShatter ? 11 : 8) * glow;
+        ctx.globalAlpha = 0.44;
+        ctx.lineWidth = (b.reflected ? 6.6 : 5.0) * skinScale;
         ctx.stroke();
       }
 
-      ctx.shadowBlur = 6 * glow;
-      ctx.globalAlpha = 0.94;
+      // Subtle prismatic dispersion fringe on reflected beams at High quality
+      if (b.reflected && glow >= 0.6) {
+        ctx.save();
+        ctx.shadowBlur = 0;
+        ctx.globalAlpha = 0.26;
+        ctx.strokeStyle = b.colorType === "gold" ? "#00F0FF" : "#7CF6FF";
+        ctx.lineWidth = 2.0;
+        ctx.translate(1.4, -1.1);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.shadowBlur = 5 * glow;
+      ctx.globalAlpha = 0.96;
       ctx.strokeStyle = color;
-      ctx.lineWidth = b.reflected ? 4.1 : 3.0;
+      ctx.lineWidth = (b.reflected ? 4.2 : 3.0) * skinScale;
       if(b.colorType==="phase"){ctx.setLineDash([3,5]);ctx.lineDashOffset=-time*100;}
       else if (laserSkin === "pulse") {
         ctx.setLineDash([8, 4]);
@@ -657,17 +768,17 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Reflected beams retain a solid white spine across all graphics settings.
+      // Incandescent inner core spine remains sharp across all graphics settings.
       ctx.shadowBlur = 0;
-      ctx.globalAlpha = b.reflected || isShatter ? 1 : 0.68;
-      ctx.strokeStyle = isShatter ? "#FFECF0" : b.colorType==="phase"?"#DFCFFF":"#FFFFFF";
-      ctx.lineWidth = b.reflected ? 1.7 : 1.25;
+      ctx.globalAlpha = b.reflected || isShatter ? 1 : 0.78;
+      ctx.strokeStyle = isShatter ? "#FFF0F3" : b.colorType==="phase"?"#EBE0FF":"#FFFFFF";
+      ctx.lineWidth = b.reflected ? 1.9 : 1.35;
       ctx.stroke();
 
       if (b.reflected && (laserSkin === "plasma" || laserSkin === "hyper")) {
-        ctx.globalAlpha = 0.55;
+        ctx.globalAlpha = 0.62;
         ctx.strokeStyle = laserSkin === "plasma" ? "#FFFFFF" : "#7CF6FF";
-        ctx.lineWidth = 1;
+        ctx.lineWidth = 1.1;
         ctx.beginPath();
         ctx.moveTo(b.trail[Math.max(0, b.trail.length - 4)].x, b.trail[Math.max(0, b.trail.length - 4)].y);
         ctx.lineTo(b.x, b.y);
@@ -677,11 +788,11 @@
 
     if (isShatter) {
       const pulse = 1 + 0.16 * Math.sin(time * 22);
-      ctx.globalAlpha = 0.45;
+      ctx.globalAlpha = 0.52;
       ctx.strokeStyle = "#FF3B5C";
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1.7;
       ctx.beginPath();
-      ctx.arc(b.x, b.y, 9.5 * pulse, 0, Math.PI * 2);
+      ctx.arc(b.x, b.y, 9.8 * pulse, 0, Math.PI * 2);
       ctx.stroke();
 
       ctx.globalAlpha = 1;
@@ -692,15 +803,33 @@
       ctx.fill();
       ctx.stroke();
     } else if (b.reflected) {
+      const ang = Math.atan2(b.vy, b.vx);
+      if (glow > 0) {
+        ctx.globalAlpha = 0.42;
+        ctx.fillStyle = color;
+        drawStar(ctx, b.x, b.y, 9.2 * beamPulse, 3.2, 4, ang);
+        ctx.fill();
+      }
       ctx.globalAlpha = 1;
       ctx.fillStyle = "#FFFFFF";
-      drawPolygon(ctx, b.x, b.y, 5, 4, Math.atan2(b.vy, b.vx));
+      drawPolygon(ctx, b.x, b.y, 5.2, 4, ang);
       ctx.fill();
     } else {
+      if (glow > 0) {
+        ctx.globalAlpha = 0.34;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, 6.0, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.globalAlpha = 1;
       ctx.fillStyle = color;
       ctx.beginPath();
-      ctx.arc(b.x, b.y, 3.1, 0, Math.PI * 2);
+      ctx.arc(b.x, b.y, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#FFFFFF";
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, 1.5, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -710,16 +839,24 @@
   function drawParticle(ctx, pt, particleSkin) {
     const a = Math.max(0, Math.min(1, pt.life / pt.maxLife));
     ctx.save();
-    ctx.globalAlpha = a * (0.55 + a * 0.45);
+    ctx.globalAlpha = a * (0.58 + a * 0.42);
     ctx.fillStyle = pt.color;
     ctx.strokeStyle = pt.color;
 
     if (pt.fragment || particleSkin === "shards") {
       const sides = pt.fragment ? 3 : 4;
-      drawPolygon(ctx, pt.x, pt.y, pt.size * (pt.fragment ? 1.72 : 1.08), sides, pt.vx * pt.life * 0.08 + pt.vy * 0.02);
+      const rad = pt.size * (pt.fragment ? 1.78 : 1.12);
+      const rot = pt.vx * pt.life * 0.08 + pt.vy * 0.02;
+      drawPolygon(ctx, pt.x, pt.y, rad, sides, rot);
       ctx.fill();
+      if (a > 0.32) {
+        ctx.globalAlpha = a * 0.72;
+        ctx.fillStyle = "#FFFFFF";
+        drawPolygon(ctx, pt.x, pt.y, rad * 0.42, sides, rot);
+        ctx.fill();
+      }
     } else if (particleSkin === "stardust") {
-      drawStar(ctx, pt.x, pt.y, pt.size * 1.4, pt.size * 0.5, 4, pt.life * 6);
+      drawStar(ctx, pt.x, pt.y, pt.size * 1.45, pt.size * 0.5, 4, pt.life * 6);
       ctx.fill();
     } else if (particleSkin === "vortex") {
       ctx.lineWidth = Math.max(1.2, pt.size * 0.55);
@@ -727,12 +864,20 @@
       ctx.arc(pt.x, pt.y, pt.size * (1.6 - a * 0.6), 0, Math.PI * 1.4);
       ctx.stroke();
     } else {
-      ctx.lineWidth = Math.max(1.1, pt.size * 0.52);
+      ctx.lineCap = "round";
+      ctx.lineWidth = Math.max(1.2, pt.size * 0.55);
       ctx.beginPath();
-      const streak = 0.018 + 0.024 * a;
+      const streak = 0.020 + 0.026 * a;
       ctx.moveTo(pt.x - pt.vx * streak, pt.y - pt.vy * streak);
       ctx.lineTo(pt.x, pt.y);
       ctx.stroke();
+      if (a > 0.35) {
+        ctx.fillStyle = "#FFFFFF";
+        ctx.globalAlpha = a * 0.85;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, Math.max(0.9, pt.size * 0.32), 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
     ctx.restore();
   }
@@ -787,18 +932,102 @@
       ctx.restore();
     }
 
-    // Impact rings
+    // Impact rings & crisp enemy hit/destruction bursts
     if (impactRings && impactRings.length) {
       for (let i = 0; i < impactRings.length; i++) {
         const ir = impactRings[i];
         const t = 1 - ir.life / ir.maxLife;
+        const ease = 1 - Math.pow(1 - t, 2.4);
+        const maxR = ir.radius || (ir.burst ? 34 : 23);
         ctx.save();
-        ctx.globalAlpha = (1 - t) * 0.86;
-        ctx.strokeStyle = ir.color;
-        ctx.lineWidth = 2.1 * (1 - t) + 0.5;
-        ctx.beginPath();
-        ctx.arc(ir.x, ir.y, 4 + t * 23, 0, Math.PI * 2);
-        ctx.stroke();
+        if (ir.burst) {
+          // Incandescent core hit flash
+          if (t < 0.28) {
+            const f = 1 - t / 0.28;
+            ctx.globalAlpha = f * 0.82;
+            ctx.fillStyle = "#FFFFFF";
+            ctx.beginPath();
+            ctx.arc(ir.x, ir.y, 4 + f * (maxR * 0.34), 0, Math.PI * 2);
+            ctx.fill();
+          }
+          // Primary expanding outer refraction burst ring
+          if (glow > 0) {
+            ctx.shadowColor = ir.color;
+            ctx.shadowBlur = 14 * glow * (1 - t);
+          }
+          ctx.globalAlpha = (1 - t) * 0.92;
+          ctx.strokeStyle = ir.color;
+          ctx.lineWidth = 2.8 * (1 - t) + 0.8;
+          ctx.beginPath();
+          ctx.arc(ir.x, ir.y, 5 + ease * maxR, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Crisp inner white shock ring + rotating faceted crystal shatter outline
+          ctx.shadowBlur = 0;
+          ctx.globalAlpha = (1 - t) * 0.72;
+          ctx.strokeStyle = "#FFFFFF";
+          ctx.lineWidth = 1.4 * (1 - t) + 0.4;
+          ctx.beginPath();
+          ctx.arc(ir.x, ir.y, 3 + ease * maxR * 0.68, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.globalAlpha = (1 - t) * 0.48;
+          ctx.strokeStyle = ir.color;
+          ctx.lineWidth = 1.2;
+          drawPolygon(ctx, ir.x, ir.y, 5 + ease * maxR * 0.86, 6, t * 0.9 + ir.x * 0.05);
+          ctx.stroke();
+
+          // Crisp starburst fracture rays
+          if (t < 0.76) {
+            const rayFade = 1 - t / 0.76;
+            const rays = quality === "low" ? 4 : 8;
+            const innerR = 4 + ease * maxR * 0.42;
+            const outerR = 7 + ease * maxR * 1.12;
+            ctx.lineCap = "round";
+            ctx.globalAlpha = rayFade * 0.88;
+            ctx.strokeStyle = "#FFFFFF";
+            ctx.lineWidth = 1.6 * rayFade + 0.4;
+            ctx.beginPath();
+            for (let r = 0; r < rays; r++) {
+              const a = (r * Math.PI * 2) / rays + (ir.x + ir.y) * 0.03;
+              ctx.moveTo(ir.x + Math.cos(a) * innerR, ir.y + Math.sin(a) * innerR);
+              ctx.lineTo(ir.x + Math.cos(a) * outerR, ir.y + Math.sin(a) * outerR);
+            }
+            ctx.stroke();
+          }
+        } else {
+          if (t < 0.34) {
+            ctx.globalAlpha = (1 - t / 0.34) * 0.65;
+            ctx.fillStyle = "#FFFFFF";
+            ctx.beginPath();
+            ctx.arc(ir.x, ir.y, 2.5 + (1 - t / 0.34) * 3.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          if (glow > 0) {
+            ctx.shadowColor = ir.color;
+            ctx.shadowBlur = 9 * glow * (1 - t);
+          }
+          ctx.globalAlpha = (1 - t) * 0.90;
+          ctx.strokeStyle = ir.color;
+          ctx.lineWidth = 2.2 * (1 - t) + 0.55;
+          ctx.beginPath();
+          ctx.arc(ir.x, ir.y, 4 + ease * maxR, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.shadowBlur = 0;
+          ctx.globalAlpha = (1 - t) * 0.68;
+          ctx.strokeStyle = "#FFFFFF";
+          ctx.lineWidth = 1.0;
+          const rIn = 4 + ease * maxR * 0.72;
+          const rOut = 7 + ease * maxR * 1.05;
+          ctx.beginPath();
+          for (let r = 0; r < 4; r++) {
+            const a = r * Math.PI * 0.5 + 0.78;
+            ctx.moveTo(ir.x + Math.cos(a) * rIn, ir.y + Math.sin(a) * rIn);
+            ctx.lineTo(ir.x + Math.cos(a) * rOut, ir.y + Math.sin(a) * rOut);
+          }
+          ctx.stroke();
+        }
         ctx.restore();
       }
     }
@@ -832,12 +1061,40 @@
     if (state.drawing.active && legalPrism(state.drawing.x1, state.drawing.y1, state.drawing.x2, state.drawing.y2)) {
       const d = state.drawing;
       const color = window.GNDBalance.prisms[state.prismMode].color;
+      const maxLen = window.GNDBalance.rules.maxLength || 145;
+      const dragLen = Math.hypot(d.x2 - d.x1, d.y2 - d.y1);
+      const reachRatio = Math.min(1, dragLen / maxLen);
+      const atMax = dragLen >= maxLen - 1.5;
+
       ctx.save();
+      // Subtle dashed/glowing placement reach range indicator ring around drag anchor
+      if (dragLen >= 10) {
+        ctx.save();
+        if (glow > 0) {
+          ctx.strokeStyle = atMax ? "#FFD447" : color;
+          ctx.globalAlpha = 0.08 + reachRatio * 0.08;
+          ctx.lineWidth = 4.2;
+          ctx.beginPath();
+          ctx.arc(d.x1, d.y1, maxLen, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = atMax ? "#FFD447" : color;
+        ctx.globalAlpha = 0.16 + reachRatio * 0.16;
+        ctx.lineWidth = 1.25;
+        ctx.setLineDash([6, 8]);
+        ctx.lineDashOffset = -time * 18;
+        ctx.beginPath();
+        ctx.arc(d.x1, d.y1, maxLen, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+
       ctx.setLineDash([7, 5]);
       ctx.strokeStyle = color;
       if (glow > 0) {
         ctx.shadowColor = color;
-        ctx.shadowBlur = 10 * glow;
+        ctx.shadowBlur = 11 * glow;
       }
       ctx.lineWidth = 3.2;
       ctx.beginPath();
@@ -846,18 +1103,22 @@
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.fillStyle = "#FFFFFF";
-      drawPolygon(ctx, d.x1, d.y1, 3.6, 4, 0); ctx.fill();
-      drawPolygon(ctx, d.x2, d.y2, 3.6, 4, 0); ctx.fill();
+      drawPolygon(ctx, d.x1, d.y1, 3.8, 4, 0); ctx.fill();
+      drawPolygon(ctx, d.x2, d.y2, 3.8, 4, 0); ctx.fill();
 
-      // Max-length cap ring indicator
-      const dragLen = Math.hypot(d.x2 - d.x1, d.y2 - d.y1);
-      if (dragLen >= (window.GNDBalance.rules.maxLength || 145) - 1.5) {
-        ctx.strokeStyle = "#FFD447";
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.arc(d.x2, d.y2, 8.5, 0, Math.PI * 2);
-        ctx.stroke();
+      // Endpoint range gauge & max-length cap ring indicator
+      ctx.save();
+      ctx.strokeStyle = atMax ? "#FFD447" : color;
+      ctx.globalAlpha = atMax ? 0.92 : 0.48;
+      ctx.lineWidth = atMax ? 2.0 : 1.3;
+      if (glow > 0) {
+        ctx.shadowColor = atMax ? "#FFD447" : color;
+        ctx.shadowBlur = (atMax ? 10 : 6) * glow;
       }
+      ctx.beginPath();
+      ctx.arc(d.x2, d.y2, atMax ? 9.5 : 7.5, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * Math.max(0.15, reachRatio));
+      ctx.stroke();
+      ctx.restore();
 
       // Live optical raycast reflection preview for nearest incoming laser
       if (state.prismMode !== "absorb" && Math.hypot(d.x2 - d.x1, d.y2 - d.y1) >= 18) {
@@ -909,11 +1170,23 @@
                 const perp = Math.hypot(ex - rd.vx * proj, ey - rd.vy * proj);
                 if (perp <= e.r + 7) {
                   ctx.save();
-                  ctx.setLineDash([]);
-                  ctx.globalAlpha = 0.85;
-                  ctx.strokeStyle = "#FFFFFF";
+                  const lockR = e.r + 8.5;
+                  if (glow > 0) {
+                    ctx.shadowColor = color;
+                    ctx.shadowBlur = 10 * glow;
+                  }
+                  ctx.setLineDash([4, 4]);
+                  ctx.lineDashOffset = -time * 24;
+                  ctx.globalAlpha = 0.88;
+                  ctx.strokeStyle = color;
                   ctx.lineWidth = 1.6;
-                  ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 7, 0, Math.PI * 2); ctx.stroke();
+                  ctx.beginPath(); ctx.arc(e.x, e.y, lockR + 3, 0, Math.PI * 2); ctx.stroke();
+                  ctx.setLineDash([]);
+                  ctx.shadowBlur = 0;
+                  ctx.globalAlpha = 0.92;
+                  ctx.strokeStyle = "#FFFFFF";
+                  ctx.lineWidth = 1.5;
+                  ctx.beginPath(); ctx.arc(e.x, e.y, lockR - 1, 0, Math.PI * 2); ctx.stroke();
                   ctx.restore();
                   break;
                 }

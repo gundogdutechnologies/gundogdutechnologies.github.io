@@ -830,9 +830,10 @@
         }
       }
 
-      function spawnImpactRing(x, y, color) {
-        if (impactRings.length >= 16) impactRings.shift();
-        impactRings.push({ x, y, color, life: 0.24, maxLife: 0.24 });
+      function spawnImpactRing(x, y, color, burst = false, radius = 0) {
+        if (impactRings.length >= 20) impactRings.shift();
+        const dur = burst ? 0.34 : 0.24;
+        impactRings.push({ x, y, color, burst, radius, life: dur, maxLife: dur });
       }
 
       function spawnInvalidHint(x, y) {
@@ -1304,7 +1305,7 @@
             if (!e.enraged && e.hp <= e.maxHp * 0.5) {
               e.enraged = true;
               e.fireInterval = Math.max(0.85, e.fireInterval * 0.82);
-              spawnImpactRing(e.x, e.y, "#FF1E56");
+              spawnImpactRing(e.x, e.y, "#FF1E56", true, 52);
               showToast(settings.lang === "en" ? "⚠ PHASE 2 — OVERLOAD!" : "⚠ FAZ 2 — AŞIRI YÜK!");
             }
             e.shieldRot = (e.shieldRot || 0) + dt * (1.1 + (e.bossTier || 1) * 0.14) * (e.enraged ? 1.38 : 1.0) * timeScale;
@@ -1534,26 +1535,35 @@
                   state.shakeTime = Math.max(state.shakeTime, 0.12);
                   state.shakeMag = Math.max(state.shakeMag, 4);
                   bossHudFill.style.width = Math.max(0, (e.hp / e.maxHp) * 100) + "%";
-                  if (e.hp > 0) sound.enemyHit(false);
+                  if (e.hp > 0) {
+                    sound.enemyHit(false);
+                    spawnImpactRing(b.x, b.y, "#FFD447", false, 20);
+                    spawnParticles(b.x, b.y, "#FFFFFF", 8, 140);
+                  }
                 } else if (e.hasShield) {
                   if (b.colorType === "magenta" || b.colorType === "phase") {
                     e.hasShield = b.colorType==="phase";
                     e.hp = b.colorType==="magenta" && state.wave<=3 ? 0 : e.hp-b.damage;
                     sound.shieldBreak();
+                    spawnImpactRing(e.x, e.y, "#FF2BD6", true, 30);
                     spawnParticles(e.x, e.y, "#FF2BD6", 14, 155, true);
                     spawnFloatingText(e.x, e.y - 16, tr("pierced"), "#FF6BE6", 12, true);
                   } else {
                     e.hasShield = false;
                     e.hitFlash = 0.22;
                     sound.shieldBreak();
-                    spawnImpactRing(e.x, e.y, "#FF2BD6");
+                    spawnImpactRing(e.x, e.y, "#FF2BD6", true, 30);
                     spawnParticles(e.x, e.y, "#FF2BD6", 14, 145, true);
                     spawnFloatingText(e.x, e.y - 14, tr("shieldDown"), "#FFD447");
                   }
                 } else {
                   e.hp -= b.damage;
                   e.hitFlash = 0.2;
-                  if (e.hp > 0) sound.enemyHit(false);
+                  if (e.hp > 0) {
+                    sound.enemyHit(false);
+                    spawnImpactRing(b.x, b.y, "#FFFFFF", false, 18);
+                    spawnParticles(b.x, b.y, b.color, 7, 130);
+                  }
                 }
 
                 if (e.hp <= 0) {
@@ -1600,9 +1610,9 @@
                   addShock(b.angledBonus ? R.shockAngle : R.shockKill);
                   sound.enemyHit(true);
                   if (state.combo >= 3) sound.comboUp(state.combo);
-                  const eCol = e.type === "shielded" ? "#FF2BD6" : e.type === "fast" ? "#FFD447" : "#00F0FF";
-                  spawnImpactRing(e.x, e.y, eCol);
-                  spawnParticles(e.x, e.y, eCol, 26, 195, true);
+                  const eCol = e.type === "boss" ? "#FF3B5C" : e.type === "sniper" ? "#FF9F43" : e.type === "splitter" ? "#00FF9D" : e.type === "shielded" ? "#FF2BD6" : e.type === "fast" ? "#FFD447" : "#00F0FF";
+                  spawnImpactRing(e.x, e.y, eCol, true, e.type === "boss" ? 64 : 34);
+                  spawnParticles(e.x, e.y, eCol, e.type === "boss" ? 38 : 26, e.type === "boss" ? 235 : 195, true);
                   const label = b.angledBonus ? tr("angle") + pts : "+" + pts;
                   spawnFloatingText(e.x, e.y, label, b.angledBonus ? "#FFD447" : "#7CF6FF", state.combo >= 5 ? 14 : 12, state.combo >= 3);
                   updateHUD();
