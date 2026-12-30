@@ -133,10 +133,16 @@
       const seen = loadJson(KEY_SEEN_REPLIES, {});
       let changed = false;
       for (const t of tickets) {
-        if (t.admin_reply && !seen[t.ticket_code]) {
-          seen[t.ticket_code] = true;
-          changed = true;
-          pushNotification((isEn ? "Support Reply (" : "Destek Yanıtı (") + t.ticket_code + "): " + String(t.admin_reply).slice(0, 80));
+        const replies = Array.isArray(t.replies) ? t.replies : [];
+        for (const r of replies) {
+          if (r.sender === "admin" && r.body) {
+            const rk = `${t.ticket_code}_${r.created_at || 0}`;
+            if (!seen[rk]) {
+              seen[rk] = true;
+              changed = true;
+              pushNotification((isEn ? "Support Reply (" : "Destek Yanıtı (") + t.ticket_code + "): " + String(r.body).slice(0, 80));
+            }
+          }
         }
       }
       if (changed) saveJson(KEY_SEEN_REPLIES, seen);
@@ -296,8 +302,12 @@
       const tickets = await fetchServerTickets();
       for (const t of tickets.slice().reverse()) {
         body.innerHTML += `<div class="gnd-msg user">${esc(t.description)}<small>${esc(t.ticket_code)} • ${esc(t.status)}</small></div>`;
-        if (t.admin_reply) {
-          body.innerHTML += `<div class="gnd-msg sys">${esc(t.admin_reply)}<small>GND Support • ${esc(t.ticket_code)}</small></div>`;
+        const replies = Array.isArray(t.replies) ? t.replies : [];
+        for (const r of replies) {
+          if (r.body) {
+            const isAdm = r.sender === "admin";
+            body.innerHTML += `<div class="gnd-msg ${isAdm ? "sys" : "user"}">${esc(r.body)}<small>${isAdm ? "GND Support" : T.guest} • ${esc(t.ticket_code)}</small></div>`;
+          }
         }
       }
       body.scrollTop = body.scrollHeight;
