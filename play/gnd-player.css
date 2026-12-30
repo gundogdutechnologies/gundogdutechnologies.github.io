@@ -4,14 +4,15 @@
   display: grid; grid-template-columns: 164px minmax(0, 1fr) 164px; gap: 16px; align-items: start;
 }
 .v8-ad-slot {
-  background: rgba(255, 255, 255, 0.025);
-  border: 1px dashed rgba(255, 138, 43, 0.28);
-  border-radius: 12px; color: #9ca3af; font-size: 12px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  text-align: center; padding: 10px; user-select: none;
+  background: transparent;
+  border: none;
+  border-radius: 0; color: transparent; font-size: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+  text-align: center; padding: 0; user-select: none;
 }
-.v8-ad-side { width: 160px; height: 600px; position: sticky; top: 84px; }
-.v8-ad-mobile { display: none; width: 100%; max-width: 320px; height: 100px; margin: 14px auto 0; }
+.v8-ad-slot ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
+.v8-ad-side { width: 160px; min-height: 600px; position: sticky; top: 84px; }
+.v8-ad-mobile { display: none; width: 100%; max-width: 320px; min-height: 100px; margin: 14px auto 0; }
 .v8-stage-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 
 .v8-stage-shell {
@@ -31,7 +32,7 @@
 .v8-viewport {
   position: relative; width: 100%; background: #05060a;
   display: flex; align-items: center; justify-content: center;
-  min-height: 540px; height: min(76vh, 760px); overflow: hidden; touch-action: none;
+  min-height: 540px; height: clamp(540px, calc(100dvh - 190px), 940px); overflow: hidden; touch-action: none;
 }
 .v8-frame-box {
   position: relative; width: 100%; height: 100%;

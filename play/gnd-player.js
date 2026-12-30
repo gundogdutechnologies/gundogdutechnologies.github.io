@@ -6,8 +6,8 @@
     "ballstorm": {
       name: "GND BallStorm", version: "v16.0", orient: "portrait",
       src: "/play/games/ballstorm/index.html",
-      statusTr: "Web Oynanabilir · Google Play: Android (Google Play)",
-      statusEn: "Playable on Web · Google Play: Production access review",
+      statusTr: "",
+      statusEn: "",
       descTr: "Atış açısını hesapla, topların sekmelerini kullan ve 100 stratejik bölümde blokları temizle.",
       descEn: "Calculate launch angles, use ball bounces, and clear neon blocks across 100 strategic levels.",
       playUrl: "https://play.google.com/apps/testing/com.gundogdu.ballstorm",
@@ -34,8 +34,8 @@
     "emergency": {
       name: "GND Emergency", version: "v3.0.0", orient: "portrait",
       src: "/play/games/emergency/index.html",
-      statusTr: "Web Oynanabilir · Google Play: Yayın hazırlığında",
-      statusEn: "Playable on Web · Google Play: Release preparation",
+      statusTr: "",
+      statusEn: "",
       descTr: "Şehirdeki acil ihbarları değerlendir, ambulans, polis ve itfaiye ekiplerini yönlendir.",
       descEn: "Dispatch ambulance, police, and fire units to city emergencies with real-time priority management.",
       playUrl: "", privacySlug: "emergency"
@@ -43,8 +43,8 @@
     "kelime-arenasi": {
       name: "GND Kelime Arenası", version: "v0.20.5", orient: "portrait",
       src: "/play/games/kelime-arenasi/index.html",
-      statusTr: "Web Tek Oyunculu · Google Play: Kapalı test (12/12)",
-      statusEn: "Web Single-Player · Google Play: Closed testing (12/12)",
+      statusTr: "Beta",
+      statusEn: "Beta",
       descTr: "Hızlı düşünme, kelime bilgisi ve yakın tahmin sorularıyla yarışma deneyimi.",
       descEn: "Fast-paced trivia, word knowledge, and closest-guess challenge.",
       playUrl: "https://play.google.com/apps/testing/com.gundogdu.kelimearenasi",
@@ -80,8 +80,8 @@
     "prismatic-defense": {
       name: "GND Prismatic Defense", version: "v3.2.4", orient: "portrait",
       src: "/play/games/prismatic-defense/index.html",
-      statusTr: "Web Oynanabilir · Google Play: Kapalı test (8/12)",
-      statusEn: "Playable on Web · Google Play: Closed testing (8/12)",
+      statusTr: "",
+      statusEn: "",
       descTr: "Kristal prizmalarla lazerleri kır, dalgalara karşı savunma kur ve kulelerini geliştir.",
       descEn: "Refract lasers with crystal prisms, defend your core against waves, and upgrade between waves.",
       playUrl: "https://play.google.com/apps/testing/com.gundogdu.prismaticdefense",
@@ -99,8 +99,8 @@
     "route": {
       name: "GND Route", version: "v0.2 Beta", orient: "landscape",
       src: "/play/games/route/index.html",
-      statusTr: "Web Geliştirme Sürümü · Google Play: Geliştirme aşamasında",
-      statusEn: "Web Dev Build · Google Play: In development",
+      statusTr: "Beta",
+      statusEn: "Beta",
       descTr: "Araçların hareketini ve fizik kurallarını dikkate alarak yollar oluştur ve rota problemlerini çöz.",
       descEn: "Build roads using physics and vehicle dynamics to solve routing puzzles.",
       playUrl: "", privacySlug: "route"
@@ -116,7 +116,12 @@
     document.title = `${g.name} — ${isEn ? "Play on Web" : "Tarayıcıda Oyna"} | Gündoğdu Technologies`;
     document.getElementById("v8Title").textContent = g.name;
     document.getElementById("v8Version").textContent = g.version;
-    document.getElementById("v8Status").textContent = isEn ? g.statusEn : g.statusTr;
+    const stEl = document.getElementById("v8Status");
+    const stTxt = isEn ? g.statusEn : g.statusTr;
+    if (stEl) {
+      stEl.textContent = stTxt;
+      stEl.style.display = stTxt ? "" : "none";
+    }
     document.getElementById("v8Desc").textContent = isEn ? g.descEn : g.descTr;
 
     const frameBox = document.getElementById("v8FrameBox");
