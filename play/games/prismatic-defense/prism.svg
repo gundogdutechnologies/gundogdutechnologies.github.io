@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="GND Prismatic Defense">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="38%" r="65%">
+      <stop offset="0%" stop-color="#142952"/>
+      <stop offset="55%" stop-color="#0A1328"/>
+      <stop offset="100%" stop-color="#060B17"/>
+    </radialGradient>
+    <linearGradient id="crystalTop" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E6FFFF"/>
+      <stop offset="45%" stop-color="#00F0FF"/>
+      <stop offset="100%" stop-color="#0088CC"/>
+    </linearGradient>
+    <linearGradient id="crystalLeft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF5CE6"/>
+      <stop offset="55%" stop-color="#C828E8"/>
+      <stop offset="100%" stop-color="#5B148A"/>
+    </linearGradient>
+    <linearGradient id="crystalRight" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF0A6"/>
+      <stop offset="50%" stop-color="#FFD447"/>
+      <stop offset="100%" stop-color="#E87D1E"/>
+    </linearGradient>
+    <linearGradient id="crystalCore" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="60%" stop-color="#9DF8FF"/>
+      <stop offset="100%" stop-color="#22C8FF"/>
+    </linearGradient>
+    <linearGradient id="beamCyan" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#00F0FF" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#00F0FF" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#E8FFFF" stop-opacity="1"/>
+    </linearGradient>
+    <linearGradient id="beamMagenta" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#FF2BD6" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#FF2BD6" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="beamGold" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#FFD447" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#FF8C42" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="orbitOrange" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFB26B"/>
+      <stop offset="50%" stop-color="#FF8C42"/>
+      <stop offset="100%" stop-color="#FF5E1A"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Deep cosmic faceted backdrop -->
+  <rect width="512" height="512" rx="108" fill="url(#bgGlow)"/>
+  <g stroke="#1E3C6E" stroke-opacity="0.32" stroke-width="2" fill="none">
+    <polygon points="256,36 458,152 458,360 256,476 54,360 54,152"/>
+    <polygon points="256,74 424,170 424,342 256,438 88,342 88,170" stroke-opacity="0.22"/>
+  </g>
+
+  <!-- Refracted neon energy beams -->
+  <polygon points="48,148 242,202 242,220 48,184" fill="url(#beamCyan)" opacity="0.88"/>
+  <polygon points="270,192 464,118 464,154 270,214" fill="url(#beamMagenta)" opacity="0.9"/>
+  <polygon points="270,214 464,252 464,284 270,232" fill="url(#beamGold)" opacity="0.88"/>
+
+  <!-- Official GND Orange Orbit Accent embracing the prism -->
+  <path d="M104 268 C134 128, 356 80, 418 158" fill="none" stroke="url(#orbitOrange)" stroke-width="11" stroke-linecap="round" opacity="0.92"/>
+  <path d="M402 292 C356 332, 160 344, 108 296" fill="none" stroke="#00F0FF" stroke-width="7" stroke-linecap="round" opacity="0.65"/>
+
+  <!-- Faceted Prismatic Crystal -->
+  <g transform="translate(256 202)">
+    <!-- Outer aura -->
+    <polygon points="0,-134 114,0 0,118 -114,0" fill="#00F0FF" opacity="0.14"/>
+    <!-- Main faceted crystal body -->
+    <polygon points="0,-118 -96,-4 0,98" fill="url(#crystalLeft)"/>
+    <polygon points="0,-118 96,-4 0,98" fill="url(#crystalRight)"/>
+    <polygon points="0,-118 52,-12 0,34 -52,-12" fill="url(#crystalTop)"/>
+    <!-- Lower facets -->
+    <polygon points="-96,-4 -52,-12 0,98" fill="#8C1BB8" opacity="0.82"/>
+    <polygon points="96,-4 52,-12 0,98" fill="#D97B16" opacity="0.82"/>
+    <polygon points="-52,-12 0,34 0,98" fill="#0E4A8A" opacity="0.88"/>
+    <polygon points="52,-12 0,34 0,98" fill="#1878B8" opacity="0.88"/>
+    <!-- Inner luminous diamond core -->
+    <polygon points="0,-54 32,-12 0,34 -32,-12" fill="url(#crystalCore)"/>
+    <polygon points="0,-54 32,-12 0,-12" fill="#FFFFFF" opacity="0.85"/>
+    <!-- Crisp geometric facet edges -->
+    <g fill="none" stroke="#E8FFFF" stroke-width="3.5" stroke-linejoin="round" opacity="0.92">
+      <polygon points="0,-118 96,-4 0,98 -96,-4"/>
+      <line x1="0" y1="-118" x2="0" y2="98" stroke-opacity="0.72"/>
+      <polyline points="-96,-4 -52,-12 0,-118 52,-12 96,-4" stroke-opacity="0.78"/>
+      <polyline points="-52,-12 0,34 52,-12" stroke-opacity="0.85"/>
+    </g>
+  </g>
+
+  <!-- Crisp High-Contrast GND Badge (Official Geometric Letterforms) -->
+  <g transform="translate(88 340)">
+    <rect x="8" y="4" width="320" height="106" rx="18" fill="#070D1C" fill-opacity="0.9" stroke="#2B4E80" stroke-width="3"/>
+    <line x1="34" y1="6" x2="302" y2="6" stroke="#FF8C42" stroke-width="4" stroke-linecap="round"/>
+    <g transform="translate(168 57) scale(0.84) translate(-190 -110)">
+      <g transform="translate(200 110) skewX(-8) translate(-200 -110)">
+        <path fill="#FFFFFF" fill-rule="evenodd" d="M94 65H132V82H96C76 82 65 92 65 111C65 128 75 138 91 138H112V121H91V105H133V155H90C62 155 43 137 43 111C43 83 62 65 94 65ZM147 65H169L213 121V65H233V155H213L167 98V155H147ZM249 65H284C318 65 338 82 338 110C338 137 318 155 284 155H249ZM270 82V138H284C305 138 317 128 317 110C317 92 305 82 284 82Z"/>
+      </g>
+    </g>
+  </g>
+</svg>

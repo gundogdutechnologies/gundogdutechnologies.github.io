@@ -1,0 +1,2208 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#080E1E" />
+  <title>GND Prismatic Defense</title>
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" href="prism.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="interface.css">
+</head>
+<body data-mode="start">
+  <!-- Seamless GND Prismatic Evolution Opening Signature -->
+  <div id="boot" role="status" aria-live="polite">
+    <canvas id="bootCanvas"></canvas>
+    <div class="boot-footer">
+      <progress id="bootProgress" max="1" value="0.1"></progress>
+      <span id="bootStatus">SİSTEMLER HAZIRLANIYOR</span>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <div class="game-frame">
+      <!-- Top HUD -->
+      <header class="hud-top">
+        <div class="hud-stats">
+          <div class="stat-box">
+            <span class="stat-label">Skor</span>
+            <span id="scoreVal" class="stat-value">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Dalga</span>
+            <span id="waveVal" class="stat-value">1</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Kombo</span>
+            <span id="comboVal" class="stat-value magenta">x1</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Çekirdek</span>
+            <b id="hpValue" class="hp-value">100 / 100</b>
+            <div id="hpPips" class="hp-pips" aria-label="Çekirdek Canı">
+              <span class="hp-pip active"></span>
+              <span class="hp-pip active"></span>
+              <span class="hp-pip active"></span>
+              <span class="hp-pip active"></span>
+              <span class="hp-pip active"></span>
+            </div>
+          </div>
+        </div>
+        <div class="hud-actions">
+          <button id="muteBtn" class="icon-btn" type="button" title="Sesi Aç/Kapat (M)" aria-label="Sesi Aç veya Kapat">🔊</button>
+          <button id="pauseBtn" class="icon-btn" type="button" title="Duraklat (P)" aria-label="Duraklat">⏸</button>
+        </div>
+      </header>
+
+      <!-- Battlefield Stage -->
+      <main id="canvasStage" class="canvas-stage">
+        <canvas id="gameCanvas"></canvas>
+        <div id="waveToast" class="banner-toast">DALGA 1 BAŞLADI</div>
+
+        <!-- Optional Short Interactive Tutorial Card -->
+        <div id="tutorialCard" class="hidden" role="region" aria-live="polite">
+          <div class="tut-top">
+            <span class="tut-badge-wrap">
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                <polygon points="12,2 20,12 12,22 4,12" fill="#00F0FF" fill-opacity="0.3" stroke="#00F0FF" stroke-width="2"/>
+                <polygon points="12,7 16,12 12,17 8,12" fill="#FFFFFF"/>
+              </svg>
+              <span id="tutStepBadge" class="tut-step">1/3</span>
+            </span>
+            <button id="tutSkipBtn" class="tut-btn" type="button" data-label="tutSkip"></button>
+          </div>
+          <div id="tutText" class="tut-text"></div>
+          <div class="tut-actions">
+            <button id="tutNextBtn" class="tut-btn primary" type="button" data-label="tutNext"></button>
+          </div>
+        </div>
+
+        <!-- 3-Second Countdown Overlay -->
+        <div id="upgradeOverlay" class="overlay hidden"><div class="modal-card"><h2 data-label="upgradeTitle"></h2><p data-label="upgradeDesc"></p><div id="upgradeChoices" class="upgrade-choices"></div></div></div>
+        <div id="countdownOverlay" class="hidden" aria-live="assertive">
+          <div class="countdown-ring">
+            <span id="countdownNum">3</span>
+          </div>
+          <span id="countdownLabel" data-label="getReady"></span>
+        </div>
+
+        <!-- Professional Proportional Main Menu (V2.1.0) -->
+        <div id="startOverlay" class="overlay">
+          <div class="menu-topbar">
+            <button id="profileChipBtn" class="profile-chip" type="button">
+              <span class="profile-avatar" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+              </span>
+              <span class="profile-meta">
+                <span id="menuPlayerName" class="p-name">Yerel Oyuncu</span>
+                <span class="profile-conn">
+                  <span id="menuStatusDot" class="status-dot unconfigured" aria-hidden="true"></span>
+                  <span id="menuConnText">Yerel Mod</span>
+                </span>
+              </span>
+            </button>
+            <div class="topbar-right">
+              <button id="menuMuteBtn" class="command gear-btn" type="button" title="Ses" aria-label="Ses">🔊</button>
+              <button id="settingsBtn" class="command gear-btn" type="button" data-access="settings">⚙</button>
+            </div>
+          </div>
+
+          <!-- Hero Stage: Live canvas centers enlarged core & reflecting beams here -->
+          <div id="menuHeroStage" class="menu-hero-stage" role="group" data-access="labArea"></div>
+
+          <!-- Integrated Title, Record Cards & Action Hub -->
+          <div class="menu-hub">
+            <div class="menu-logo-wrap" role="button" tabindex="0" data-access="labBrand">
+              <img src="gnd-prismatic-logo.svg" alt="GND Prismatic Defense" width="344" height="110">
+            </div>
+
+            <div class="menu-record-bar">
+              <div class="rec-pill">
+                <div class="rec-text">
+                  <span data-label="personal"></span>
+                  <b id="menuBestScore">0</b>
+                </div>
+                <svg class="rec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12,2 15,8.5 22,9.3 17,14 18.3,21 12,17.6 5.7,21 7,14 2,9.3 9,8.5"/></svg>
+              </div>
+              <button id="rankPillBtn" class="rec-pill rank-pill" type="button" style="cursor:pointer;font:inherit;text-align:left">
+                <div class="rec-text">
+                  <span id="menuRankLabel" data-label="worldRank"></span>
+                  <b id="menuWorldRank" class="rank-val">Yerel Mod</b>
+                </div>
+                <svg class="rec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18"/></svg>
+              </button>
+            </div>
+
+            <div class="menu-primary-group">
+              <button id="updateBannerBtn" class="command update-banner hidden" type="button">⬆ Yeni sürüm mevcut · Güncelle</button>
+              <button id="startBtn" class="command primary-btn" type="button">
+                <svg class="cmd-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6,4 20,12 6,20"/></svg>
+                <span data-label="start"></span>
+              </button>
+              <button id="continueBtn" class="command continue-btn hidden-continue" type="button" disabled>
+                <span style="display:inline-flex;align-items:center;gap:8px">
+                  <svg class="cmd-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                  <span data-label="continue"></span>
+                </span>
+                <span id="continueMeta" class="continue-meta"></span>
+              </button>
+            </div>
+
+            <div class="menu-grid">
+              <button id="recordsBtn" class="command" type="button">
+                <svg class="cmd-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 20V10M12 20V4M17 20v-7"/></svg>
+                <span data-label="records"></span>
+              </button>
+              <button id="onlineBtn" class="command" type="button">
+                <svg class="cmd-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+                <span data-label="world"></span>
+              </button>
+              <button id="shopBtn" class="command" type="button"><span data-label="shop"></span> <b id="crystalBalance">◈ 0</b></button>
+              <button id="equipmentBtn" class="command" type="button"><span data-label="equipment"></span></button>
+              <button id="dailyBtn" class="command" type="button"><span>⚡ Günlük</span> <b id="dailyStreakTag">0🔥</b></button>
+              <button id="missionsBtn" class="command" type="button"><span>★ Görevler</span></button>
+              <button id="skinsBtn" class="command" type="button">
+                <svg class="cmd-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12,2 21,12 12,22 3,12"/></svg>
+                <span data-label="skins"></span>
+              </button>
+              <button id="howToBtn" class="command" type="button">
+                <svg class="cmd-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.7 2.2c-.8.4-1.2 1-1.2 1.8v.5"/><circle cx="12" cy="17" r="1" fill="currentColor"/></svg>
+                <span data-label="howToPlay"></span>
+              </button>
+            </div>
+          </div>
+
+          <footer class="menu-footer">
+            <div class="brand-sig" role="button" tabindex="0" data-access="labBrand">
+              <svg viewBox="0 0 400 220" aria-hidden="true">
+                <g transform="translate(200 110) skewX(-8) translate(-200 -110)">
+                  <path fill="#FFFFFF" fill-rule="evenodd" d="M94 65H132V82H96C76 82 65 92 65 111C65 128 75 138 91 138H112V121H91V105H133V155H90C62 155 43 137 43 111C43 83 62 65 94 65ZM147 65H169L213 121V65H233V155H213L167 98V155H147ZM249 65H284C318 65 338 82 338 110C338 137 318 155 284 155H249ZM270 82V138H284C305 138 317 128 317 110C317 92 305 82 284 82Z"/>
+                </g>
+                <g fill="none" stroke="#FF8C42" stroke-width="11" stroke-linecap="round">
+                  <path d="M65 63C132 21 277 7 342 34C364 43 363 56 351 70"/>
+                  <path d="M342 161C273 201 128 216 64 187C42 177 45 164 55 150"/>
+                </g>
+              </svg>
+              <span>Gündoğdu Technologies</span>
+            </div>
+            <div class="footer-right">
+              <button id="footerSupportBtn" class="link-mini" type="button" data-label="support"></button>
+              <small class="version">v3.2.4</small>
+            </div>
+          </footer>
+        </div>
+
+        <!-- Stage-Centered Dialog -->
+        <dialog id="panel" aria-labelledby="panelTitle">
+          <form method="dialog" class="panel-close-form"><button class="command close" data-access="close">×</button></form>
+          <h2 id="panelTitle"></h2>
+          <div id="panelContent"></div>
+        </dialog>
+
+        <!-- Pause Overlay -->
+        <div id="pauseOverlay" class="overlay hidden">
+          <div class="modal-card">
+            <span class="modal-badge">Duraklatıldı</span>
+            <h2 class="modal-title">Mola Verildi</h2>
+            <p class="modal-desc">Prizma için 1 / 2, temizlemek için C, şok için Boşluk.</p>
+            <div class="modal-actions">
+              <button id="resumeBtn" class="primary-btn" type="button">Devam Et</button>
+              <div class="modal-actions-row">
+                <button id="pauseSettingsBtn" class="command" type="button" data-label="settings"></button>
+                <button id="pauseHowToBtn" class="command" type="button" data-label="howToPlay"></button>
+              </div>
+              <div class="modal-actions-row">
+                <button id="restartFromPauseBtn" class="command" type="button">Baştan Başla</button>
+                <button id="pauseMenuBtn" class="command" type="button" data-label="menu"></button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Game Over Overlay -->
+        <div id="fpsPill" class="hidden">60 FPS</div>
+      <div id="bossHudBar" class="hidden">
+        <div class="boss-lbl" id="bossHudName">PRISM WARDEN</div>
+        <div class="boss-track"><div class="boss-fill" id="bossHudFill"></div></div>
+      </div>
+      <div id="gameOverOverlay" class="overlay hidden">
+          <div class="modal-card">
+            <div>
+              <span class="modal-badge over-badge">Çekirdek Çöktü</span>
+              <span id="newRecordBadge" class="modal-badge record-badge hidden" data-label="newRecord"></span>
+            </div>
+            <h2 class="modal-title">Oyun Bitti</h2>
+            <div id="finalScore" class="over-hero-score">0</div>
+            <div id="overDelta" class="over-delta"></div>
+
+            <div class="summary-grid">
+              <div class="summary-cell">
+                <div class="s-lbl" data-label="wave"></div>
+                <div id="finalWave" class="s-val">1</div>
+              </div>
+              <div class="summary-cell">
+                <div class="s-lbl" data-label="bestCombo"></div>
+                <div id="finalCombo" class="s-val">x1</div>
+              </div>
+              <div class="summary-cell">
+                <div class="s-lbl" data-label="destroyed"></div>
+                <div id="finalDestroyed" class="s-val">0</div>
+              </div>
+              <div class="summary-cell">
+                <div class="s-lbl" data-label="reflections"></div>
+                <div id="finalReflected" class="s-val">0</div>
+              </div>
+              <div class="summary-cell">
+                <div class="s-lbl" data-label="placed"></div>
+                <div id="finalPlaced" class="s-val">0</div>
+              </div>
+              <div class="summary-cell">
+                <div class="s-lbl" data-label="longestRun"></div>
+                <div id="finalDuration" class="s-val">00:00</div>
+              </div>
+            </div>
+
+            <div class="shop-balance" id="finalCrystals"></div>
+            <div id="submitStatusPill" class="submit-pill">Yerel kayıt (çevrimdışı)</div>
+
+            <div id="finalPersonalBest" class="shop-balance"></div>
+            <div class="reward-actions"><button id="reviveAd" class="command" data-label="adRevive"></button><button id="doubleAd" class="command" data-label="adDouble"></button><p id="rewardStatus" role="status"></p></div>
+            <div class="modal-actions">
+              <button id="retryBtn" class="primary-btn" type="button">Tekrar Oyna</button>
+              <button id="overMenuBtn" class="command" type="button" data-label="menu"></button>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- Thumb-Friendly Bottom Control Bar with Bespoke Crystal Icons -->
+      <footer class="hud-bottom">
+        <button id="modeRefractBtn" class="tool-btn active-magenta" type="button">
+          <span class="t-head">
+            <svg class="t-ico" viewBox="0 0 24 24" aria-hidden="true">
+              <polygon points="12,2 20,12 12,22 4,12" fill="#FF2BD6" fill-opacity="0.34" stroke="#FF6BE6" stroke-width="2"/>
+              <polygon points="12,7 16,12 12,17 8,12" fill="#FFE6FF"/>
+            </svg>
+            <span class="t-title">Kırıcı</span>
+          </span>
+          <span class="t-sub">Güçlü ışın</span>
+        </button>
+
+        <button id="modeSplitBtn" class="tool-btn" type="button">
+          <span class="t-head">
+            <svg class="t-ico" viewBox="0 0 24 24" aria-hidden="true">
+              <polygon points="8,3 14,12 8,21 2,12" fill="#FFD447" fill-opacity="0.34" stroke="#FFD447" stroke-width="1.8"/>
+              <polygon points="16,3 22,12 16,21 10,12" fill="#FF9E2C" fill-opacity="0.30" stroke="#FFE98A" stroke-width="1.8"/>
+            </svg>
+            <span class="t-title">Çiftleyici</span>
+          </span>
+          <span class="t-sub">1 → 2 ışın</span>
+        </button>
+
+        <button id="modeThirdBtn" class="tool-btn" type="button" hidden><span class="t-title"></span><span class="t-sub"></span></button>
+        <button id="clearPrismsBtn" class="tool-btn" type="button" title="Tüm prizmaları temizle (C)">
+          <span class="t-head">
+            <svg class="t-ico" viewBox="0 0 24 24" fill="none" stroke="#9EC8F0" stroke-width="2.2" aria-hidden="true">
+              <line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/>
+            </svg>
+            <span class="t-title">Temizle</span>
+          </span>
+          <span id="prismCountSub" class="t-sub">0/3</span>
+        </button>
+
+        <button id="shockBtn" class="tool-btn" type="button" disabled title="Şok Dalgası (Boşluk)">
+          <span id="shockFillBar" class="shock-fill"></span>
+          <span class="t-head">
+            <svg class="t-ico" viewBox="0 0 24 24" fill="#00F0FF" aria-hidden="true">
+              <polygon points="13,2 4,14 11,14 9,22 20,10 13,10"/>
+            </svg>
+            <span class="t-title">Şok</span>
+          </span>
+          <span id="shockPctSub" class="t-sub">%0</span>
+        </button>
+      </footer>
+    </div>
+  </div>
+
+  <script src="balance.js"></script>
+  <script src="cosmetics.js"></script>
+  <script src="gnd-services.js"></script>
+  <script src="systems.js"></script>
+  <script src="economy.js"></script>
+  <script src="gnd-core.js"></script>
+  <script src="audio.js"></script>
+  <script src="atmosphere.js"></script>
+  <script src="renderer.js"></script>
+  <script src="gpu-effects.js"></script>
+  <script src="menu-lab.js"></script>
+  <script src="intro.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      const intro = window.GNDIntro.create(
+        document.getElementById("boot"),
+        document.getElementById("bootCanvas"),
+        document.getElementById("bootProgress"),
+        document.getElementById("bootStatus")
+      );
+      intro.setProgress(0.25, window.GND.tr("bootLoading"));
+
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+      const stage = document.getElementById("canvasStage");
+      const menuHeroStage = document.getElementById("menuHeroStage");
+
+      const scoreVal = document.getElementById("scoreVal");
+      const waveVal = document.getElementById("waveVal");
+      const comboVal = document.getElementById("comboVal");
+      const hpPips = Array.from(document.querySelectorAll("#hpPips .hp-pip"));
+      const waveToast = document.getElementById("waveToast");
+
+      const startOverlay = document.getElementById("startOverlay");
+      const pauseOverlay = document.getElementById("pauseOverlay");
+      const gameOverOverlay = document.getElementById("gameOverOverlay");
+      const countdownOverlay = document.getElementById("countdownOverlay");
+      const countdownNum = document.getElementById("countdownNum");
+      const countdownLabel = document.getElementById("countdownLabel");
+
+      const tutorialCard = document.getElementById("tutorialCard");
+      const tutStepBadge = document.getElementById("tutStepBadge");
+      const tutText = document.getElementById("tutText");
+      const tutNextBtn = document.getElementById("tutNextBtn");
+      const tutSkipBtn = document.getElementById("tutSkipBtn");
+
+      const startBtn = document.getElementById("startBtn");
+      const pauseBtn = document.getElementById("pauseBtn");
+      const resumeBtn = document.getElementById("resumeBtn");
+      const restartFromPauseBtn = document.getElementById("restartFromPauseBtn");
+      const adBridge=window.Capacitor?.Plugins?.GndPlay;
+      const reviveAd=document.getElementById("reviveAd"),doubleAd=document.getElementById("doubleAd"),rewardStatus=document.getElementById("rewardStatus");
+      let adBusy=false, qaRewards=false;
+      const retryBtn = document.getElementById("retryBtn");
+      const muteBtn = document.getElementById("muteBtn");
+      const menuMuteBtn = document.getElementById("menuMuteBtn");
+
+      const modeRefractBtn = document.getElementById("modeRefractBtn");
+      const modeSplitBtn = document.getElementById("modeSplitBtn");
+      const modeButtons = [modeRefractBtn,modeSplitBtn,document.getElementById("modeThirdBtn")];
+      const clearPrismsBtn = document.getElementById("clearPrismsBtn");
+      const prismCountSub = document.getElementById("prismCountSub");
+      const shockBtn = document.getElementById("shockBtn");
+      const shockPctSub = document.getElementById("shockPctSub");
+      const shockFillBar = document.getElementById("shockFillBar");
+      const continueBtn = document.getElementById("continueBtn");
+      const continueMeta = document.getElementById("continueMeta");
+
+      const finalScoreEl = document.getElementById("finalScore");
+      const finalWaveEl = document.getElementById("finalWave");
+      const finalComboEl = document.getElementById("finalCombo");
+      const finalDestroyedEl = document.getElementById("finalDestroyed");
+      const finalReflectedEl = document.getElementById("finalReflected");
+      const finalPlacedEl = document.getElementById("finalPlaced");
+      const finalDurationEl = document.getElementById("finalDuration");
+      const overDeltaEl = document.getElementById("overDelta");
+      const newRecordBadge = document.getElementById("newRecordBadge");
+      const submitStatusPill = document.getElementById("submitStatusPill");
+
+      const { settings, loadout, tr, read, write } = window.GND;
+      const qualityProfiles = {
+        low: { pixels: 0.85, glow: 0, particles: 52, density: 0.35 },
+        medium: { pixels: 1.0, glow: 0.32, particles: 100, density: 0.60 },
+        high: { pixels: 1.5, glow: 0.9, particles: 210, density: 1 }
+      };
+      const profile = () => qualityProfiles[settings.quality] || qualityProfiles.high;
+
+      // Immutable core gameplay constants (Section 15)
+      const B = window.GNDBalance, R = B.rules, economy = window.GNDEconomy;
+      const MAX_HP = R.maxHP;
+      const MAX_PRISMS = R.maxPrisms;
+      const STORAGE_KEY = window.GNDServices.localQA ? "qa_prismatic_best_score_v3" : "gnd_prismatic_best_score_v3";
+
+      let active = true;
+      const sound = window.GNDAudio.create(() => settings, () => active);
+      const atmosphere = window.GNDAtmosphere.create();
+      const lab = window.GNDMenuLab?.create(menuHeroStage,stage,()=>settings,()=>loadout,sound,()=>state.mode==="start",
+        [...document.querySelectorAll(".brand-sig, .menu-logo-wrap")]);
+      let menuElapsed=0;
+      intro.setProgress(0.55);
+
+      let width = 400;
+      let height = 640;
+      let dpr = 1;
+      let rafId = null;
+      let lastTime = 0;
+      let prismSeq = 1;
+      let toastTimer = null;
+      let uiBridge = null;
+
+      let animTime = 0;
+      let coreHitWave = 0;
+      let coreShatterTimer = 0;
+      let lastFinishedRunId = null;
+      const impactRings = [];
+      const invalidHints = [];
+
+      let countdownTimer = 0;
+      let countdownLastStep = 0;
+      let tutorialStep = 0;
+
+      const state = {
+        mode: "start",
+        score: 0,
+        bestScore: 0,
+        wave: 1,
+        combo: 1,
+        comboTimer: 0,
+        hp: MAX_HP, maxHP: MAX_HP, equip:["refract","split"], upgrades:{},
+        seed:1, runId:null, beamSeq:1, completed:0, eligible:0, waveEligible:0, rewardedOrigins:[], pendingUpgrade:false, upgradeBeforeSpawn:false, tutorialRun:false, migrated:false, volley:0,
+        reflectedCount: 0,
+        prismMode: "refract",
+        shockCharge: 0,
+        slowMoTimer: 0,
+        shakeTime: 0,
+        shakeMag: 0,
+        waveClearDelay: 0, reviveUsed:false, reviveShield:0, settled:false, strategic:true,
+        coreAngle: 0,
+        enemies: [],
+        lasers: [],
+        prisms: [],
+        particles: [],
+        shockwaves: [],
+        floatingTexts: [],
+        drawing: { active: false, x1: 0, y1: 0, x2: 0, y2: 0 }
+      };
+
+      const totals = Object.assign({
+        games: 0, wave: 0, reflections: 0, bestCombo: 0, destroyed: 0,
+        playTime: 0, longestRun: 0, placed: 0, shocks: 0
+      }, read("stats", {}));
+      totals.runsStarted ??= totals.games;
+
+      let elapsed = 0;
+      let rankedRun = null;
+      let runBestCombo = 1;
+      let runDestroyed = 0;
+      let runPlaced = 0;
+      let runStartBest = 0;
+      const particlePool = [];
+
+      function checkAchievements() {
+        const prev = read("achievements", []);
+        const res = window.GNDCosmetics.evaluateAchievements(totals, prev);
+        if (res.newlyUnlocked.length > 0) {
+          write("achievements", res.ids);
+          const langIdx = Number(settings.lang === "en");
+          showToast(tr("achUnlockedToast", res.newlyUnlocked[0].name[langIdx]));
+        }
+      }
+
+      function persistStats() {
+        totals.longestRun = Math.max(totals.longestRun, elapsed);
+        write("stats", totals);
+        checkAchievements();
+      }
+
+      const runId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,"0")).join("");
+      function randomGame() { state.seed = B.random(state.seed); return state.seed / 4294967296; }
+      function boost(key) { return (state.upgrades[key] || 0) * B.upgrades[key].step; }
+      function addShock(amount) { state.shockCharge = Math.min(R.shockCost,state.shockCharge + amount * (1 + boost("shock"))); }
+      function savedRun() {
+        const run = read("run", null);
+        const finite = (entry, keys) => entry && keys.every(key => Number.isFinite(entry[key]));
+        if(run?.version===2){
+          const d=run.data; if(!d || !Number.isSafeInteger(d.wave)||d.wave<1 || !Number.isSafeInteger(d.completed)||d.completed<0||d.completed>d.wave ||
+            !Number.isSafeInteger(d.eligible)||d.eligible<0||d.eligible>d.wave*R.economy.reflectionCap || !/^[a-f0-9]{32}$/.test(d.runId||"")||
+            !Number.isSafeInteger(d.seed)||d.seed<1||d.seed>0xffffffff || !Array.isArray(d.equip)||d.equip.length<1||d.equip.length>3||new Set(d.equip).size!==d.equip.length||
+            !d.equip.every(id=>B.prisms[id]&&economy.state().owned.includes("prism:"+id)))return null;
+        }
+        return [1,2].includes(run?.version) && (run.data?.hp > 0 || run.defeated===true && run.data?.hp===0) && run.data.hp <= (run.version===1?5:150) &&
+          Number.isFinite(run.width) && run.width > 0 && Number.isFinite(run.height) && run.height > 0 &&
+          Number.isSafeInteger(run.prismSeq) && run.prismSeq > 0 &&
+          run.width <= 4096 && run.height <= 4096 &&
+          finite(run.data, ["score", "wave", "combo", "comboTimer", "hp", "reflectedCount", "shockCharge", "slowMoTimer", "waveClearDelay", "coreAngle"]) &&
+          Array.isArray(run.data.enemies) && run.data.enemies.length <= 18 &&
+          run.data.enemies.every(enemy => finite(enemy, ["x", "y", "baseX", "phase", "patrolAmp", "patrolDir", "r", "fireTimer", "fireInterval", "hp", "shotsFired", "hitFlash"]) &&
+            ["cyan", "fast", "shielded"].includes(enemy.type)) &&
+          Array.isArray(run.data.lasers) && run.data.lasers.length <= 1000 &&
+          run.data.lasers.every(beam => finite(beam, ["x", "y", "vx", "vy", "bounces", "damage"]) &&
+            Array.isArray(beam.trail) && beam.trail.length <= 9 && beam.trail.every(point => finite(point, ["x", "y"]))) &&
+          Array.isArray(run.data.prisms) && run.data.prisms.length <= MAX_PRISMS &&
+          run.data.prisms.every(prism => finite(prism, ["x1", "x2", "y1", "y2", "id", "life", "maxLife", "hitsLeft", "flash"]) &&
+            prism.maxLife > 0 && prism.maxLife <= 10 && Object.hasOwn(B.prisms,prism.mode)) ? run : null;
+      }
+
+      const runKeys = ["strategic","reviveUsed","reviveShield","settled","maxHP","equip","upgrades","seed","runId","beamSeq","completed","eligible","waveEligible","rewardedOrigins","pendingUpgrade","upgradeBeforeSpawn","tutorialRun","migrated","volley","score", "wave", "combo", "comboTimer", "hp", "reflectedCount",
+        "prismMode", "shockCharge", "slowMoTimer", "waveClearDelay", "coreAngle", "enemies", "lasers", "prisms"];
+
+      function saveRun() {
+        if (state.mode !== "playing" && state.mode !== "paused" && state.mode !== "countdown" && state.mode !== "upgrade" && state.mode !== "dying" && state.mode !== "gameover") return;
+        saveBestScore();
+        persistStats();
+        write("run", {
+          version: 2, defeated:state.hp===0, width, height, prismSeq, elapsed, rankedRun, runBestCombo, runDestroyed, runPlaced, liveStats: true,
+          data: Object.fromEntries(runKeys.map(key => [key, state[key]]))
+        });
+      }
+
+      function beginCountdown(duration = 3.0) {
+        lab?.stop();
+        state.mode = "countdown";
+        state.drawing.active = false;
+        countdownTimer = duration;
+        countdownLastStep = Math.ceil(duration) + 1;
+        countdownLabel.textContent = tr("getReady");
+        countdownNum.textContent = String(Math.ceil(duration));
+        countdownOverlay.classList.remove("hidden");
+        pauseOverlay.classList.add("hidden");
+        startOverlay.classList.add("hidden");
+        document.getElementById("upgradeOverlay").classList.add("hidden");
+        gameOverOverlay.classList.add("hidden");
+        updateHUD();
+        draw();
+      }
+
+      function updateTutorialUI() {
+        if (tutorialStep <= 0 || state.mode === "start" || state.mode === "gameover") {
+          tutorialCard.classList.add("hidden");
+          return;
+        }
+        tutorialCard.classList.remove("hidden");
+        tutStepBadge.textContent = tutorialStep + "/3";
+        tutText.textContent = tr("tutStep" + tutorialStep);
+        tutNextBtn.textContent = tr(tutorialStep === 3 ? "tutDone" : "tutNext");
+      }
+
+      function advanceTutorial() {
+        if (tutorialStep <= 0) return;
+        if (tutorialStep >= 3) {
+          tutorialStep = 0;
+          write("tutorialDone", true);
+          tutorialCard.classList.add("hidden");
+        } else {
+          tutorialStep++;
+          updateTutorialUI();
+        }
+      }
+
+      tutNextBtn.addEventListener("click", () => { sound.uiClick(); advanceTutorial(); });
+      tutSkipBtn.addEventListener("click", () => {
+        sound.uiClick();
+        tutorialStep = 0;
+        write("tutorialDone", true);
+        tutorialCard.classList.add("hidden");
+      });
+
+      function restoreRun() {
+        const run = savedRun();
+        if (!run) return;
+        lab?.stop();
+        elapsed = Number.isFinite(run.elapsed) ? Math.max(0, run.elapsed) : 0;
+        rankedRun = [3,4,5].includes(run.rankedRun?.rule) && Array.isArray(run.rankedRun.actions) && run.rankedRun.actions.length <= (run.rankedRun.rule === 5 ? 700 : 220) && Number.isSafeInteger(run.rankedRun.ticks) ? run.rankedRun : null;
+        runBestCombo = Number.isInteger(run.runBestCombo) ? run.runBestCombo : 1;
+        runDestroyed = Number.isInteger(run.runDestroyed) ? run.runDestroyed : 0;
+        runPlaced = Number.isInteger(run.runPlaced) ? run.runPlaced : 0;
+        runStartBest = state.bestScore;
+        sound.init();
+        ({ width, height, prismSeq } = run);
+        Object.assign(state,{reviveUsed:false,reviveShield:0,settled:false,strategic:false,upgradeBeforeSpawn:false});
+        for (const key of runKeys) if (run.data[key] !== undefined) state[key] = run.data[key];
+        if (run.version === 1) {
+          state.hp *= 20; state.maxHP = MAX_HP; state.equip = ["refract","split"]; state.upgrades = B.emptyUpgrades();
+          state.seed = crypto.getRandomValues(new Uint32Array(1))[0] || 1; state.runId = runId();
+          state.beamSeq = 1; state.completed = state.eligible = state.waveEligible = state.volley = 0; state.rewardedOrigins=[];
+          state.pendingUpgrade = false; state.migrated = true; state.tutorialRun = false; rankedRun = null;
+          for (const p of state.prisms) { p.maxHits = B.prisms[p.mode].hp; p.energy = 0; }
+          for (const b of state.lasers) { b.origin = state.beamSeq++; b.attack = b.shatter ? "shatter" : "normal"; b.coreDamage = 20; }
+          runDestroyed = 0;
+        } else {
+          state.upgrades = B.normalizeUpgrades(state.upgrades);
+          state.rewardedOrigins=Array.isArray(state.rewardedOrigins)?state.rewardedOrigins.filter(Number.isSafeInteger).slice(0,R.economy.reflectionCap):[];
+          state.maxHP = MAX_HP + boost("armor"); state.hp = Math.min(state.maxHP,state.hp);
+          state.equip = [...new Set(Array.isArray(state.equip)?state.equip:[])].filter(id=>B.prisms[id]).slice(0,3);
+          if (!state.equip.length) state.equip = ["refract","split"];
+        }
+        state.equip=economy.normalizeEquipment?.(state.equip)||state.equip;
+        if (!state.equip.includes(state.prismMode)) state.prismMode = state.equip[0];
+        if (!run.liveStats) {
+          totals.reflections += state.reflectedCount;
+          totals.runsStarted++;
+          totals.wave = Math.max(totals.wave, state.wave);
+        }
+        state.particles = [];
+        state.shockwaves = [];
+        state.floatingTexts = [];
+        impactRings.length = 0;
+        invalidHints.length = 0;
+        state.shakeTime = 0;
+        coreHitWave = 0;
+        coreShatterTimer = 0;
+        state.drawing.active = false;
+        boardLocked = true;
+        atmosphere.snapToWave(state.wave);
+        resizeCanvas();
+        if (run.defeated){startOverlay.classList.add("hidden");showGameOverScreen();recoverReward();return;}
+        if (state.pendingUpgrade && showUpgrade()) return;
+        if (state.pendingUpgrade) completeUpgradeTransition();
+        beginCountdown(3.0);
+        if (run.version === 1 || !run.liveStats) saveRun();
+      }
+
+      function menu() {
+        if(adBusy)return;
+        if(state.mode==="gameover" || state.mode==="dying")finishRun();else saveRun();
+        state.mode = "start";
+        boardLocked = false;
+        state.drawing.active = false;
+        countdownOverlay.classList.add("hidden");
+        tutorialCard.classList.add("hidden");
+        pauseOverlay.classList.add("hidden");
+        gameOverOverlay.classList.add("hidden");
+        startOverlay.classList.remove("hidden");
+        lab?.start();menuElapsed=0;
+        const saved = savedRun();
+        continueBtn.disabled = !saved;
+        continueBtn.classList.toggle("hidden-continue", !saved);
+        if (saved) {
+          continueMeta.textContent = "W" + saved.data.wave + " · " + Number(saved.data.score).toLocaleString(settings.lang);
+        } else {
+          continueMeta.textContent = "";
+        }
+        document.getElementById("crystalBalance").textContent = "◈ " + economy.state().balance.toLocaleString(settings.lang);
+        document.getElementById("upgradeOverlay").classList.add("hidden");
+        uiBridge?.updateMenuStatus();
+        updateHUD();
+        resizeCanvas();
+      }
+
+      function loadBestScore() {
+        try {
+          const val = parseInt(localStorage.getItem(STORAGE_KEY) || "0", 10);
+          state.bestScore = Number.isFinite(val) ? val : 0;
+        } catch {
+          state.bestScore = 0;
+        }
+      }
+
+      function saveBestScore() {
+        if (!state.migrated && state.score > state.bestScore) {
+          state.bestScore = state.score;
+          try { localStorage.setItem(STORAGE_KEY, String(state.bestScore)); } catch {}
+        }
+      }
+
+      function corePos() {
+        return { x: width * 0.5, y: height - R.coreBottom, r: R.coreRadius };
+      }
+
+      function getMenuHeroAnchor() {
+        const sRect = stage.getBoundingClientRect();
+        const hRect = menuHeroStage.getBoundingClientRect();
+        if (!sRect.width || !sRect.height || !hRect.height) return null;
+        return {
+          cx: ((hRect.left - sRect.left) + hRect.width * 0.5) * width / sRect.width,
+          cy: ((hRect.top - sRect.top) + hRect.height * 0.5) * height / sRect.height,
+          h: hRect.height * height / sRect.height
+        };
+      }
+
+      function resizeCanvas() {
+        const rect = stage.getBoundingClientRect();
+        if (!boardLocked) {
+          width = Math.max(280, Math.floor(rect.width));
+          height = Math.max(320, Math.floor(rect.height));
+        }
+        const density = Math.min(devicePixelRatio || 1, profile().pixels);
+        dpr = Math.min(density, rect.width * density / width, rect.height * density / height);
+        const pixelWidth = Math.max(1, Math.floor(width * dpr));
+        const pixelHeight = Math.max(1, Math.floor(height * dpr));
+        if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+        if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if(state.mode==="start")lab?.resize(width,height);
+        draw();
+      }
+
+      function showToast(text) {
+        waveToast.textContent = text;
+        waveToast.classList.add("visible");
+        waveToast.getAnimations?.().forEach(animation => animation.cancel());
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          waveToast.animate?.([{ opacity: 0, translate: "0 -8px" }, { opacity: 1, translate: "0 0" }], 240);
+        }
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => waveToast.classList.remove("visible"), 1800);
+      }
+
+      const hpValue = document.getElementById("hpValue");
+      const hudBottom = document.querySelector(".hud-bottom");
+      function setHudText(node, text) {
+        if (node.textContent !== text) node.textContent = text;
+      }
+
+      function updateHUD() {
+        if (document.body.dataset.mode !== state.mode) document.body.dataset.mode = state.mode;
+        setHudText(scoreVal, state.score.toLocaleString(settings.lang));
+        setHudText(waveVal, String(state.wave));
+        const comboText = "x" + state.combo;
+        if (comboVal.textContent !== comboText) {
+          comboVal.textContent = comboText;
+          if (state.combo > 1 && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            comboVal.getAnimations?.().forEach(animation => animation.cancel());
+            comboVal.animate?.([{ scale: 1.32, color: "#fff" }, { scale: 1 }], 220);
+          }
+        }
+
+        const hpRatio = state.hp / state.maxHP;
+        for (let i = 0; i < hpPips.length; i++) {
+          const filled = i < hpRatio * hpPips.length;
+          hpPips[i].classList.toggle("active", filled && hpRatio >= 0.5);
+          hpPips[i].classList.toggle("low", filled && hpRatio < 0.5);
+        }
+        setHudText(hpValue, Math.ceil(state.hp) + " / " + state.maxHP);
+        hpValue.classList.toggle("critical", hpRatio < 0.25);
+        setHudText(prismCountSub, state.prisms.length + "/" + MAX_PRISMS);
+        const pct = Math.min(R.shockCost, Math.floor(state.shockCharge));
+        const pctText = "%" + pct;
+        if (shockPctSub.textContent !== pctText) {
+          shockPctSub.textContent = pctText;
+          shockFillBar.style.setProperty("--shock-pct", pct + "%");
+        }
+        const ready = pct >= 100 && state.mode === "playing";
+        if (shockBtn.disabled === ready) shockBtn.disabled = !ready;
+        shockBtn.classList.toggle("shock-ready", ready);
+
+        updateEquipmentHud();
+        const muteGlyph = sound.muted ? "🔇" : "🔊";
+        setHudText(muteBtn, muteGlyph);
+        setHudText(menuMuteBtn, muteGlyph);
+      }
+
+      let equipmentHudKey;
+      function updateEquipmentHud() {
+        const extraHits = boost("durability");
+        const extraLife = boost("lifetime");
+        const key = [settings.lang, state.prismMode, extraHits, extraLife, ...state.equip].join("|");
+        if (equipmentHudKey === key) return;
+        equipmentHudKey = key;
+        modeButtons.forEach((button,index)=>{
+          const type=state.equip[index], def=B.prisms[type];
+          button.hidden=!def;
+          if(!def)return;
+          button.dataset.prism=type;
+          button.style.setProperty("--prism-color",def.color);
+          button.classList.toggle("selected-prism",state.prismMode===type);
+          setHudText(button.querySelector(".t-title"), def.icon+" "+def.name[Number(settings.lang==="en")]);
+          setHudText(button.querySelector(".t-sub"), def.hp+extraHits+"◇ · "+(def.life+extraLife)+"s");
+          const ico=button.querySelector(".t-ico");
+          if(ico)ico.hidden=true;
+        });
+        hudBottom.style.gridTemplateColumns="repeat("+(state.equip.length+2)+",minmax(0,1fr))";
+      }
+
+      let visualSeed = Date.now() | 1;
+      function visualRandom() {
+        visualSeed ^= visualSeed << 13;
+        visualSeed ^= visualSeed >>> 17;
+        visualSeed ^= visualSeed << 5;
+        return (visualSeed >>> 0) / 4294967296;
+      }
+
+      function spawnParticles(x, y, color, count, speed, fragments = false) {
+        const graphics = profile();
+        const scaled = Math.ceil(count * graphics.density * atmosphere.visualScale);
+        const actual = Math.min(scaled, graphics.particles - state.particles.length);
+        for (let i = 0; i < actual; i++) {
+          const ang = visualRandom() * Math.PI * 2;
+          const spd = (0.35 + visualRandom() * 0.9) * (speed || 150);
+          const particle = particlePool.pop() || {};
+          Object.assign(particle, {
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            life: 0.35 + visualRandom() * 0.35,
+            maxLife: 0.7,
+            size: 1.8 + visualRandom() * 2.6,
+            fragment: fragments && i % 2 === 0,
+            color
+          });
+          state.particles.push(particle);
+        }
+      }
+
+      function spawnImpactRing(x, y, color) {
+        if (impactRings.length >= 16) impactRings.shift();
+        impactRings.push({ x, y, color, life: 0.24, maxLife: 0.24 });
+      }
+
+      function spawnInvalidHint(x, y) {
+        if (invalidHints.length >= 6) invalidHints.shift();
+        invalidHints.push({ x, y, life: 0.28, maxLife: 0.28 });
+        sound.invalidPlacement();
+      }
+
+      function spawnFloatingText(x, y, text, color, size = 12, scale = false) {
+        if (state.floatingTexts.length >= 24) state.floatingTexts.shift();
+        state.floatingTexts.push({ x, y, text, color, size, scale, life: 0.85, maxLife: 0.85 });
+      }
+
+      let hitStopTimer = 0;
+      let fpsSmooth = 60;
+      let thermalGlowScale = 1.0;
+      let dailyMode = false;
+      const fpsPill = document.getElementById("fpsPill");
+      const bossHudBar = document.getElementById("bossHudBar");
+      const bossHudName = document.getElementById("bossHudName");
+      const bossHudFill = document.getElementById("bossHudFill");
+
+      function todayKeyStr() {
+        const d = new Date();
+        return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+      }
+      function getDailyMeta() {
+        const tk = todayKeyStr();
+        const raw = read("dailyMeta", {});
+        const pool = [
+          { id: "reflect15", target: 15, reward: 45, tr: "15 lazer yansıt", en: "Reflect 15 lasers" },
+          { id: "chain3", target: 3, reward: 60, tr: "3 kez zincirleme sekme (2×+) yap", en: "Perform 3 multi-bounces (2×+)" },
+          { id: "wave5", target: 5, reward: 80, tr: "Dalga 5 (Boss) aşamasına ulaş", en: "Reach Wave 5 (Boss)" },
+          { id: "combo5", target: 5, reward: 50, tr: "x5 komboya ulaş", en: "Reach x5 combo" }
+        ];
+        if (raw.date !== tk || !Array.isArray(raw.missions) || raw.missions.length !== 3) {
+          let s = parseInt(tk, 10) ^ 0x5A3C;
+          const copy = [...pool];
+          const picked = [];
+          for (let i = 0; i < 3 && copy.length; i++) {
+            s = B.random(s);
+            const item = copy.splice(s % copy.length, 1)[0];
+            picked.push({ id: item.id, progress: 0, claimed: false });
+          }
+          const next = { date: tk, streak: raw.streak || 0, lastPlayed: raw.lastPlayed || "", missions: picked };
+          write("dailyMeta", next);
+          return { meta: next, pool };
+        }
+        return { meta: raw, pool };
+      }
+      function trackMission(id, amount, isMax = false) {
+        const { meta } = getDailyMeta();
+        let dirty = false;
+        for (const m of meta.missions) {
+          if (m.id === id && !m.claimed) {
+            const next = isMax ? Math.max(m.progress, amount) : (m.progress + amount);
+            if (next !== m.progress) { m.progress = next; dirty = true; }
+          }
+        }
+        if (dirty) write("dailyMeta", meta);
+      }
+
+      function spawnWave(waveNum) {
+        totals.wave = Math.max(totals.wave, waveNum);
+        trackMission("wave5", waveNum, true);
+        atmosphere.setWave(waveNum);
+        state.enemies = [];
+        state.waveEligible = 0;state.rewardedOrigins=[];
+        const mult = B.multipliers(waveNum);
+
+        if (waveNum % 5 === 0 && !state.tutorialRun) {
+          const tier = waveNum / 5;
+          const bDef = B.enemies.boss;
+          const bossHp = bDef.hp + (tier - 1) * 14;
+          state.enemies.push({
+            x: width * 0.5, y: 108, baseX: width * 0.5,
+            phase: 0, patrolAmp: Math.min(82, width * 0.22), patrolDir: 1,
+            shotsFired: 0, r: bDef.radius, type: "boss", elite: true,
+            hp: bossHp, maxHp: bossHp, hasShield: false, shieldRot: 0, bossTier: tier,
+            fireTimer: 1.3, fireInterval: Math.max(1.1, bDef.interval - tier * 0.12),
+            hitFlash: 0, telegraph: 0, aimX: width * 0.5
+          });
+          bossHudName.textContent = `PRISM WARDEN MK-${tier}`;
+          bossHudFill.style.width = "100%";
+          bossHudBar.classList.remove("hidden");
+          showToast(`⚠ BOSS DALGASI ${waveNum}!`);
+          updateHUD();
+          return;
+        }
+        bossHudBar.classList.add("hidden");
+
+        const {rows,cols}=B.formation(waveNum);
+        const marginX = R.formation.margin;
+        const usableW = Math.max(R.formation.minWidth, width - marginX * 2);
+        const stepX = cols > 1 ? usableW / (cols - 1) : 0;
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const x = cols > 1 ? marginX + c * stepX : width * 0.5;
+            const y = R.formation.top + r * R.formation.rowGap;
+            let type = "cyan";
+            if (waveNum >= 2 && (r === 0 && c % 2 === 1)) {
+              type = "shielded";
+            } else if (waveNum >= 4 && r === 0 && (c === 0 || c === cols - 1) && randomGame() < 0.55) {
+              type = "sniper";
+            } else if (waveNum >= 6 && r === 1 && c % 2 === 0 && randomGame() < 0.35) {
+              type = "splitter";
+            } else if (waveNum >= 3 && r === rows - 1 && (c === 0 || c === cols - 1)) {
+              type = "fast";
+            } else if (waveNum >= 4 && randomGame() < (waveNum>=21?.36:.25)) {
+              type = "shielded";
+            }
+
+            const def=B.enemies[type];
+
+            state.enemies.push({
+              x, y, baseX: x,
+              phase: randomGame() * Math.PI * 2,
+              patrolAmp: R.movement.patrolMin + randomGame() * R.movement.patrolRange,
+              patrolDir: randomGame() < 0.5 ? -1 : 1,
+              shotsFired: 0,
+              r: def.radius,
+              type, elite: waveNum>=31 && (r+c)%4===0,
+              hp: def.hp * mult.health, maxHp: def.hp * mult.health,
+              hasShield: type === "shielded", shieldRefresh: waveNum>=7 && type==="shielded" ? R.attackTiming.shieldRefresh : 0,
+              fireTimer: R.attackTiming.first + (waveNum === 1 ? 0.55 + c * 0.28 : 0) + randomGame() * R.attackTiming.jitter + (waveNum>=4 ? (r*3+c%3)*R.attackTiming.formationStagger : 0),
+              fireInterval: def.interval / mult.fire,
+              hitFlash: 0, telegraph: 0, aimX: width * 0.5
+            });
+          }
+        }
+        showToast(tr("waveStart", waveNum));
+        updateHUD();
+      }
+
+      function startNewGame(withTutorial = false) {
+        if(adBusy)return;
+        if(state.mode==="gameover" || state.mode==="dying")finishRun();
+        Object.assign(state,{reviveUsed:false,reviveShield:0,settled:false,strategic:true});
+        lab?.stop();
+        sound.init();
+        boardLocked = false;
+        state.mode = "countdown";
+        document.body.dataset.mode = state.mode;
+        resizeCanvas();
+        boardLocked = true;
+
+        elapsed = 0;
+        const firstTime = !read("tutorialDone", false) && totals.games === 0;
+        state.tutorialRun=Boolean(withTutorial||firstTime); state.migrated=false;
+        state.equip=economy.equipment(); state.prismMode=state.equip[0]; state.upgrades=B.emptyUpgrades();
+        state.seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;
+        state.runId=runId(); state.beamSeq=1; state.completed=state.eligible=state.waveEligible=state.volley=0; state.rewardedOrigins=[];
+        state.pendingUpgrade=false; state.upgradeBeforeSpawn=false; state.maxHP=MAX_HP;
+        rankedRun = window.GNDCore.openRun({seed:state.seed,equip:state.equip,width,height,runId:state.runId,tutorial:state.tutorialRun});
+        totals.runsStarted++;
+        runBestCombo = 1;
+        runDestroyed = 0;
+        runPlaced = 0;
+        runStartBest = state.bestScore;
+
+        state.score = 0;
+        state.wave = 1;
+        state.combo = 1;
+        state.comboTimer = 0;
+        state.hp = MAX_HP;
+        state.reflectedCount = 0;
+        state.shockCharge = R.shockStart;
+        state.slowMoTimer = 0;
+        state.shakeTime = 0;
+        state.waveClearDelay = 0;
+        state.lasers = [];
+        state.prisms = [];
+        state.particles = [];
+        state.shockwaves = [];
+        state.floatingTexts = [];
+        impactRings.length = 0;
+        invalidHints.length = 0;
+        coreHitWave = 0;
+        coreShatterTimer = 0;
+        state.drawing.active = false;
+
+        atmosphere.reset();
+        spawnWave(1);
+        saveRun();
+
+        tutorialStep = (withTutorial || firstTime) ? 1 : 0;
+        updateTutorialUI();
+
+        beginCountdown(3.0);
+      }
+
+      function requestNewGame() {
+        sound.uiClick();
+        if (savedRun()) {
+          uiBridge?.confirmNewGame(() => startNewGame(false));
+        } else {
+          startNewGame(false);
+        }
+      }
+
+      function formatDuration(seconds) {
+        const s = Math.max(0, Math.floor(seconds || 0));
+        return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+      }
+
+      function updateSubmissionPill(runId) {
+        const st = window.GNDCore.getRunStatus(runId);
+        submitStatusPill.className = "submit-pill " + st;
+        submitStatusPill.textContent = tr("sub_" + st);
+      }
+
+      window.GNDCore.onStatusChange(() => {
+        if (state.mode === "gameover" && lastFinishedRunId) {
+          updateSubmissionPill(lastFinishedRunId);
+        }
+      });
+
+      function showGameOverScreen() {
+        state.mode = "gameover";
+        tutorialCard.classList.add("hidden");
+        rewardStatus.textContent="";updateRewardButtons();
+        if(qaRewards&&!state.tutorialRun)adBridge.preloadReward().catch(()=>{});
+        const isNewBest = state.score > 0 && state.score > runStartBest;
+
+        newRecordBadge.classList.toggle("hidden", !isNewBest);
+        if (isNewBest) {
+          overDeltaEl.className = "over-delta positive";
+          overDeltaEl.textContent = runStartBest > 0
+            ? tr("beatBy", (state.score - runStartBest).toLocaleString(settings.lang))
+            : tr("newRecord");
+          sound.newRecord();
+        } else {
+          overDeltaEl.className = "over-delta";
+          overDeltaEl.textContent = tr("prevBest", state.bestScore.toLocaleString(settings.lang));
+          sound.gameOverMusic();
+        }
+
+        finalWaveEl.textContent = String(state.wave);
+        finalComboEl.textContent = "x" + runBestCombo;
+        finalDestroyedEl.textContent = String(runDestroyed);
+        finalReflectedEl.textContent = String(state.reflectedCount);
+        finalPlacedEl.textContent = String(runPlaced);
+        finalDurationEl.textContent = formatDuration(elapsed);
+        document.getElementById("finalCrystals").textContent=tr("crystalsEarned")+" · ◈ "+(state.tutorialRun?0:B.reward(state.completed,runDestroyed,state.eligible));
+        updateSubmissionPill(lastFinishedRunId);
+        document.getElementById("finalPersonalBest").textContent=tr("score")+" · "+state.bestScore.toLocaleString(settings.lang);
+
+        gameOverOverlay.classList.remove("hidden");
+        updateHUD();
+
+        const target = state.score;
+        const startAnim = performance.now();
+        const dur = Math.min(900, Math.max(300, target * 0.25));
+        function countStep(now) {
+          if (state.mode !== "gameover") return;
+          const t = Math.min(1, (now - startAnim) / dur);
+          const eased = 1 - Math.pow(1 - t, 3);
+          finalScoreEl.textContent = Math.round(target * eased).toLocaleString(settings.lang);
+          if (t < 1) requestAnimationFrame(countStep);
+        }
+        requestAnimationFrame(countStep);
+      }
+
+      function rewardAmount(){return state.tutorialRun?0:B.reward(state.completed,runDestroyed,state.eligible);}
+      function settleRun(){
+        if(state.settled)return;
+        state.settled=true;
+        totals.games++;totals.wave=Math.max(totals.wave,state.wave);persistStats();
+        if(!state.tutorialRun&&state.runId){
+          economy.reward(state.runId,state.completed,runDestroyed,state.eligible,state.wave);
+          if(!state.migrated&&!state.reviveUsed)window.GNDCore.enqueue(rankedRun,state.score,state.wave,runBestCombo);
+        }
+        document.getElementById("crystalBalance").textContent="◈ "+economy.state().balance.toLocaleString(settings.lang);
+      }
+      function finishRun(){settleRun();rankedRun=null;write("run",null);}
+      function updateRewardButtons(){
+        const doubled=economy.state().receipts.includes(state.runId+":double");
+        reviveAd.hidden=!qaRewards||state.tutorialRun||state.reviveUsed||state.settled;
+        doubleAd.hidden=!qaRewards||!rewardAmount()||doubled;
+        reviveAd.disabled=doubleAd.disabled=retryBtn.disabled=document.getElementById("overMenuBtn").disabled=adBusy;
+      }
+      function applyEarned(kind){
+        if(state.mode!=="gameover")return false;
+        if(kind==="revive"){
+          if(state.reviveUsed||state.settled)return false;
+          state.reviveUsed=true;state.hp=state.maxHP*.5;state.reviveShield=3;
+          state.lasers=state.lasers.filter(beam=>beam.reflected);
+          rankedRun=null;coreShatterTimer=0;state.shakeTime=0;
+          if(active&&!document.hidden)beginCountdown(3);
+          else{state.mode="paused";gameOverOverlay.classList.add("hidden");pauseOverlay.classList.remove("hidden");updateHUD();}
+          saveRun();return true;
+        }
+        const amount=rewardAmount();
+        if(!amount)return false;
+        settleRun();economy.doubleReward(state.runId,amount);saveRun();
+        document.getElementById("finalCrystals").textContent=tr("crystalsEarned")+" · ◈ "+(amount*2);
+        rewardStatus.textContent=tr("adRewarded");return true;
+      }
+      async function recoverReward(){
+        if(!adBridge||!state.runId||adBusy||state.tutorialRun)return;
+        const run=state.runId;
+        for(const kind of ["double","revive"]){
+          try{
+            const reply=await adBridge.rewardStatus({run,kind});
+            if(!adBusy&&state.runId===run&&reply.status==="earned"&&applyEarned(kind))break;
+          }catch{}
+        }
+        if(state.mode==="gameover")updateRewardButtons();
+      }
+      async function requestReward(kind){
+        if(adBusy||!qaRewards||state.mode!=="gameover"||(kind==="revive"?reviveAd.hidden:doubleAd.hidden))return;
+        adBusy=true;saveRun();updateRewardButtons();rewardStatus.textContent=tr("adLoading");
+        const run=state.runId;
+        try{
+          const reply=await adBridge.rewarded({run,kind});
+          if(reply.status==="earned"&&state.runId===run)applyEarned(kind);
+          else rewardStatus.textContent=tr(reply.status==="closed"?"adClosed":"adUnavailable");
+        }catch{rewardStatus.textContent=tr("adUnavailable");}
+        finally{adBusy=false;updateRewardButtons();if(active&&!document.hidden)sound.init();}
+      }
+      reviveAd.addEventListener("click",()=>requestReward("revive"));
+      doubleAd.addEventListener("click",()=>requestReward("double"));
+      adBridge?.rewardAvailability().then(({status})=>{qaRewards=status==="available";if(state.mode==="gameover")updateRewardButtons();}).catch(()=>{});
+      function triggerGameOver() {
+        state.mode = "dying";
+        state.drawing.active = false;
+        saveBestScore();
+        lastFinishedRunId=rankedRun?.id||null;
+        saveRun();
+
+        coreShatterTimer = 0.78;
+        const c = corePos();
+        spawnParticles(c.x, c.y, "#00F0FF", 26, 230, true);
+        spawnParticles(c.x, c.y, "#FF3B5C", 24, 210, true);
+        sound.coreDestroy();
+        updateHUD();
+        draw();
+      }
+
+      function pauseImmediate() {
+        if (state.mode === "playing" || state.mode === "countdown") {
+          state.mode = "paused";
+          state.drawing.active = false;
+          countdownOverlay.classList.add("hidden");
+          pauseOverlay.classList.remove("hidden");
+          saveRun();
+          updateHUD();
+        }
+      }
+
+      function togglePause() {
+        if (state.mode === "playing") {
+          sound.uiClick();
+          pauseImmediate();
+        } else if (state.mode === "paused") {
+          sound.uiClick();
+          beginCountdown(3.0);
+        }
+      }
+
+      function activateShockwave() {
+        if (state.mode !== "playing" || state.shockCharge < R.shockCost) return;
+        sound.init();
+        sound.shockwave();
+        totals.shocks++;
+        state.shockCharge = 0;
+        state.slowMoTimer = R.shockTime;
+        window.GNDCore.input?.(rankedRun,"shock");
+        const c = corePos();
+        state.shockwaves.push({
+          x: c.x, y: c.y, r: 20, maxR: Math.hypot(width, height),
+          alpha: 1, color: "#00F0FF"
+        });
+        state.enemies.forEach(e => {
+          if (e.hasShield) {
+            e.hasShield = false;
+            e.hitFlash = 0.25;
+            sound.shieldBreak();
+            spawnParticles(e.x, e.y, "#FF2BD6", 14, 145, true);
+          }
+        });
+        state.prisms=state.prisms.filter(p=>p.hitsLeft>0&&p.life>0);
+        state.prisms.forEach(p => {
+          p.life = Math.min(p.maxLife, p.life + R.shockLife);
+          p.hitsLeft = Math.min(p.maxHits ?? B.prisms[p.mode].hp, p.hitsLeft + R.shockDurability);
+        });
+        showToast(tr("shockActive"));
+        updateHUD();
+      }
+
+      function segmentIntersect(ax, ay, bx, by, cx, cy, dx, dy) {
+        const rX = bx - ax, rY = by - ay;
+        const sX = dx - cx, sY = dy - cy;
+        const denom = rX * sY - rY * sX;
+        if (Math.abs(denom) < 1e-6) return null;
+        const uNum = (cx - ax) * rY - (cy - ay) * rX;
+        const tNum = (cx - ax) * sY - (cy - ay) * sX;
+        const t = tNum / denom;
+        const u = uNum / denom;
+        if (t >= 0 && t <= 1 && u >= 0 && u <= 1) {
+          return { x: ax + t * rX, y: ay + t * rY, t };
+        }
+        return null;
+      }
+
+      function circleEntry(ax, ay, bx, by, body, radius) {
+        const dx = bx - ax, dy = by - ay;
+        const x = ax - body.x, y = ay - body.y;
+        const outside = x * x + y * y - radius * radius;
+        if (outside <= 0) return 0;
+        const speed = dx * dx + dy * dy;
+        const along = x * dx + y * dy;
+        const discriminant = along * along - speed * outside;
+        if (!speed || along >= 0 || discriminant < 0) return Infinity;
+        const t = (-along - Math.sqrt(discriminant)) / speed;
+        return t <= 1 ? t : Infinity;
+      }
+
+      function rotateVec(vx, vy, rad) {
+        const cos = Math.cos(rad), sin = Math.sin(rad);
+        return { x: vx * cos - vy * sin, y: vx * sin + vy * cos };
+      }
+
+      function updateVisualEffects(dt) {
+        if (coreHitWave > 0) coreHitWave = Math.max(0, coreHitWave - dt * 2.4);
+        for (let i = impactRings.length - 1; i >= 0; i--) {
+          impactRings[i].life -= dt;
+          if (impactRings[i].life <= 0) impactRings.splice(i, 1);
+        }
+        for (let i = invalidHints.length - 1; i >= 0; i--) {
+          invalidHints[i].life -= dt;
+          if (invalidHints[i].life <= 0) invalidHints.splice(i, 1);
+        }
+      }
+
+      function update(dt) {
+        if (state.mode !== "playing") return;
+        if (hitStopTimer > 0) { hitStopTimer = Math.max(0, hitStopTimer - dt); return; }
+
+        elapsed += dt;
+        state.reviveShield=Math.max(0,state.reviveShield-dt);
+        if (rankedRun) rankedRun.ticks++;
+        totals.playTime += dt;
+        state.coreAngle += dt * 1.1;
+        if (state.shakeTime > 0) state.shakeTime = Math.max(0, state.shakeTime - dt);
+        if (state.slowMoTimer > 0) state.slowMoTimer = Math.max(0, state.slowMoTimer - dt);
+        if (state.comboTimer > 0) {
+          state.comboTimer -= dt;
+          if (state.comboTimer <= 0) {
+            state.combo = 1;
+            updateHUD();
+          }
+        }
+
+        const tutSlow = (state.tutorialRun && state.reflectedCount === 0 && state.lasers.some(b => !b.reflected && b.y > height * 0.42)) ? 0.24 : 1.0;
+        const timeScale = (state.slowMoTimer > 0 ? R.shockSlow : 1.0) * tutSlow;
+        const mult=B.multipliers(state.wave);
+        state.volley=Math.max(0,state.volley-dt);
+        let shotsThisTick=0, hostile=state.lasers.reduce((n,b)=>n+Number(!b.reflected),0);
+        const c = corePos();
+
+        const descentSpeed = R.movement.descent * mult.speed * timeScale;
+        for (let i = state.enemies.length - 1; i >= 0; i--) {
+          const e = state.enemies[i];
+          e.phase += dt * R.movement.phase * mult.speed * e.patrolDir;
+          e.x = Math.max(R.movement.edge, Math.min(width - R.movement.edge, e.baseX + Math.sin(e.phase) * e.patrolAmp));
+          if (e.type === "boss") {
+            if (!e.enraged && e.hp <= e.maxHp * 0.5) {
+              e.enraged = true;
+              e.fireInterval = Math.max(0.85, e.fireInterval * 0.82);
+              spawnImpactRing(e.x, e.y, "#FF1E56");
+              showToast(settings.lang === "en" ? "⚠ PHASE 2 — OVERLOAD!" : "⚠ FAZ 2 — AŞIRI YÜK!");
+            }
+            e.shieldRot = (e.shieldRot || 0) + dt * (1.1 + (e.bossTier || 1) * 0.14) * (e.enraged ? 1.38 : 1.0) * timeScale;
+            bossHudFill.style.width = Math.max(0, (e.hp / e.maxHp) * 100) + "%";
+          } else {
+            e.y += descentSpeed * dt;
+          }
+          if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
+
+          if (e.type === "sniper" && e.telegraph > 0) {
+            e.telegraph -= dt * timeScale;
+            if (e.telegraph <= 0) {
+              const dx = (e.aimX || c.x) - e.x, dy = c.y - e.y, dist = Math.hypot(dx, dy) || 1;
+              const speed = (B.enemies.sniper.speed + R.initialBeamBonus) * mult.speed;
+              sound.laser(false);
+              state.lasers.push({
+                x: e.x, y: e.y + e.r, vx: (dx / dist) * speed, vy: (dy / dist) * speed,
+                reflected: false, shatter: false, attack: "strong", coreDamage: B.attacks.strong.damage * mult.attack,
+                origin: state.beamSeq++, angledBonus: false, colorType: "gold", color: "#FF9F43",
+                damage: 1, bounces: 0, lastPrismId: -1, trail: []
+              });
+            }
+            continue;
+          }
+
+          if (Math.hypot(e.x - c.x, e.y - c.y) < e.r + c.r + R.coreClearance) {
+            state.enemies.splice(i, 1);
+            damageCore(R.maxHP/5 * mult.attack, true);
+            spawnParticles(e.x, e.y, "#FF3B5C", 20, 180, true);
+            if (state.mode !== "playing") return;
+            continue;
+          }
+
+          if (state.wave>=7 && e.type==="shielded" && !e.hasShield && e.shieldRefresh>0) {
+            e.shieldRefresh-=dt;
+            if(e.shieldRefresh<=0 && e.hp>0) {e.hasShield=true; e.shieldRefresh=0;}
+          }
+          e.fireTimer -= dt * timeScale;
+          if (e.fireTimer <= 0 && e.type === "sniper" && state.lasers.length < R.maxLasers) {
+            e.fireTimer = e.fireInterval * (R.attackTiming.intervalMin + randomGame() * R.attackTiming.intervalSpread);
+            e.telegraph = 0.85;
+            e.aimX = c.x + (randomGame() - 0.5) * 36;
+          } else if (e.fireTimer <= 0 && e.type === "boss" && state.lasers.length < R.maxLasers) {
+            e.fireTimer = e.fireInterval;
+            e.shotsFired += 1;
+            const baseAng = Math.atan2(c.y - e.y, c.x - e.x);
+            const spd = (B.enemies.boss.speed + state.wave * 4) * mult.speed;
+            const pat = e.shotsFired % 3;
+            const offs = pat === 0 ? [-0.26, 0, 0.26] : (pat === 1 ? [-0.3, 0, 0.3] : [-0.14, 0.14]);
+            sound.laser(pat === 1);
+            offs.forEach((off, idx) => {
+              const isShatter = pat === 1 && idx === 1;
+              state.lasers.push({
+                x: e.x, y: e.y + e.r, vx: Math.cos(baseAng + off) * spd, vy: Math.sin(baseAng + off) * spd,
+                reflected: false, shatter: isShatter, attack: isShatter ? "shatter" : "strong",
+                coreDamage: (isShatter ? B.attacks.shatter.damage : B.attacks.strong.damage) * mult.attack,
+                origin: state.beamSeq++, angledBonus: false, colorType: isShatter ? "shatter" : "gold",
+                color: isShatter ? "#FF3B5C" : "#FFD447", damage: 1, bounces: 0, lastPrismId: -1, trail: []
+              });
+            });
+          } else if (e.fireTimer <= 0 && shotsThisTick<R.maxVolley && hostile<R.maxHostile && state.lasers.length<R.maxLasers &&
+              (state.wave<4 || state.volley<=0 || shotsThisTick>0)) {
+            e.fireTimer = e.fireInterval * (R.attackTiming.intervalMin + randomGame() * R.attackTiming.intervalSpread);
+            e.shotsFired += 1; shotsThisTick++; hostile++; state.volley=state.wave>=16?R.attackTiming.heavyVolley:R.attackTiming.volley;
+            const attack=B.attackFor(state.wave,e.shotsFired,e.type), attackDef=B.attacks[attack];
+            const isShatter = attack==="shatter";
+            const formationAim=state.wave>=21 ? ((e.shotsFired+(e.elite?1:0))%3-1)*R.aim.formationOffset : 0;
+            const dx = c.x - e.x + (randomGame() - 0.5) * (state.wave>=11?R.aim.lateSpread:R.aim.earlySpread) + formationAim;
+            const dy = c.y - e.y;
+            const dist = Math.hypot(dx, dy) || 1;
+            const speed = ((attackDef.speed || B.enemies[e.type].speed)+R.initialBeamBonus)*mult.speed;
+            sound.laser(isShatter);
+            const color = isShatter ? "#FF3B5C" : attack==="heavy" ? "#FF804A" : attack==="strong" ? "#B58AFF" : e.type === "fast" ? "#FFD447" : "#00F0FF";
+            state.lasers.push({
+              x: e.x, y: e.y + e.r,
+              vx: (dx / dist) * speed, vy: (dy / dist) * speed,
+              reflected: false, shatter: isShatter, attack, coreDamage: attackDef.damage*mult.attack, origin: state.beamSeq++, angledBonus: false,
+              colorType: isShatter ? "shatter" : e.type === "fast" ? "gold" : "cyan",
+              color, damage: 1, bounces: 0, lastPrismId: -1, trail: []
+            });
+          }
+        }
+
+        let prismChanged = false;
+        for (let i = state.prisms.length - 1; i >= 0; i--) {
+          const p = state.prisms[i];
+          p.life = Math.max(0, p.life - dt);
+          if (p.flash > 0) p.flash = Math.max(0, p.flash - dt);
+          if (p.life <= 1e-9 || p.hitsLeft <= 0) {
+            sound.prismBreak(p.hitsLeft <= 0);
+            spawnParticles((p.x1 + p.x2) * 0.5, (p.y1 + p.y2) * 0.5, B.prisms[p.mode].color, 14, 125, true);
+            state.prisms.splice(i, 1);
+            prismChanged = true;
+          }
+        }
+        if (prismChanged) updateHUD();
+
+        const newLasers = [];
+        for (let i = state.lasers.length - 1; i >= 0; i--) {
+          const b = state.lasers[i];
+          const prevX = b.x, prevY = b.y;
+          const bScale = b.reflected ? 1.0 : timeScale;
+          b.x += b.vx * dt * bScale;
+          b.y += b.vy * dt * bScale;
+
+          b.trail.push({ x: b.x, y: b.y });
+          if (b.trail.length > R.maxTrail) b.trail.shift();
+
+          let hitPrism = null, hitPt = null, bestT = 2;
+          for (let j = 0; j < state.prisms.length; j++) {
+            const p = state.prisms[j];
+            if (p.life <= 0 || p.hitsLeft <= 0) continue;
+            const hit = segmentIntersect(prevX, prevY, b.x, b.y, p.x1, p.y1, p.x2, p.y2);
+            if (hit && hit.t < bestT && (p.id !== b.lastPrismId || hit.t > 0.0001)) {
+              bestT = hit.t;
+              hitPrism = p;
+              hitPt = hit;
+            }
+          }
+
+          let enemyIndex = -1;
+          let targetTime = b.reflected ? Infinity : circleEntry(prevX, prevY, b.x, b.y, c, c.r + R.coreHitPadding);
+          if (b.reflected) {
+            for (let k = state.enemies.length - 1; k >= 0; k--) {
+              const enemy = state.enemies[k];
+              const t = circleEntry(prevX, prevY, b.x, b.y, enemy, enemy.r + R.hitPadding);
+              if (t < targetTime) {
+                enemyIndex = k;
+                targetTime = t;
+              }
+            }
+          }
+
+          if (hitPrism && hitPt && bestT <= targetTime) {
+            const p=hitPrism, def=B.prisms[p.mode];
+            const incoming=!b.reflected;
+            const strength=incoming ? B.attacks[b.attack || (b.shatter?"shatter":"normal")].durability : 1;
+            p.hitsLeft=Math.max(0,p.hitsLeft-strength);
+            p.flash=.24;
+            if(b.shatter || b.bounces>=R.maxBounces || (!incoming && def.capacity)) {
+              state.lasers.splice(i,1);
+              sound.prismBreak(p.hitsLeft<=0);
+              spawnImpactRing(hitPt.x,hitPt.y,b.shatter?"#FF3B5C":def.color);
+              spawnParticles(hitPt.x,hitPt.y,def.color,14,150,true);
+              continue;
+            }
+            const px=p.x2-p.x1,py=p.y2-p.y1,plen=Math.hypot(px,py)||1;
+            const nx=-py/plen,ny=px/plen,dot=b.vx*nx+b.vy*ny;
+            let rvx=b.vx-2*dot*nx,rvy=b.vy-2*dot*ny;
+            const tilt=Math.atan2(Math.abs(py),Math.abs(px))*180/Math.PI;
+            b.angledBonus=Boolean(b.angledBonus || tilt>=16&&tilt<=74);
+            if (def.capacity) {
+              p.energy=Math.min(def.capacity,(p.energy||0)+1);
+              if (p.energy<def.capacity || p.mode==="absorb") {
+                if (p.mode==="absorb" && p.energy===def.capacity) {
+                  p.energy=0;
+                  state.hp=Math.min(state.maxHP,state.hp+R.repairHP+boost("repair"));
+                  spawnImpactRing(c.x,c.y,def.color);
+                  spawnFloatingText(c.x,c.y-24,"+"+(R.repairHP+boost("repair"))+" HP",def.color,13,true);
+                  sound.shieldBreak();
+                }
+                state.lasers.splice(i,1);
+                spawnImpactRing(hitPt.x,hitPt.y,def.color);updateHUD();continue;
+              }
+              p.energy=0;
+            }
+            if(incoming) {
+              state.reflectedCount++;totals.reflections++;
+              trackMission("reflect15", 1);
+              if(state.waveEligible<R.economy.reflectionCap&&Number.isSafeInteger(b.origin)&&!state.rewardedOrigins.includes(b.origin)){state.rewardedOrigins.push(b.origin);state.waveEligible++;state.eligible++;}
+              addShock(R.shockReflect);
+            }
+            const nextBounces = b.bounces + 1;
+            sound.reflect(nextBounces, state.combo);
+            const speedBoost=p.mode==="refract"?R.reflexSpeed:p.mode==="split"?R.splitSpeed:1;
+            const scale=Math.min(speedBoost,R.maxBeamSpeed/(Math.hypot(rvx,rvy)||1));
+            rvx*=scale;rvy*=scale;
+            const canSplit=p.mode==="split" && !b.hasSplit && state.lasers.length+newLasers.length<R.maxLasers;
+            const isSynergy = canSplit && b.damage >= 4;
+            const chainMult = nextBounces >= 3 ? 2.2 : (nextBounces === 2 ? 1.5 : 1.0);
+            const outputPower=def.damage*(1+boost("power"))*chainMult;
+            const branchPower=isSynergy ? Math.max(outputPower, b.damage * 0.65) : (state.strategic&&b.hasSplit?Math.min(b.damage,outputPower):outputPower);
+            const chainColor = nextBounces >= 3 ? "#FFFFFF" : (nextBounces === 2 ? "#FFD447" : def.color);
+            if (nextBounces >= 2) {
+              trackMission("chain3", 1);
+              const chainTxt = settings.lang === "en" ? `CHAIN ×${nextBounces}!` : `ZİNCİRLEME ×${nextBounces}!`;
+              spawnFloatingText(hitPt.x, hitPt.y - 14, chainTxt, chainColor, 13, true);
+              if (nextBounces >= 3) spawnImpactRing(hitPt.x, hitPt.y, "#FFFFFF");
+            }
+            if (isSynergy) {
+              spawnFloatingText(hitPt.x, hitPt.y - 28, settings.lang === "en" ? "OPTICAL SYNERGY!" : "OPTİK SİNERJİ!", "#FF945E", 13, true);
+            }
+            const v1=canSplit?rotateVec(rvx,rvy,-R.splitAngle):{x:rvx,y:rvy};
+            Object.assign(b,{x:hitPt.x+v1.x*.00001,y:hitPt.y+v1.y*.00001,vx:v1.x,vy:v1.y,
+              reflected:true,shatter:false,colorType:p.mode==="refract"?"magenta":p.mode==="phase"?"phase":p.mode==="split"?"gold":p.mode,
+              color:chainColor,damage:branchPower,bounces:nextBounces,lastPrismId:p.id,
+              hasSplit:b.hasSplit||canSplit,trail:[{x:hitPt.x,y:hitPt.y}]});
+            if(canSplit){
+              const v2=rotateVec(rvx,rvy,R.splitAngle);
+              newLasers.push({...b,x:hitPt.x+v2.x*.00001,y:hitPt.y+v2.y*.00001,vx:v2.x,vy:v2.y,trail:[{x:hitPt.x,y:hitPt.y}]});
+            }
+            spawnImpactRing(hitPt.x,hitPt.y,def.color);
+            spawnParticles(hitPt.x,hitPt.y,def.color,12,165);
+            updateHUD();
+            continue;
+          }
+
+          if (b.reflected) {
+            let hitEnemy = false;
+            for (let k = state.enemies.length - 1; k >= 0; k--) {
+              const e = state.enemies[k];
+              if (k === enemyIndex) {
+                hitEnemy = true;
+                if (e.type === "boss") {
+                  const hitAng = Math.atan2(b.y - e.y, b.x - e.x);
+                  const rel = ((hitAng - (e.shieldRot || 0)) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+                  const hitArmor = (rel < 1.15) || (rel > Math.PI && rel < Math.PI + 1.15);
+                  if (hitArmor && b.colorType !== "magenta" && b.colorType !== "phase") {
+                    sound.shieldBreak();
+                    spawnImpactRing(b.x, b.y, "#00F0FF");
+                    spawnFloatingText(b.x, b.y - 12, "ZIRH!", "#00F0FF", 11);
+                    break;
+                  }
+                  e.hp -= b.damage;
+                  e.hitFlash = 0.16;
+                  hitStopTimer = 0.022;
+                  state.shakeTime = Math.max(state.shakeTime, 0.12);
+                  state.shakeMag = Math.max(state.shakeMag, 4);
+                  bossHudFill.style.width = Math.max(0, (e.hp / e.maxHp) * 100) + "%";
+                  if (e.hp > 0) sound.enemyHit(false);
+                } else if (e.hasShield) {
+                  if (b.colorType === "magenta" || b.colorType === "phase") {
+                    e.hasShield = b.colorType==="phase";
+                    e.hp = b.colorType==="magenta" && state.wave<=3 ? 0 : e.hp-b.damage;
+                    sound.shieldBreak();
+                    spawnParticles(e.x, e.y, "#FF2BD6", 14, 155, true);
+                    spawnFloatingText(e.x, e.y - 16, tr("pierced"), "#FF6BE6", 12, true);
+                  } else {
+                    e.hasShield = false;
+                    e.hitFlash = 0.22;
+                    sound.shieldBreak();
+                    spawnImpactRing(e.x, e.y, "#FF2BD6");
+                    spawnParticles(e.x, e.y, "#FF2BD6", 14, 145, true);
+                    spawnFloatingText(e.x, e.y - 14, tr("shieldDown"), "#FFD447");
+                  }
+                } else {
+                  e.hp -= b.damage;
+                  e.hitFlash = 0.2;
+                  if (e.hp > 0) sound.enemyHit(false);
+                }
+
+                if (e.hp <= 0) {
+                  state.enemies.splice(k, 1);
+                  if (e.type === "boss") {
+                    bossHudBar.classList.add("hidden");
+                    hitStopTimer = 0.05;
+                    state.shakeTime = 0.35;
+                    state.shakeMag = 9;
+                    const bossBonus = 25 * (e.bossTier || 1);
+                    state.hp = Math.min(state.maxHP, state.hp + 15);
+                    const ecoS = economy.state();
+                    ecoS.balance = Math.min(R.economy.maxBalance, ecoS.balance + bossBonus);
+                    write("combatEconomy", ecoS);
+                    document.getElementById("crystalBalance").textContent = "◈ " + ecoS.balance.toLocaleString(settings.lang);
+                    spawnFloatingText(e.x, e.y - 22, `+◈ ${bossBonus} · +15 HP`, "#FFD447", 14, true);
+                  } else if (e.type === "splitter" && state.enemies.length < R.maxEnemies - 1) {
+                    const fDef = B.enemies.fast;
+                    [-20, 20].forEach(ox => {
+                      state.enemies.push({
+                        x: Math.max(24, Math.min(width - 24, e.x + ox)), y: e.y,
+                        baseX: Math.max(24, Math.min(width - 24, e.x + ox)),
+                        phase: randomGame() * Math.PI * 2, patrolAmp: 24, patrolDir: ox > 0 ? 1 : -1,
+                        shotsFired: 0, r: 11, type: "fast", elite: false, hp: 0.9, maxHp: 0.9,
+                        hasShield: false, shieldRefresh: 0, fireTimer: 1.4, fireInterval: fDef.interval,
+                        hitFlash: 0, telegraph: 0, aimX: width * 0.5
+                      });
+                    });
+                  }
+                  if (b.bounces >= 2) { hitStopTimer = Math.max(hitStopTimer, 0.024); }
+                  state.combo = Math.min(R.comboMax, state.combo + 1);
+                  trackMission("combo5", state.combo, true);
+                  totals.bestCombo = Math.max(totals.bestCombo, state.combo);
+                  totals.destroyed++;
+                  runDestroyed++;
+                  runBestCombo = Math.max(runBestCombo, state.combo);
+                  const enemyKind = e.type === "shielded" ? 2 : e.type === "fast" ? 1 : 0;
+                  window.GNDCore.mark(rankedRun, 0, enemyKind + (b.angledBonus ? 3 : 0));
+                  state.comboTimer = R.comboTime;
+                  const basePts = B.enemies[e.type].points * state.combo;
+                  const bonus = b.angledBonus ? R.angleBonus : 0;
+                  const pts = basePts + bonus;
+                  state.score += pts;
+                  addShock(b.angledBonus ? R.shockAngle : R.shockKill);
+                  sound.enemyHit(true);
+                  if (state.combo >= 3) sound.comboUp(state.combo);
+                  const eCol = e.type === "shielded" ? "#FF2BD6" : e.type === "fast" ? "#FFD447" : "#00F0FF";
+                  spawnImpactRing(e.x, e.y, eCol);
+                  spawnParticles(e.x, e.y, eCol, 26, 195, true);
+                  const label = b.angledBonus ? tr("angle") + pts : "+" + pts;
+                  spawnFloatingText(e.x, e.y, label, b.angledBonus ? "#FFD447" : "#7CF6FF", state.combo >= 5 ? 14 : 12, state.combo >= 3);
+                  updateHUD();
+                }
+                break;
+              }
+            }
+            if (hitEnemy) {
+              state.lasers.splice(i, 1);
+              continue;
+            }
+          } else if (targetTime !== Infinity) {
+            state.lasers.splice(i, 1);
+            damageCore(b.coreDamage || B.attacks.normal.damage);
+            spawnParticles(b.x, b.y, "#FF3B5C", 18, 170, true);
+            if (state.mode !== "playing") return;
+            continue;
+          }
+
+          if (b.x < -R.offscreen || b.x > width + R.offscreen || b.y < -R.offscreen || b.y > height + R.offscreen) {
+            state.lasers.splice(i, 1);
+          }
+        }
+
+        for (let i = 0; i < newLasers.length; i++) state.lasers.push(newLasers[i]);
+        const beforePrisms=state.prisms.length;
+        state.prisms=state.prisms.filter(p=>p.hitsLeft>0&&p.life>0);
+        if(beforePrisms!==state.prisms.length)updateHUD();
+
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const pt = state.particles[i];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.vx *= 0.96;
+          pt.vy *= 0.96;
+          pt.life -= dt;
+          if (pt.life <= 0) {
+            if (particlePool.length < qualityProfiles.high.particles) particlePool.push(pt);
+            state.particles[i] = state.particles[state.particles.length - 1];
+            state.particles.pop();
+          }
+        }
+
+        for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+          const sw = state.shockwaves[i];
+          sw.r += 540 * dt;
+          sw.alpha = Math.max(0, 1 - sw.r / sw.maxR);
+          if (sw.alpha <= 0.02) state.shockwaves.splice(i, 1);
+        }
+
+        for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+          const ft = state.floatingTexts[i];
+          ft.y -= 28 * dt;
+          ft.life -= dt;
+          if (ft.life <= 0) state.floatingTexts.splice(i, 1);
+        }
+
+        if (state.enemies.length === 0) {
+          if (state.waveClearDelay <= 0) {
+            state.waveClearDelay = R.waveDelay;
+            state.completed++;
+            sound.waveClear();
+            state.score += R.waveBonus * state.wave;
+            window.GNDCore.mark(rankedRun, 2, state.wave);
+            updateHUD();
+            showToast(tr("waveClear", state.wave));
+          } else {
+            state.waveClearDelay -= dt;
+            if (state.waveClearDelay <= 0) {
+              const milestone = state.completed % R.upgradeEvery === 0;
+              if (rankedRun && rankedRun.rule < 5 && !state.migrated) {
+                state.wave += 1;
+                spawnWave(state.wave);
+                if (milestone) {
+                  state.pendingUpgrade = true;
+                  if (!showUpgrade()) state.pendingUpgrade = false;
+                }
+              } else if (milestone && upgradeChoices().length) {
+                if (state.lasers.length) {
+                  state.waveClearDelay = Number.EPSILON;
+                  return;
+                }
+                state.pendingUpgrade = true;
+                state.upgradeBeforeSpawn = true;
+                showUpgrade();
+              } else {
+                state.wave += 1;
+                spawnWave(state.wave);
+              }
+            }
+          }
+        }
+      }
+
+      function upgradeChoices(){return B.choices(state.upgrades,state.equip,state.seed ^ state.wave);}
+      function completeUpgradeTransition() {
+        state.pendingUpgrade = false;
+        if (!state.upgradeBeforeSpawn) return;
+        state.upgradeBeforeSpawn = false;
+        state.wave += 1;
+        spawnWave(state.wave);
+      }
+      function upgradeValue(key, level) {
+        const value = level * B.upgrades[key].step;
+        switch (key) {
+          case "armor": return (MAX_HP + value) + " HP";
+          case "repair": return (R.repairHP + value) + " HP";
+          case "lifetime": return "+" + value.toFixed(1) + " s";
+          case "power":
+          case "shock": return "+" + Math.round(value * 100) + "%";
+          default: return "+" + value + " ◇";
+        }
+      }
+      function showUpgrade(){
+        const options=upgradeChoices();
+        if(!options.length)return false;
+        lab?.stop();
+        state.mode="upgrade";state.drawing.active=false;
+        startOverlay.classList.add("hidden");countdownOverlay.classList.add("hidden");pauseOverlay.classList.add("hidden");
+        const overlay=document.getElementById("upgradeOverlay"),list=document.getElementById("upgradeChoices");
+        list.replaceChildren();
+        for(const key of options){
+          const button=document.createElement("button"),def=B.upgrades[key];
+          button.className="command";
+          button.type = "button";
+          const level = state.upgrades[key];
+          const name = document.createElement("strong");
+          name.textContent = def.name[Number(settings.lang==="en")];
+          const detail = document.createElement("span");
+          detail.textContent = upgradeValue(key, level) + " → " + upgradeValue(key, level + 1) + " · " + (level + 1) + "/" + def.max;
+          button.append(name, detail);
+          button.onclick = () => chooseUpgrade(key);
+          list.append(button);
+        }
+        overlay.classList.remove("hidden");updateHUD();saveRun();return true;
+      }
+      function chooseUpgrade(key){
+        if(state.mode!=="upgrade" || !state.pendingUpgrade || !upgradeChoices().includes(key))return false;
+        state.upgrades[key]++;
+        if(key==="armor"){state.maxHP+=B.upgrades.armor.step;state.hp=Math.min(state.maxHP,state.hp+B.upgrades.armor.step);}
+        window.GNDCore.input?.(rankedRun,"upgrade",[key]);
+        completeUpgradeTransition();
+        saveRun();
+        beginCountdown(3);return true;
+      }
+      function damageCore(amount, impact = false) {
+        if(state.mode!=="playing"||state.reviveShield>0)return;
+        window.GNDCore.mark(rankedRun, 1, Number(impact));
+        state.hp = Math.max(0, state.hp - amount);
+        state.combo = 1;
+        state.shakeTime = 0.25;
+        state.shakeMag = 7;
+        coreHitWave = 1.0;
+        const core = corePos();
+        spawnParticles(core.x, core.y, "#FF516B", 22, 175, true);
+        sound.coreHit();
+        updateHUD();
+        if (state.hp <= 0) {
+          triggerGameOver();
+        }
+      }
+
+      let gpuEffects = null;
+      let gpuAttempted = false;
+      function draw() {
+        if (state.mode === "start") {
+          gpuEffects?.hide();
+          if(lab)lab.draw(ctx,width,height,settings.menuAnimations===false?getMenuHeroAnchor():null);
+          else window.GNDRenderer.drawMenuBackground(ctx,width,height,0,atmosphere,loadout,settings.quality,getMenuHeroAnchor());
+          return;
+        }
+        const shatterProgress = state.mode === "dying"
+          ? Math.max(0, Math.min(1, 1 - coreShatterTimer / 0.78))
+          : state.mode === "gameover" ? 1 : 0;
+
+        const renderOptions = {
+          width, height,
+          glow: profile().glow,
+          quality: settings.quality,
+          atmosphere,
+          loadout,
+          corePos,
+          legalPrism,
+          impactRings,
+          invalidHints,
+          time: animTime,
+          shakeEnabled: settings.shake,
+          visualRandom,
+          coreShatterProgress: shatterProgress,
+          coreHitWave
+        };
+        // Prefer direct GPU effects on compatible WebViews, retaining Canvas for unsupported cases.
+        const useGpu = window.gndGpuEffectsEnabled !== false;
+        if (useGpu && !gpuAttempted) {
+          gpuAttempted = true;
+          gpuEffects = window.GNDGpuEffects?.attach(canvas) || null;
+        }
+        if (useGpu && gpuEffects) renderOptions.gpuEffects = gpuEffects;
+        else gpuEffects?.hide();
+        window.GNDRenderer.drawBattlefield(ctx, state, renderOptions);
+      }
+
+      let boardLocked = false;
+      let lastDraw = 0;
+      let drawAccum = 0;
+      let lastActualDraw = 0;
+      let savedAt = 0;
+      let simulationTime = 0;
+
+      function setActive(value) {
+        active = value;
+        if(active)lab?.resume();else {lab?.suspend();menuElapsed=0;}
+        if (!active && rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        } else if (active && rafId === null) {
+          lastTime = performance.now();
+          drawAccum = 0;
+          lastActualDraw = lastTime;
+          simulationTime = 0;
+          rafId = requestAnimationFrame(loop);
+        }
+      }
+
+      function loop(now) {
+        const rawMs = now - lastTime;
+        const dt = Math.min(0.05, Math.max(0.001, rawMs / 1000));
+        lastTime = now;
+
+        if (!document.hidden) {
+          if(state.mode==="start")menuElapsed+=dt;
+          else {animTime+=dt;atmosphere.update(dt);updateVisualEffects(dt);menuElapsed=0;}
+
+          if (state.mode === "countdown") {
+            simulationTime = 0;
+            countdownTimer -= dt;
+            const step = Math.ceil(countdownTimer);
+            if (step < countdownLastStep && step >= 1) {
+              countdownLastStep = step;
+              countdownNum.textContent = String(step);
+              sound.countdownTick(false);
+            }
+            if (countdownTimer <= 0) {
+              countdownNum.textContent = tr("go");
+              sound.countdownTick(true);
+              countdownOverlay.classList.add("hidden");
+              state.mode = "playing";
+              updateHUD();
+              updateTutorialUI();
+            }
+          } else if (state.mode === "playing") {
+            atmosphere.reportFrameTime(rawMs, settings.fps);
+            simulationTime += dt;
+            while (simulationTime >= R.dt && state.mode === "playing") {
+              update(R.dt);
+              simulationTime -= R.dt;
+            }
+          } else if (state.mode === "dying") {
+            simulationTime = 0;
+            for (let i = state.particles.length - 1; i >= 0; i--) {
+              const pt = state.particles[i];
+              pt.x += pt.vx * dt; pt.y += pt.vy * dt;
+              pt.vx *= 0.95; pt.vy *= 0.95; pt.life -= dt;
+              if (pt.life <= 0) state.particles.splice(i, 1);
+            }
+            coreShatterTimer -= dt;
+            if (coreShatterTimer <= 0) {
+              showGameOverScreen();
+            }
+          } else {
+            simulationTime = 0;
+          }
+
+          if (state.mode !== "playing") {
+            fpsPill.classList.add("hidden");
+          }
+
+          const menuMode=state.mode==="start";
+          const menuMotion=settings.menuAnimations!==false&&!document.getElementById("panel").open;
+          const targetFps=menuMode&&!(lab?.isInteracting())?24:settings.fps;
+          const frameInterval=1000/targetFps;
+          const snapTol=Math.min(frameInterval*0.45,4.5);
+          drawAccum=Math.min(frameInterval*2,drawAccum+Math.min(100,Math.max(0,rawMs)));
+          if (drawAccum >= frameInterval - snapTol) {
+            if(menuMode){
+              if(menuMotion){lab?.step(Math.min(.1,menuElapsed));draw();}
+              else lab?.clearInput();
+              menuElapsed=0;
+            }else if(state.mode==="playing"||state.mode==="countdown"||state.mode==="dying"){
+              draw();
+              const drawDt=now-lastActualDraw;
+              lastActualDraw=now;
+              if(state.mode==="playing"&&drawDt>0&&drawDt<500){
+                fpsSmooth=fpsSmooth*0.9+(1000/drawDt)*0.1;
+                if(fpsSmooth<38)thermalGlowScale=Math.max(0.45,thermalGlowScale-dt*0.3);
+                else if(fpsSmooth>52)thermalGlowScale=Math.min(1.0,thermalGlowScale+dt*0.25);
+                if(settings.showFps){
+                  fpsPill.classList.remove("hidden");
+                  fpsPill.textContent=Math.round(fpsSmooth)+" FPS";
+                }else fpsPill.classList.add("hidden");
+              }
+            }
+            drawAccum-=frameInterval;
+            if(drawAccum>frameInterval*0.5)drawAccum=frameInterval*0.5;
+            else if(drawAccum<-snapTol*0.5)drawAccum=-snapTol*0.5;
+          }
+
+          sound.tickMusic(state.mode,menuMode?0:atmosphere.intensity);
+
+          if (state.mode === "playing" && now - savedAt >= 4000) {
+            saveRun();
+            savedAt = now;
+          }
+        }
+        rafId = active ? requestAnimationFrame(loop) : null;
+      }
+
+      // Multi-touch safe pointer handling + accidental pinch/zoom prevention
+      canvas.addEventListener("touchstart", evt => {
+        if (evt.touches.length > 1) evt.preventDefault();
+      }, { passive: false });
+
+      function getPointerPos(evt) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: (evt.clientX - rect.left) * width / rect.width,
+          y: (evt.clientY - rect.top) * height / rect.height
+        };
+      }
+
+      function legalPrism(x1, y1, x2, y2) {
+        if (Math.min(y1, y2) < height * R.boundary || Math.max(y1, y2) > height ||
+            Math.min(x1, x2) < 0 || Math.max(x1, x2) > width) return false;
+        const core = corePos();
+        return circleEntry(x1, y1, x2, y2, core, core.r + R.coreClearance) === Infinity &&
+          state.enemies.every(enemy => circleEntry(x1, y1, x2, y2, enemy, enemy.r + R.enemyClearance) === Infinity);
+      }
+
+      canvas.addEventListener("pointerdown", evt => {
+        if (state.mode === "countdown" && evt.button === 0) {
+          countdownTimer = 0;
+          countdownOverlay.classList.add("hidden");
+          state.mode = "playing";
+          sound.countdownTick(true);
+          updateHUD();
+          updateTutorialUI();
+        }
+        if (state.mode !== "playing" || state.drawing.active || evt.button !== 0) return;
+        const { x, y } = getPointerPos(evt);
+        if (!legalPrism(x, y, x, y)) {
+          spawnInvalidHint(x, y);
+          return;
+        }
+        try { canvas.setPointerCapture(evt.pointerId); } catch {}
+        Object.assign(state.drawing, { active: true, pointerId: evt.pointerId, x1: x, y1: y, x2: x, y2: y });
+      });
+
+      function movePointer(evt) {
+        const d = state.drawing;
+        if (!d.active || d.pointerId !== evt.pointerId || state.mode !== "playing") return;
+        const pos = getPointerPos(evt);
+        const dx = pos.x - d.x1, dy = pos.y - d.y1;
+        const ratio = Math.min(1, R.maxLength / (Math.hypot(dx, dy) || 1));
+        d.x2 = d.x1 + dx * ratio;
+        d.y2 = d.y1 + dy * ratio;
+      }
+      canvas.addEventListener("pointermove", movePointer);
+
+      function finishDrawing(evt) {
+        if (!state.drawing.active || state.drawing.pointerId !== evt.pointerId) return;
+        movePointer(evt);
+        state.drawing.active = false;
+        if (state.mode !== "playing") return;
+
+        const d = state.drawing;
+        const len = Math.hypot(d.x2 - d.x1, d.y2 - d.y1);
+        if (len < R.minLength || !legalPrism(d.x1, d.y1, d.x2, d.y2)) {
+          if (len >= 12) spawnInvalidHint(d.x2, d.y2);
+          return;
+        }
+
+        const quantized=Object.fromEntries(["x1","y1","x2","y2"].map(key=>[key,Math.round(d[key]*R.placementQuantum)/R.placementQuantum]));
+        if (!placePrism(quantized,state.prismMode)) {spawnInvalidHint(d.x2,d.y2);return;}
+      }
+      function placePrism(d,type) {
+        if(state.mode!=="playing" || !state.equip.includes(type) || !legalPrism(d.x1,d.y1,d.x2,d.y2))return false;
+        const len=Math.hypot(d.x2-d.x1,d.y2-d.y1);if(len<R.minLength || len>R.maxLength+.36)return false;
+        const def=B.prisms[type];
+        if (state.prisms.length >= MAX_PRISMS) state.prisms.shift();
+        state.prisms.push({
+          id: prismSeq++,
+          x1: d.x1, y1: d.y1, x2: d.x2, y2: d.y2,
+          mode: type,
+          life:def.life+boost("lifetime"), maxLife:def.life+boost("lifetime"),
+          hitsLeft:def.hp+boost("durability"),maxHits:def.hp+boost("durability"),energy:0,
+          flash: 0.14
+        });
+        window.GNDCore.input?.(rankedRun,"place",[type,d.x1,d.y1,d.x2,d.y2]);
+        sound.prismDraw(type);
+        totals.placed++;
+        runPlaced++;
+        if (tutorialStep === 1) advanceTutorial();
+        updateHUD();
+        return true;
+      }
+
+      canvas.addEventListener("pointerup", finishDrawing);
+      function cancelPointer(evt) {
+        if (evt.pointerId === state.drawing.pointerId) state.drawing.active = false;
+      }
+      canvas.addEventListener("pointercancel", cancelPointer);
+      canvas.addEventListener("lostpointercapture", cancelPointer);
+
+      startBtn.addEventListener("click", requestNewGame);
+      retryBtn.addEventListener("click", () => { sound.uiClick(); startNewGame(false); });
+      restartFromPauseBtn.addEventListener("click", requestNewGame);
+      pauseBtn.addEventListener("click", togglePause);
+      resumeBtn.addEventListener("click", togglePause);
+
+      function toggleMute() {
+        sound.init();
+        sound.muted = !sound.muted;
+        updateHUD();
+      }
+      muteBtn.addEventListener("click", toggleMute);
+      menuMuteBtn.addEventListener("click", toggleMute);
+
+      function selectMode(index){
+        if (state.mode!=="playing" || !state.equip[index]) return;
+        state.prismMode=state.equip[index];sound.uiClick();
+        if(state.prismMode==="split" && tutorialStep===2)advanceTutorial();
+        updateHUD();
+      }
+      modeButtons.forEach((button,index)=>button.addEventListener("click",()=>selectMode(index)));
+      function clearPrisms(){
+        if(state.mode!=="playing")return;
+        state.prisms=[];window.GNDCore.input?.(rankedRun,"clear");updateHUD();
+      }
+      clearPrismsBtn.addEventListener("click",clearPrisms);
+
+      shockBtn.addEventListener("click", activateShockwave);
+
+      window.addEventListener("keydown", evt => {
+        if (document.getElementById("panel").open) return;
+        const key = evt.key.toLowerCase();
+        if (["1","2","3"].includes(key)) {
+          selectMode(Number(key)-1);
+        } else if (key === "c" && state.mode === "playing") {
+          clearPrisms();
+        } else if (key === "p") {
+          if (state.mode === "playing" || state.mode === "paused") togglePause();
+        } else if (key === "m") {
+          toggleMute();
+        } else if (evt.code === "Space") {
+          if (state.mode === "playing") {
+            evt.preventDefault();
+            activateShockwave();
+          }
+        }
+      });
+
+      window.addEventListener("resize", resizeCanvas);
+      if(typeof ResizeObserver!=="undefined"){
+        const heroObserver=new ResizeObserver(()=>{if(state.mode==="start"){lab?.resize(width,height);if(settings.menuAnimations===false)draw();}});
+        heroObserver.observe(menuHeroStage);
+      }
+
+      function updateDailyStreakUI() {
+        const tag = document.getElementById("dailyStreakTag");
+        if (tag) tag.textContent = (getDailyMeta().meta.streak || 0) + "🔥";
+      }
+
+      function openMissionsModal() {
+        sound.uiClick();
+        const { meta, pool } = getDailyMeta();
+        const nodes = meta.missions.map(m => {
+          const def = pool.find(x => x.id === m.id);
+          if (!def) return null;
+          const row = document.createElement("div");
+          row.className = "shop-item";
+          const done = m.progress >= def.target;
+          const info = document.createElement("div");
+          const title = document.createElement("strong");
+          title.textContent = settings.lang === "en" ? def.en : def.tr;
+          const sub = document.createElement("div");
+          sub.style.fontSize = "12px";
+          sub.style.opacity = "0.8";
+          sub.textContent = `${Math.min(m.progress, def.target)} / ${def.target} · +◈ ${def.reward}`;
+          info.append(title, sub);
+          const btn = document.createElement("button");
+          btn.className = "command";
+          btn.type = "button";
+          if (m.claimed) { btn.textContent = "✓"; btn.disabled = true; }
+          else if (done) {
+            btn.textContent = settings.lang === "en" ? "CLAIM" : "AL";
+            btn.onclick = () => {
+              m.claimed = true;
+              write("dailyMeta", meta);
+              const s = economy.state();
+              s.balance = Math.min(R.economy.maxBalance, s.balance + def.reward);
+              write("combatEconomy", s);
+              document.getElementById("crystalBalance").textContent = "◈ " + s.balance.toLocaleString(settings.lang);
+              sound.newRecord();
+              openMissionsModal();
+            };
+          } else {
+            btn.textContent = Math.floor((m.progress / def.target) * 100) + "%";
+            btn.disabled = true;
+          }
+          row.append(info, btn);
+          return row;
+        }).filter(Boolean);
+        window.GND.open(settings.lang === "en" ? "Daily Missions" : "Günlük Görevler", nodes, true);
+      }
+
+      document.getElementById("dailyBtn")?.addEventListener("click", () => {
+        sound.uiClick();
+        dailyMode = true;
+        const { meta } = getDailyMeta();
+        const tk = todayKeyStr();
+        if (meta.lastPlayed !== tk) {
+          meta.streak = (meta.streak || 0) + 1;
+          meta.lastPlayed = tk;
+          write("dailyMeta", meta);
+          updateDailyStreakUI();
+        }
+        startNewGame(false);
+        state.seed = parseInt(tk, 10) ^ 0x9E3779B9;
+        spawnWave(1);
+        showToast(settings.lang === "en" ? "⚡ DAILY CHALLENGE!" : "⚡ GÜNLÜK MÜCADELE!");
+      });
+
+      document.getElementById("missionsBtn")?.addEventListener("click", openMissionsModal);
+
+      const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.gundogdu.prismaticdefense";
+      async function triggerAppUpdate() {
+        sound.uiClick();
+        const playPlugin = window.Capacitor?.Plugins?.GndPlay;
+        if (playPlugin?.update) {
+          try {
+            const res = await playPlugin.update();
+            if (res?.status === "finished" || res?.status === "started") return;
+          } catch (_) {}
+        }
+        window.open(PLAY_STORE_URL, "_blank", "noopener");
+      }
+
+      async function checkForUpdates() {
+        const banner = document.getElementById("updateBannerBtn");
+        if (!banner) return;
+        banner.onclick = triggerAppUpdate;
+        const manifestUrl = window.GNDServices?.versionManifest;
+        if (manifestUrl && /^https:\/\//i.test(manifestUrl)) {
+          try {
+            const r = await fetch(manifestUrl, { cache: "no-store" });
+            if (r.ok) {
+              const data = await r.json();
+              const latestCode = Number(data?.versionCode || data?.latest_version_code || 0);
+              const latestName = String(data?.version || data?.latest_version || "");
+              if (latestCode > (window.GNDServices?.versionCode || 0)) {
+                banner.textContent = settings.lang === "en"
+                  ? `⬆ Update available${latestName ? " (v" + latestName + ")" : ""} · Update`
+                  : `⬆ Yeni sürüm mevcut${latestName ? " (v" + latestName + ")" : ""} · Güncelle`;
+                banner.classList.remove("hidden");
+              }
+            }
+          } catch (_) {}
+        }
+      }
+
+      function initialize() {
+        intro.setProgress(0.8);
+        loadBestScore();
+        updateDailyStreakUI();
+        void checkForUpdates();
+        resizeCanvas();
+        updateHUD();
+        uiBridge = window.GND.bind({
+          state, sound, resizeCanvas, togglePause, pauseImmediate,
+          saveRun, menu, restoreRun, setActive, startNewGame,rewardBusy:()=>adBusy
+        });
+        lastTime = performance.now();
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(loop);
+
+        intro.setProgress(1, tr("bootReady"));
+        intro.markReady(() => {
+          resizeCanvas();
+        }, () => {
+          sound.playLogoReveal();
+        });
+      }
+
+      if (document.readyState === "loading") {
+        window.addEventListener("DOMContentLoaded", initialize, { once: true });
+      } else {
+        initialize();
+      }
+    })();
+  </script>
+  <script src="gnd-support.js" data-game-id="prismatic_defense" data-game-name="GND Prismatic Defense" data-game-version="3.2.2" defer></script>
+</body>
+</html>

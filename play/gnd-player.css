@@ -1,0 +1,88 @@
+/* GND Web Player V8 — Matches V7 Black & Orange Corporate Identity */
+.v8-play-wrap {
+  max-width: 1460px; margin: 18px auto 32px; padding: 0 16px;
+  display: grid; grid-template-columns: 164px minmax(0, 1fr) 164px; gap: 16px; align-items: start;
+}
+.v8-ad-slot {
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px dashed rgba(255, 138, 43, 0.28);
+  border-radius: 12px; color: #9ca3af; font-size: 12px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding: 10px; user-select: none;
+}
+.v8-ad-side { width: 160px; height: 600px; position: sticky; top: 84px; }
+.v8-ad-mobile { display: none; width: 100%; max-width: 320px; height: 100px; margin: 14px auto 0; }
+.v8-stage-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+.v8-stage-shell {
+  background: #08090d; border: 1px solid rgba(255, 138, 43, 0.28);
+  border-radius: 14px; overflow: hidden; display: flex; flex-direction: column;
+}
+.v8-stage-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: 10px 14px; background: #101218; border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.v8-stage-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.v8-stage-title h1 { margin: 0; font-size: 18px; color: #fff; }
+.v8-badge {
+  font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+  background: rgba(255, 138, 43, 0.14); color: #ffb36b; border: 1px solid rgba(255, 138, 43, 0.4);
+}
+.v8-viewport {
+  position: relative; width: 100%; background: #05060a;
+  display: flex; align-items: center; justify-content: center;
+  min-height: 540px; height: min(76vh, 760px); overflow: hidden; touch-action: none;
+}
+.v8-frame-box {
+  position: relative; width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+}
+.v8-frame-box.portrait iframe {
+  height: 100%; width: auto; aspect-ratio: 9 / 16; max-width: 100%; border: 0; display: block;
+}
+.v8-frame-box.landscape iframe {
+  width: 100%; height: 100%; max-width: 100%; border: 0; display: block;
+}
+.v8-loader {
+  position: absolute; inset: 0; z-index: 10; background: #08090d;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  transition: opacity 0.25s ease;
+}
+.v8-loader.hidden { opacity: 0; pointer-events: none; }
+.v8-loader img { width: 140px; height: auto; }
+.v8-progress-track { width: 240px; height: 8px; border-radius: 999px; background: rgba(255,255,255,0.1); overflow: hidden; }
+.v8-progress-fill { height: 100%; width: 15%; background: linear-gradient(90deg, #ff7a18, #ffb347); transition: width 0.2s ease; }
+
+.v8-controls {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  padding: 10px 14px; background: #101218; border-top: 1px solid rgba(255,255,255,0.08);
+}
+.v8-btn-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.v8-btn {
+  background: #181c26; color: #f3f4f6; border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 8px; padding: 7px 12px; font-size: 13px; font-weight: 600; cursor: pointer;
+  text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+}
+.v8-btn:hover { border-color: #ff8a2b; color: #ffb36b; }
+.v8-btn-primary { background: #ff8a2b; color: #0b0d12; border-color: #ff8a2b; }
+.v8-btn-primary:hover { background: #ffa04f; color: #0b0d12; }
+
+.v8-info-card {
+  background: #101218; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 16px;
+}
+.v8-info-card p { margin: 6px 0 12px; color: #cbd5e1; font-size: 14px; }
+.v8-meta-links { display: flex; gap: 12px; flex-wrap: wrap; font-size: 13.5px; }
+.v8-meta-links a { color: #ff9c4a; text-decoration: none; }
+.v8-meta-links a:hover { text-decoration: underline; }
+
+body.v8-fs .v8-ad-slot { display: none !important; }
+
+@media (max-width: 1120px) {
+  .v8-play-wrap { grid-template-columns: 1fr; }
+  .v8-ad-side { display: none; }
+  .v8-ad-mobile { display: flex; }
+}
+@media (max-width: 640px) {
+  .v8-viewport { height: 72dvh; min-height: 440px; }
+  .v8-frame-box.portrait iframe { width: 100%; height: 100%; }
+}

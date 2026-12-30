@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Rezonans Teli V2.0 — 50 Seviye (Gündoğdu Technologies)</title>
+<style>
+  :root {
+    --bg: #070913;
+    --panel: #0e1326;
+    --border: #1e294d;
+    --cyan: #00f2ff;
+    --copper: #ff9f43;
+    --quartz: #d966ff;
+    --green: #00ff9d;
+    --red: #ff3b5c;
+    --gold: #ffd166;
+    --text: #e2e8f0;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  body {
+    margin: 0; background: radial-gradient(circle at 50% 0%, #111b38, var(--bg) 70%);
+    color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif;
+    display: flex; flex-direction: column; align-items: center; min-height: 100vh;
+    padding: 10px;
+  }
+  .app {
+    display: flex; gap: 14px; flex-wrap: wrap; justify-content: center;
+    max-width: 980px; width: 100%;
+  }
+  .stage-wrap {
+    position: relative; background: #04060d; border: 2px solid var(--border);
+    border-radius: 14px; overflow: hidden; box-shadow: 0 0 38px rgba(0,242,255,0.14);
+  }
+  canvas { display: block; width: 450px; max-width: 94vw; height: auto; touch-action: none; cursor: crosshair; }
+  .panel {
+    width: 356px; max-width: 94vw; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 14px; padding: 14px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .top-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  h1 { margin: 0; font-size: 1.25rem; color: var(--cyan); letter-spacing: 1px; }
+  .sub { font-size: 0.78rem; color: #94a3b8; }
+  .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .badge {
+    font-size: 0.74rem; padding: 4px 8px; border-radius: 6px;
+    background: #161e38; border: 1px solid #283663; color: #cbd5e1; font-weight: 600;
+  }
+  .badge.warn { border-color: var(--quartz); color: var(--quartz); }
+  .badge.meter { border-color: var(--gold); color: var(--gold); }
+  .meter-bar {
+    width: 100%; height: 6px; background: #090d1b; border-radius: 99px;
+    overflow: hidden; border: 1px solid #1e2a4d;
+  }
+  .meter-bar > i {
+    display: block; height: 100%; width: 100%;
+    background: linear-gradient(90deg, var(--green), var(--gold), var(--red));
+    transition: width 0.12s ease;
+  }
+  .btn {
+    flex: 1; padding: 9px 10px; border: 1px solid #2b3c6e; border-radius: 8px;
+    background: #151e38; color: var(--text); font-weight: 600; font-size: 0.84rem;
+    cursor: pointer; transition: 0.15s;
+  }
+  .btn:hover { background: #1e2a4d; border-color: var(--cyan); }
+  .btn.primary { background: linear-gradient(135deg, #0099cc, #00f2ff); color: #05101c; border: none; }
+  .btn.danger { border-color: var(--red); color: #ff8095; }
+  .icon-btn {
+    padding: 6px 9px; border-radius: 8px; border: 1px solid #283663;
+    background: #121a30; color: var(--text); font-size: 0.8rem; cursor: pointer;
+  }
+  .mat-btn {
+    flex: 1; padding: 7px 6px; border-radius: 8px; border: 1px solid #283663;
+    background: #0b1020; color: #cbd5e1; font-size: 0.77rem; cursor: pointer; text-align: center;
+  }
+  .mat-btn.active { box-shadow: 0 0 12px currentColor; border-color: currentColor; background: #161f3a; font-weight: 700; }
+  .mat-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .hint-box {
+    background: #0a0f1f; border-left: 3px solid var(--cyan);
+    padding: 8px 10px; font-size: 0.79rem; color: #cbd5e1; border-radius: 0 8px 8px 0;
+  }
+  .telemetry {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    background: #090d1b; padding: 8px; border-radius: 8px; border: 1px solid #1b2547;
+    font-size: 0.75rem; font-family: monospace;
+  }
+  .level-grid {
+    display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px;
+    max-height: 165px; overflow-y: auto; padding: 4px; background: #080c18;
+    border-radius: 8px; border: 1px solid #1b2547;
+  }
+  .lv-cell {
+    padding: 5px 0; text-align: center; font-size: 0.72rem; border-radius: 4px;
+    background: #131b33; color: #94a3b8; cursor: pointer; border: 1px solid transparent;
+  }
+  .lv-cell.active { border-color: var(--cyan); color: #fff; background: #1b3154; font-weight: 700; }
+  .lv-cell.done { background: #0d3326; color: var(--green); border-color: #00aa66; }
+  .status-banner {
+    position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+    padding: 7px 14px; border-radius: 20px; font-weight: 700; font-size: 0.84rem;
+    background: rgba(8, 12, 26, 0.92); border: 1px solid var(--cyan);
+    pointer-events: none; opacity: 0; transition: 0.25s; white-space: nowrap;
+  }
+  .status-banner.show { opacity: 1; }
+  .kbd-note { font-size: 0.69rem; color: #64748b; text-align: center; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage-wrap">
+    <canvas id="cv" width="450" height="720"></canvas>
+    <div id="banner" class="status-banner"></div>
+  </div>
+  <div class="panel">
+    <div class="top-head">
+      <div>
+        <h1>REZONANS TELİ <small style="font-size:0.7rem;color:var(--gold)">V2.0</small></h1>
+        <div class="sub" id="lvMeta">Seviye 1 / 50 — 1. Temel Akustik</div>
+      </div>
+      <button class="icon-btn" id="btnMute" onclick="toggleMute()" title="Ses Aç/Kapat">🔊</button>
+    </div>
+
+    <div class="row">
+      <span class="badge" id="strBadge">Tel: 0 / 1</span>
+      <span class="badge meter" id="meterBadge">Metre: 0.0 / 5.5 m</span>
+      <span class="badge" id="gravBadge">g: 260</span>
+      <span class="badge warn" id="piezoBadge" style="display:none;">⚡ Kuartz</span>
+    </div>
+    <div class="meter-bar"><i id="meterFill"></i></div>
+
+    <div class="row">
+      <button class="mat-btn active" id="mat-copper" style="color:var(--copper)" onclick="selectMat('copper')">Bakır (Cu)<br><small>2 sekme</small></button>
+      <button class="mat-btn" id="mat-cnt" style="color:var(--cyan)" onclick="selectMat('cnt')">Karbon (CNT)<br><small>Kopmaz, 1.35x</small></button>
+      <button class="mat-btn" id="mat-quartz" style="color:var(--quartz)" onclick="selectMat('quartz')">Kuartz (SiO₂)<br><small>⚡ Şarj eder</small></button>
+    </div>
+
+    <div class="row">
+      <button class="btn primary" id="btnLaunch" onclick="toggleSim()">▶ ATEŞLE</button>
+      <button class="btn" onclick="undoString()">↶ Geri Al</button>
+      <button class="btn danger" onclick="clearStrings()">✕ Temizle</button>
+    </div>
+
+    <div class="hint-box" id="hintBox">Ekranda sürükleyerek neon tel ger.</div>
+
+    <div class="telemetry">
+      <div>Frekans: <span id="tFreq" style="color:var(--cyan)">—</span></div>
+      <div>Gerginlik: <span id="tTens" style="color:var(--copper)">—</span></div>
+      <div>Skor: <span id="tScore" style="color:var(--gold)">0</span></div>
+      <div>Armoni: <span id="tHarm" style="color:var(--green)">0</span></div>
+    </div>
+
+    <div class="row">
+      <button class="btn" onclick="loadLevel(currentIdx - 1)">◀ Önceki</button>
+      <button class="btn" onclick="loadLevel(currentIdx + 1)">Sonraki ▶</button>
+    </div>
+
+    <div class="sub">50 Seviye (0-Tel Doğrulanmış):</div>
+    <div class="level-grid" id="lvGrid"></div>
+
+    <button class="btn" style="font-size:0.75rem" onclick="exportJSON()">⬇ 50 Seviye JSON İndir (Godot İçin)</button>
+    <div class="kbd-note">Kısayollar: Space Ateşle · Z Geri Al · C Temizle · R Sıfırla</div>
+  </div>
+</div>
+
+<script>
+const LEVELS = [{"id": 1, "tier": "1. Temel Akustik", "name": "İlk Titreşim", "emitter": {"x": 80, "y": 120, "vx": 140, "vy": 20}, "targets": [{"x": 370, "y": 560, "r": 24}], "walls": [{"x": 140, "y": 330, "w": 180, "h": 18, "type": "solid"}], "movers": [], "maxStrings": 1, "gravity": 260, "piezoRequired": false, "allowedMaterials": ["copper"], "hint": "Tel kısaldıkça gerginlik ve sekme hızı artar (Hooke Yasası).", "maxMeters": 5.5, "snapTension": 96, "parHarmony": 0}, {"id": 2, "tier": "1. Temel Akustik", "name": "Tek Sekme", "emitter": {"x": 370, "y": 120, "vx": -150, "vy": 30}, "targets": [{"x": 90, "y": 540, "r": 24}], "walls": [{"x": 120, "y": 320, "w": 220, "h": 18, "type": "solid"}], "movers": [], "maxStrings": 1, "gravity": 260, "piezoRequired": false, "allowedMaterials": ["copper"], "hint": "Tel kısaldıkça gerginlik ve sekme hızı artar (Hooke Yasası).", "maxMeters": 5.5, "snapTension": 96, "parHarmony": 0}, {"id": 3, "tier": "1. Temel Akustik", "name": "Orta Engel", "emitter": {"x": 90, "y": 110, "vx": 160, "vy": 0}, "targets": [{"x": 360, "y": 580, "r": 22}], "walls": [{"x": 150, "y": 320, "w": 170, "h": 18, "type": "solid"}], "movers": [], "maxStrings": 2, "gravity": 260, "piezoRequired": false, "allowedMaterials": ["copper"], "hint": "Tel kısaldıkça gerginlik ve sekme hızı artar (Hooke Yasası).", "maxMeters": 6.5, "snapTension": 96, "parHarmony": 0}, {"id": 4, "tier": "1. Temel Akustik", "name": "Yüksek Zıplama", "emitter": {"x": 70, "y": 500, "vx": 130, "vy": -120}, "targets": [{"x": 370, "y": 180, "r": 22}], "walls": [{"x": 210, "y": 220, "w": 18, "h": 220, "type": "solid"}, {"x": 260, "y": 220, "w": 150, "h": 18, "type": "hazard"}], "movers": [], "maxStrings": 2, "gravity": 240, "piezoRequired": false, "allowedMaterials": ["copper"], "hint": "Tel kısaldıkça gerginlik ve sekme hızı artar (Hooke Yasası).", "maxMeters": 7.0, "snapTension": 96, "parHarmony": 0}, {"id": 5, "tier": "1. Temel Akustik", "name": "Dar Koridor", "emitter": {"x": 225, "y": 95, "vx": 40, "vy": 120}, "targets": [{"x": 225, "y": 610, "r": 22}], "walls": [{"x": 40, "y": 320, "w": 145, "h": 18, "type": "solid"}, {"x": 265, "y": 320, "w": 145, "h": 18, "type": "solid"}, {"x": 140, "y": 480, "w": 170, "h": 18, "type": "hazard"}], "movers": [], "maxStrings": 2, "gravity": 260, "piezoRequired": false, "allowedMaterials": ["copper"], "hint": "Tel kısaldıkça gerginlik ve sekme hızı artar (Hooke Yasası).", "maxMeters": 7.2, "snapTension": 96, "parHarmony": 0}, {"id": 6, "tier": "1. Temel Akustik", "name": "Zikzak Yankı", "emitter": {"x": 75, "y": 100, "vx": 180, "vy": 20}, "targets": [{"x": 75, "y": 610, "r": 22}], "walls": [{"x": 40, "y": 250, "w": 250, "h": 18, "type": "solid"}, {"x": 160, "y": 440, "w": 250, "h": 18, "type": "solid"}, {"x": 35, "y": 540, "w": 120, "h": 18, "type": "hazard"}], "movers": [], "maxStrings": 2, "gravity": 250, "piezoRequired": false, "allowedMaterials": ["copper"], "hint": "Tel kısaldıkça gerginlik ve sekme hızı artar (Hooke Yasası).", "maxMeters": 7.5, "snapTension": 96, "parHarmony": 0}, {"id": 7, "tier": "1. Temel Akustik", "name": "Kör Nokta", "emitter": {"x": 380, "y": 110, "vx": -170, "vy": 10}, "targets": [{"x": 375, "y": 590, "r": 22}], "walls": [{"x": 150, "y": 240, "w": 260, "h": 18, "type": "solid"}, {"x": 40, "y": 420, "w": 260, "h": 18, "type": "solid"}, {"x": 310, "y": 520, "w": 115, "h": 18, "type": "hazard"}], "movers": [], "maxStrings": 3, "gravity": 260, "piezoRequired": false, "allowedMaterials": ["copper"], "hint": "Tel kısaldıkça gerginlik ve sekme hızı artar (Hooke Yasası).", "maxMeters": 8.2, "snapTension": 96, "parHarmony": 0}, {"id": 8, "tier": "1. Temel Akustik", "name": "Çift Duvar", "emitter": {"x": 90, "y": 130, "vx": 150, "vy": -30}, "targets": [{"x": 360, "y": 560, "r": 20}], "walls": [{"x": 170, "y": 160, "w": 18, "h": 220, "type": "solid"}, {"x": 270, "y": 340, "w": 18, "h": 240, "type": "solid"}, {"x": 300, "y": 500, "w": 115, "h": 18, "type": "hazard"}], "movers": [], "maxStrings": 3, "gravity": 250, "piezoRequired": false, "allowedMaterials": ["copper"], "hint": "Tel kısaldıkça gerginlik ve sekme hızı artar (Hooke Yasası).", "maxMeters": 8.5, "snapTension": 96, "parHarmony": 0}, {"id": 9, "tier": "1. Temel Akustik", "name": "Kısa Tel Gerilimi", "emitter": {"x": 70, "y": 580, "vx": 110, "vy": -210}, "targets": [{"x": 380, "y": 140, "r": 20}], "walls": [{"x": 150, "y": 330, "w": 170, "h": 18, "type": "solid"}, {"x": 315, "y": 195, "w": 110, "h": 18, "type": "hazard"}], "movers": [], "maxStrings": 2, "gravity": 280, "piezoRequired": false, "allowedMaterials": ["copper"], "hint": "Tel kısaldıkça gerginlik ve sekme hızı artar (Hooke Yasası).", "maxMeters": 7.4, "snapTension": 96, "parHarmony": 0}, {"id": 10, "tier": "1. Temel Akustik", "name": "Bakır Sınavı", "emitter": {"x": 225, "y": 90, "vx": 120, "vy": 40}, "targets": [{"x": 90, "y": 610, "r": 20}], "walls": [{"x": 120, "y": 220, "w": 210, "h": 18, "type": "solid"}, {"x": 40, "y": 380, "w": 180, "h": 18, "type": "solid"}, {"x": 260, "y": 490, "w": 150, "h": 18, "type": "solid"}, {"x": 35, "y": 555, "w": 115, "h": 18, "type": "hazard"}], "movers": [], "maxStrings": 3, "gravity": 260, "piezoRequired": false, "allowedMaterials": ["copper"], "hint": "Tel kısaldıkça gerginlik ve sekme hızı artar (Hooke Yasası).", "maxMeters": 8.6, "snapTension": 96, "parHarmony": 0}, {"id": 11, "tier": "2. Alaşımlar (CNT)", "name": "Karbon Gücü", "emitter": {"x": 75, "y": 590, "vx": 120, "vy": -140}, "targets": [{"x": 375, "y": 130, "r": 22}], "walls": [{"x": 160, "y": 280, "w": 18, "h": 280, "type": "solid"}, {"x": 310, "y": 185, "w": 115, "h": 18, "type": "hazard"}], "movers": [], "maxStrings": 2, "gravity": 290, "piezoRequired": false, "allowedMaterials": ["copper", "cnt"], "hint": "Karbon Nanotüp (CNT) kopmaz ve çok daha sert sektirir. Kırmızı duvarlar enerjiyi yutar!", "maxMeters": 7.6, "snapTension": 96, "parHarmony": 0}, {"id": 12, "tier": "2. Alaşımlar (CNT)", "name": "İki Nota", "emitter": {"x": 80, "y": 110, "vx": 160, "vy": 10}, "targets": [{"x": 350, "y": 310, "r": 20}, {"x": 100, "y": 590, "r": 20}], "walls": [{"x": 130, "y": 210, "w": 180, "h": 16, "type": "solid"}, {"x": 160, "y": 440, "w": 210, "h": 16, "type": "solid"}], "movers": [], "maxStrings": 3, "gravity": 250, "piezoRequired": false, "allowedMaterials": ["copper", "cnt"], "hint": "Karbon Nanotüp (CNT) kopmaz ve çok daha sert sektirir. Kırmızı duvarlar enerjiyi yutar!", "maxMeters": 12.1, "snapTension": 96, "parHarmony": 1}, {"id": 13, "tier": "2. Alaşımlar (CNT)", "name": "Üçgen Yankı", "emitter": {"x": 225, "y": 95, "vx": 140, "vy": 50}, "targets": [{"x": 95, "y": 340, "r": 20}, {"x": 355, "y": 560, "r": 20}], "walls": [{"x": 190, "y": 220, "w": 70, "h": 70, "type": "solid"}], "movers": [], "maxStrings": 3, "gravity": 250, "piezoRequired": false, "allowedMaterials": ["copper", "cnt"], "hint": "Karbon Nanotüp (CNT) kopmaz ve çok daha sert sektirir. Kırmızı duvarlar enerjiyi yutar!", "maxMeters": 12.1, "snapTension": 96, "parHarmony": 1}, {"id": 14, "tier": "2. Alaşımlar (CNT)", "name": "Kırmızı Tehlike", "emitter": {"x": 80, "y": 120, "vx": 170, "vy": 20}, "targets": [{"x": 370, "y": 580, "r": 20}], "walls": [{"x": 180, "y": 260, "w": 120, "h": 18, "type": "hazard"}, {"x": 100, "y": 440, "w": 160, "h": 18, "type": "solid"}, {"x": 310, "y": 525, "w": 115, "h": 18, "type": "hazard"}], "movers": [], "maxStrings": 3, "gravity": 260, "piezoRequired": false, "allowedMaterials": ["copper", "cnt"], "hint": "Karbon Nanotüp (CNT) kopmaz ve çok daha sert sektirir. Kırmızı duvarlar enerjiyi yutar!", "maxMeters": 8.8, "snapTension": 96, "parHarmony": 1}, {"id": 15, "tier": "2. Alaşımlar (CNT)", "name": "Sarkaç Engel", "emitter": {"x": 90, "y": 110, "vx": 150, "vy": 30}, "targets": [{"x": 360, "y": 590, "r": 20}], "walls": [{"x": 40, "y": 360, "w": 130, "h": 16, "type": "solid"}, {"x": 300, "y": 535, "w": 125, "h": 18, "type": "hazard"}], "movers": [{"x": 200, "y": 350, "w": 90, "h": 16, "ax": 80, "ay": 0, "speed": 1.6, "type": "solid"}], "maxStrings": 3, "gravity": 250, "piezoRequired": false, "allowedMaterials": ["copper", "cnt"], "hint": "Karbon Nanotüp (CNT) kopmaz ve çok daha sert sektirir. Kırmızı duvarlar enerjiyi yutar!", "maxMeters": 8.8, "snapTension": 96, "parHarmony": 1}, {"id": 16, "tier": "2. Alaşımlar (CNT)", "name": "Çift Kapı", "emitter": {"x": 370, "y": 110, "vx": -160, "vy": 20}, "targets": [{"x": 90, "y": 310, "r": 20}, {"x": 360, "y": 600, "r": 20}], "walls": [{"x": 40, "y": 220, "w": 210, "h": 16, "type": "hazard"}, {"x": 200, "y": 440, "w": 210, "h": 16, "type": "solid"}], "movers": [], "maxStrings": 3, "gravity": 260, "piezoRequired": false, "allowedMaterials": ["copper", "cnt"], "hint": "Karbon Nanotüp (CNT) kopmaz ve çok daha sert sektirir. Kırmızı duvarlar enerjiyi yutar!", "maxMeters": 12.1, "snapTension": 92, "parHarmony": 1}, {"id": 17, "tier": "2. Alaşımlar (CNT)", "name": "Asansör Baraj", "emitter": {"x": 80, "y": 560, "vx": 140, "vy": -190}, "targets": [{"x": 370, "y": 160, "r": 20}, {"x": 370, "y": 580, "r": 20}], "walls": [{"x": 210, "y": 120, "w": 18, "h": 170, "type": "solid"}], "movers": [{"x": 210, "y": 420, "w": 18, "h": 120, "ax": 0, "ay": 75, "speed": 1.8, "type": "hazard"}], "maxStrings": 3, "gravity": 250, "piezoRequired": false, "allowedMaterials": ["copper", "cnt"], "hint": "Karbon Nanotüp (CNT) kopmaz ve çok daha sert sektirir. Kırmızı duvarlar enerjiyi yutar!", "maxMeters": 12.1, "snapTension": 92, "parHarmony": 1}, {"id": 18, "tier": "2. Alaşımlar (CNT)", "name": "Yüksek İvme", "emitter": {"x": 70, "y": 600, "vx": 95, "vy": -240}, "targets": [{"x": 225, "y": 130, "r": 20}, {"x": 380, "y": 570, "r": 20}], "walls": [{"x": 140, "y": 260, "w": 18, "h": 220, "type": "hazard"}, {"x": 290, "y": 260, "w": 18, "h": 220, "type": "solid"}], "movers": [], "maxStrings": 3, "gravity": 280, "piezoRequired": false, "allowedMaterials": ["copper", "cnt"], "hint": "Karbon Nanotüp (CNT) kopmaz ve çok daha sert sektirir. Kırmızı duvarlar enerjiyi yutar!", "maxMeters": 12.1, "snapTension": 92, "parHarmony": 1}, {"id": 19, "tier": "2. Alaşımlar (CNT)", "name": "Üçlü Akor", "emitter": {"x": 225, "y": 90, "vx": -130, "vy": 40}, "targets": [{"x": 85, "y": 290, "r": 19}, {"x": 365, "y": 410, "r": 19}, {"x": 120, "y": 610, "r": 19}], "walls": [{"x": 170, "y": 210, "w": 110, "h": 16, "type": "solid"}, {"x": 160, "y": 480, "w": 130, "h": 16, "type": "hazard"}], "movers": [], "maxStrings": 4, "gravity": 240, "piezoRequired": false, "allowedMaterials": ["copper", "cnt"], "hint": "Karbon Nanotüp (CNT) kopmaz ve çok daha sert sektirir. Kırmızı duvarlar enerjiyi yutar!", "maxMeters": 13.9, "snapTension": 92, "parHarmony": 1}, {"id": 20, "tier": "2. Alaşımlar (CNT)", "name": "Nanotüp Sınavı", "emitter": {"x": 75, "y": 110, "vx": 185, "vy": 10}, "targets": [{"x": 370, "y": 270, "r": 19}, {"x": 85, "y": 460, "r": 19}, {"x": 365, "y": 620, "r": 19}], "walls": [{"x": 110, "y": 190, "w": 220, "h": 16, "type": "hazard"}, {"x": 130, "y": 370, "w": 210, "h": 16, "type": "solid"}, {"x": 90, "y": 530, "w": 200, "h": 16, "type": "hazard"}], "movers": [{"x": 215, "y": 280, "w": 16, "h": 70, "ax": 0, "ay": 45, "speed": 2.0, "type": "solid"}], "maxStrings": 4, "gravity": 250, "piezoRequired": false, "allowedMaterials": ["copper", "cnt"], "hint": "Karbon Nanotüp (CNT) kopmaz ve çok daha sert sektirir. Kırmızı duvarlar enerjiyi yutar!", "maxMeters": 14.5, "snapTension": 92, "parHarmony": 1}, {"id": 21, "tier": "3. Piezoelektrik (SiO₂)", "name": "Kuartz Kıvılcımı", "emitter": {"x": 75, "y": 110, "vx": 155, "vy": 10}, "targets": [{"x": 365, "y": 580, "r": 20}], "walls": [{"x": 140, "y": 230, "w": 170, "h": 16, "type": "solid"}, {"x": 90, "y": 430, "w": 160, "h": 16, "type": "hazard"}], "movers": [], "maxStrings": 3, "gravity": 250, "piezoRequired": true, "allowedMaterials": ["copper", "cnt", "quartz"], "hint": "Hedefler kilitli! Küreyi en az bir kez Kuartz (Mor) tele çarptırarak elektrikle şarj et.", "maxMeters": 13.3, "snapTension": 92, "parHarmony": 1}, {"id": 22, "tier": "3. Piezoelektrik (SiO₂)", "name": "Piezo Yükü", "emitter": {"x": 375, "y": 155, "vx": -160, "vy": 25}, "targets": [{"x": 85, "y": 525, "r": 20}], "walls": [{"x": 110, "y": 250, "w": 200, "h": 16, "type": "hazard"}, {"x": 107, "y": 455, "w": 160, "h": 16, "type": "solid"}], "movers": [], "maxStrings": 3, "gravity": 265, "piezoRequired": true, "allowedMaterials": ["copper", "cnt", "quartz"], "hint": "Hedefler kilitli! Küreyi en az bir kez Kuartz (Mor) tele çarptırarak elektrikle şarj et.", "maxMeters": 13.3, "snapTension": 92, "parHarmony": 1}, {"id": 23, "tier": "3. Piezoelektrik (SiO₂)", "name": "Kristal Yankı", "emitter": {"x": 75, "y": 200, "vx": 165, "vy": 40}, "targets": [{"x": 365, "y": 470, "r": 20}], "walls": [{"x": 140, "y": 270, "w": 170, "h": 16, "type": "solid"}, {"x": 124, "y": 430, "w": 160, "h": 16, "type": "hazard"}], "movers": [], "maxStrings": 3, "gravity": 280, "piezoRequired": true, "allowedMaterials": ["copper", "cnt", "quartz"], "hint": "Hedefler kilitli! Küreyi en az bir kez Kuartz (Mor) tele çarptırarak elektrikle şarj et.", "maxMeters": 13.3, "snapTension": 92, "parHarmony": 1}, {"id": 24, "tier": "3. Piezoelektrik (SiO₂)", "name": "Çift Rezonans", "emitter": {"x": 375, "y": 110, "vx": -170, "vy": 55}, "targets": [{"x": 85, "y": 580, "r": 20}, {"x": 285, "y": 320, "r": 19}], "walls": [{"x": 110, "y": 230, "w": 200, "h": 16, "type": "hazard"}, {"x": 141, "y": 455, "w": 160, "h": 16, "type": "solid"}], "movers": [], "maxStrings": 3, "gravity": 250, "piezoRequired": true, "allowedMaterials": ["copper", "cnt", "quartz"], "hint": "Hedefler kilitli! Küreyi en az bir kez Kuartz (Mor) tele çarptırarak elektrikle şarj et.", "maxMeters": 13.3, "snapTension": 92, "parHarmony": 1}, {"id": 25, "tier": "3. Piezoelektrik (SiO₂)", "name": "Elektrik Köprüsü", "emitter": {"x": 75, "y": 155, "vx": 175, "vy": 10}, "targets": [{"x": 365, "y": 525, "r": 20}, {"x": 165, "y": 355, "r": 19}], "walls": [{"x": 140, "y": 250, "w": 170, "h": 16, "type": "solid"}, {"x": 158, "y": 430, "w": 160, "h": 16, "type": "hazard"}], "movers": [{"x": 180, "y": 340, "w": 85, "h": 14, "ax": 86, "ay": 0, "speed": 2.08, "type": "solid"}], "maxStrings": 3, "gravity": 265, "piezoRequired": true, "allowedMaterials": ["copper", "cnt", "quartz"], "hint": "Hedefler kilitli! Küreyi en az bir kez Kuartz (Mor) tele çarptırarak elektrikle şarj et.", "maxMeters": 13.3, "snapTension": 92, "parHarmony": 1}, {"id": 26, "tier": "3. Piezoelektrik (SiO₂)", "name": "Voltaj Kapısı", "emitter": {"x": 375, "y": 200, "vx": -180, "vy": 25}, "targets": [{"x": 85, "y": 470, "r": 19}, {"x": 285, "y": 390, "r": 19}], "walls": [{"x": 110, "y": 270, "w": 200, "h": 16, "type": "hazard"}, {"x": 175, "y": 455, "w": 160, "h": 16, "type": "solid"}], "movers": [{"x": 180, "y": 340, "w": 85, "h": 14, "ax": 90, "ay": 0, "speed": 2.2, "type": "solid"}], "maxStrings": 3, "gravity": 280, "piezoRequired": true, "allowedMaterials": ["copper", "cnt", "quartz"], "hint": "Hedefler kilitli! Küreyi en az bir kez Kuartz (Mor) tele çarptırarak elektrikle şarj et.", "maxMeters": 13.3, "snapTension": 92, "parHarmony": 1}, {"id": 27, "tier": "3. Piezoelektrik (SiO₂)", "name": "Kuartz Labirenti", "emitter": {"x": 75, "y": 110, "vx": 185, "vy": 40}, "targets": [{"x": 365, "y": 580, "r": 19}, {"x": 165, "y": 320, "r": 19}], "walls": [{"x": 140, "y": 230, "w": 170, "h": 16, "type": "solid"}, {"x": 192, "y": 430, "w": 160, "h": 16, "type": "hazard"}], "movers": [{"x": 180, "y": 340, "w": 85, "h": 14, "ax": 94, "ay": 0, "speed": 2.3200000000000003, "type": "solid"}], "maxStrings": 4, "gravity": 250, "piezoRequired": true, "allowedMaterials": ["copper", "cnt", "quartz"], "hint": "Hedefler kilitli! Küreyi en az bir kez Kuartz (Mor) tele çarptırarak elektrikle şarj et.", "maxMeters": 14.5, "snapTension": 92, "parHarmony": 1}, {"id": 28, "tier": "3. Piezoelektrik (SiO₂)", "name": "Üçlü Deşarj", "emitter": {"x": 375, "y": 155, "vx": -190, "vy": 55}, "targets": [{"x": 85, "y": 525, "r": 19}, {"x": 285, "y": 355, "r": 19}, {"x": 355, "y": 605, "r": 18}], "walls": [{"x": 110, "y": 250, "w": 200, "h": 16, "type": "hazard"}, {"x": 209, "y": 455, "w": 160, "h": 16, "type": "solid"}], "movers": [{"x": 180, "y": 340, "w": 85, "h": 14, "ax": 98, "ay": 0, "speed": 2.44, "type": "hazard"}], "maxStrings": 4, "gravity": 265, "piezoRequired": true, "allowedMaterials": ["copper", "cnt", "quartz"], "hint": "Hedefler kilitli! Küreyi en az bir kez Kuartz (Mor) tele çarptırarak elektrikle şarj et.", "maxMeters": 14.5, "snapTension": 92, "parHarmony": 1}, {"id": 29, "tier": "3. Piezoelektrik (SiO₂)", "name": "Yüksek Gerilim", "emitter": {"x": 75, "y": 200, "vx": 195, "vy": 10}, "targets": [{"x": 365, "y": 470, "r": 19}, {"x": 165, "y": 390, "r": 19}, {"x": 95, "y": 605, "r": 18}], "walls": [{"x": 140, "y": 270, "w": 170, "h": 16, "type": "solid"}, {"x": 226, "y": 430, "w": 160, "h": 16, "type": "hazard"}], "movers": [{"x": 180, "y": 340, "w": 85, "h": 14, "ax": 102, "ay": 0, "speed": 2.56, "type": "hazard"}], "maxStrings": 4, "gravity": 280, "piezoRequired": true, "allowedMaterials": ["copper", "cnt", "quartz"], "hint": "Hedefler kilitli! Küreyi en az bir kez Kuartz (Mor) tele çarptırarak elektrikle şarj et.", "maxMeters": 14.5, "snapTension": 92, "parHarmony": 1}, {"id": 30, "tier": "3. Piezoelektrik (SiO₂)", "name": "Piezoelektrik Sınavı", "emitter": {"x": 375, "y": 110, "vx": -200, "vy": 25}, "targets": [{"x": 85, "y": 580, "r": 19}, {"x": 285, "y": 320, "r": 19}, {"x": 355, "y": 605, "r": 18}], "walls": [{"x": 110, "y": 230, "w": 200, "h": 16, "type": "hazard"}, {"x": 103, "y": 455, "w": 160, "h": 16, "type": "solid"}], "movers": [{"x": 180, "y": 340, "w": 85, "h": 14, "ax": 106, "ay": 0, "speed": 2.68, "type": "hazard"}], "maxStrings": 4, "gravity": 250, "piezoRequired": true, "allowedMaterials": ["copper", "cnt", "quartz"], "hint": "Hedefler kilitli! Küreyi en az bir kez Kuartz (Mor) tele çarptırarak elektrikle şarj et.", "maxMeters": 14.5, "snapTension": 92, "parHarmony": 1}, {"id": 31, "tier": "4. Yerçekimi Anomalisi", "name": "Ağırlıksız Tel", "emitter": {"x": 80, "y": 110, "vx": 175, "vy": 110}, "targets": [{"x": 365, "y": 590, "r": 17}, {"x": 225, "y": 320, "r": 17}], "walls": [{"x": 60, "y": 250, "w": 150, "h": 16, "type": "hazard"}, {"x": 180, "y": 465, "w": 140, "h": 16, "type": "solid"}], "movers": [{"x": 175, "y": 355, "w": 80, "h": 14, "ax": 95, "ay": 0, "speed": 1.9, "type": "hazard"}], "maxStrings": 3, "gravity": 0, "piezoRequired": false, "allowedMaterials": ["copper", "cnt", "quartz"], "hint": "Yerçekimi g=0 px/s². Sıfır veya ters çekimde tellerin açısını yörüngeye göre kur!", "maxMeters": 14.5, "snapTension": 92, "parHarmony": 1}, {"id": 32, "tier": "4. Yerçekimi Anomalisi", "name": "Ay Çekimi", "emitter": {"x": 111, "y": 110, "vx": 175, "vy": 40}, "targets": [{"x": 365, "y": 590, "r": 17}, {"x": 225, "y": 400, "r": 17}], "walls": [{"x": 83, "y": 250, "w": 150, "h": 16, "type": "hazard"}, {"x": 199, "y": 465, "w": 140, "h": 16, "type": "solid"}], "movers": [{"x": 175, "y": 355, "w": 80, "h": 14, "ax": 95, "ay": 0, "speed": 2.0, "type": "solid"}], "maxStrings": 3, "gravity": 90, "piezoRequired": true, "allowedMaterials": ["copper", "cnt", "quartz"], "hint": "Yerçekimi g=90 px/s². Sıfır veya ters çekimde tellerin açısını yörüngeye göre kur!", "maxMeters": 14.5, "snapTension": 92, "parHarmony": 1}, {"id": 33, "tier": "4. Yerçekimi Anomalisi", "name": "Ters Yerçekimi", "emitter": {"x": 142, "y": 600, "vx": 175, "vy": -40}, "targets": [{"x": 365, "y": 140, "r": 17}, {"x": 225, "y": 320, "r": 17}], "walls": [{"x": 106, "y": 250, "w": 150, "h": 16, "type": "hazard"}, {"x": 218, "y": 465, "w": 140, "h": 16, "type": "solid"}], "movers": [{"x": 175, "y": 355, "w": 80, "h": 14, "ax": 95, "ay": 0, "speed": 2.1, "type": "hazard"}], "maxStrings": 3, "gravity": -170, "piezoRequired": false, "allowedMaterials": ["copper", "cnt", "quartz"], "hint": "Yerçekimi g=-170 px/s². Sıfır veya ters çekimde tellerin açısını yörüngeye göre kur!", "maxMeters": 14.5, "snapTension": 92, "parHarmony": 1}, {"id": 34, "tier": "4. Yerçekimi Anomalisi", "name": "Yörünge Sekmesi", "emitter": {"x": 173, "y": 110, "vx": 175, "vy": 110}, "targets": [{"x": 365, "y": 590, "r": 17}, {"x": 225, "y": 400, "r": 17}], "walls": [{"x": 129, "y": 250, "w": 150, "h": 16, "type": "hazard"}, {"x": 237, "y": 465, "w": 140, "h": 16, "type": "solid"}], "movers": [{"x": 175, "y": 355, "w": 80, "h": 14, "ax": 95, "ay": 0, "speed": 2.2, "type": "solid"}], "maxStrings": 3, "gravity": 0, "piezoRequired": true, "allowedMaterials": ["copper", "cnt", "quartz"], "hint": "Yerçekimi g=0 px/s². Sıfır veya ters çekimde tellerin açısını yörüngeye göre kur!", "maxMeters": 14.5, "snapTension": 92, "parHarmony": 1}, {"id": 35, "tier": "4. Yerçekimi Anomalisi", "name": "Sıfır-G Koridoru", "emitter": {"x": 204, "y": 600, "vx": 175, "vy": -40}, "targets": [{"x": 365, "y": 140, "r": 17}, {"x": 225, "y": 320, "r": 17}], "walls": [{"x": 152, "y": 250, "w": 150, "h": 16, "type": "hazard"}, {"x": 256, "y": 465, "w": 140, "h": 16, "type": "solid"}], "movers": [{"x": 175, "y": 355, "w": 80, "h": 14, "ax": 95, "ay": 0, "speed": 2.3, "type": "hazard"}], "maxStrings": 4, "gravity": -140, "piezoRequired": false, "allowedMaterials": ["copper", "cnt", "quartz"], "hint": "Yerçekimi g=-140 px/s². Sıfır veya ters çekimde tellerin açısını yörüngeye göre kur!", "maxMeters": 14.5, "snapTension": 92, "parHarmony": 1}, {"id": 36, "tier": "4. Yerçekimi Anomalisi", "name": "Çapraz Kesit", "emitter": {"x": 235, "y": 110, "vx": -175, "vy": 40}, "targets": [{"x": 85, "y": 590, "r": 17}, {"x": 225, "y": 400, "r": 17}, {"x": 350, "y": 480, "r": 16}], "walls": [{"x": 175, "y": 250, "w": 150, "h": 16, "type": "hazard"}, {"x": 275, "y": 465, "w": 140, "h": 16, "type": "solid"}], "movers": [{"x": 175, "y": 355, "w": 80, "h": 14, "ax": 95, "ay": 0, "speed": 2.4, "type": "solid"}], "maxStrings": 4, "gravity": 110, "piezoRequired": true, "allowedMaterials": ["copper", "cnt", "quartz"], "hint": "Yerçekimi g=110 px/s². Sıfır veya ters çekimde tellerin açısını yörüngeye göre kur!", "maxMeters": 14.5, "snapTension": 89, "parHarmony": 1}, {"id": 37, "tier": "4. Yerçekimi Anomalisi", "name": "Ters Akustik", "emitter": {"x": 266, "y": 600, "vx": -175, "vy": -40}, "targets": [{"x": 85, "y": 140, "r": 17}, {"x": 225, "y": 320, "r": 17}, {"x": 350, "y": 240, "r": 16}], "walls": [{"x": 198, "y": 250, "w": 150, "h": 16, "type": "hazard"}, {"x": 184, "y": 465, "w": 140, "h": 16, "type": "solid"}], "movers": [{"x": 175, "y": 355, "w": 80, "h": 14, "ax": 95, "ay": 0, "speed": 2.5, "type": "hazard"}, {"x": 220, "y": 200, "w": 16, "h": 85, "ax": 0, "ay": 55, "speed": 2.2, "type": "hazard"}], "maxStrings": 4, "gravity": -210, "piezoRequired": false, "allowedMaterials": ["copper", "cnt", "quartz"], "hint": "Yerçekimi g=-210 px/s². Sıfır veya ters çekimde tellerin açısını yörüngeye göre kur!", "maxMeters": 14.5, "snapTension": 89, "parHarmony": 1}, {"id": 38, "tier": "4. Yerçekimi Anomalisi", "name": "İkili Sarkaç", "emitter": {"x": 297, "y": 110, "vx": -175, "vy": 110}, "targets": [{"x": 85, "y": 590, "r": 17}, {"x": 225, "y": 400, "r": 17}, {"x": 350, "y": 480, "r": 16}], "walls": [{"x": 71, "y": 250, "w": 150, "h": 16, "type": "hazard"}, {"x": 203, "y": 465, "w": 140, "h": 16, "type": "solid"}], "movers": [{"x": 175, "y": 355, "w": 80, "h": 14, "ax": 95, "ay": 0, "speed": 2.6, "type": "solid"}, {"x": 220, "y": 520, "w": 16, "h": 85, "ax": 0, "ay": 55, "speed": 2.2, "type": "hazard"}], "maxStrings": 4, "gravity": 0, "piezoRequired": true, "allowedMaterials": ["copper", "cnt", "quartz"], "hint": "Yerçekimi g=0 px/s². Sıfır veya ters çekimde tellerin açısını yörüngeye göre kur!", "maxMeters": 14.5, "snapTension": 89, "parHarmony": 1}, {"id": 39, "tier": "4. Yerçekimi Anomalisi", "name": "Boşlukta Yankı", "emitter": {"x": 328, "y": 600, "vx": -175, "vy": -40}, "targets": [{"x": 85, "y": 140, "r": 17}, {"x": 225, "y": 320, "r": 17}, {"x": 350, "y": 240, "r": 16}], "walls": [{"x": 94, "y": 250, "w": 150, "h": 16, "type": "hazard"}, {"x": 222, "y": 465, "w": 140, "h": 16, "type": "solid"}], "movers": [{"x": 175, "y": 355, "w": 80, "h": 14, "ax": 95, "ay": 0, "speed": 2.7, "type": "hazard"}, {"x": 220, "y": 200, "w": 16, "h": 85, "ax": 0, "ay": 55, "speed": 2.2, "type": "hazard"}], "maxStrings": 4, "gravity": -180, "piezoRequired": false, "allowedMaterials": ["copper", "cnt", "quartz"], "hint": "Yerçekimi g=-180 px/s². Sıfır veya ters çekimde tellerin açısını yörüngeye göre kur!", "maxMeters": 14.5, "snapTension": 89, "parHarmony": 1}, {"id": 40, "tier": "4. Yerçekimi Anomalisi", "name": "Kütleçekim Sınavı", "emitter": {"x": 359, "y": 110, "vx": -175, "vy": 40}, "targets": [{"x": 85, "y": 590, "r": 17}, {"x": 225, "y": 400, "r": 17}, {"x": 350, "y": 480, "r": 16}], "walls": [{"x": 117, "y": 250, "w": 150, "h": 16, "type": "hazard"}, {"x": 241, "y": 465, "w": 140, "h": 16, "type": "solid"}], "movers": [{"x": 175, "y": 355, "w": 80, "h": 14, "ax": 95, "ay": 0, "speed": 2.8, "type": "solid"}, {"x": 220, "y": 520, "w": 16, "h": 85, "ax": 0, "ay": 55, "speed": 2.2, "type": "hazard"}], "maxStrings": 4, "gravity": 60, "piezoRequired": true, "allowedMaterials": ["copper", "cnt", "quartz"], "hint": "Yerçekimi g=60 px/s². Sıfır veya ters çekimde tellerin açısını yörüngeye göre kur!", "maxMeters": 14.5, "snapTension": 89, "parHarmony": 1}, {"id": 41, "tier": "5. Büyük Usta", "name": "Pisagor Kapısı", "emitter": {"x": 70, "y": 105, "vx": 195, "vy": 75}, "targets": [{"x": 365, "y": 240, "r": 16}, {"x": 110, "y": 430, "r": 16}, {"x": 355, "y": 600, "r": 15}], "walls": [{"x": 130, "y": 195, "w": 190, "h": 15, "type": "hazard"}, {"x": 50, "y": 345, "w": 140, "h": 15, "type": "solid"}, {"x": 220, "y": 505, "w": 140, "h": 15, "type": "hazard"}], "movers": [{"x": 170, "y": 275, "w": 90, "h": 14, "ax": 100, "ay": 0, "speed": 2.2, "type": "hazard"}, {"x": 215, "y": 425, "w": 14, "h": 95, "ax": 0, "ay": 60, "speed": 2.0, "type": "solid"}], "maxStrings": 4, "gravity": 260, "piezoRequired": true, "allowedMaterials": ["copper", "cnt", "quartz"], "hint": "Tüm malzemeleri ve piezo şarjı birleştir. Hareketli kırmızı barajlara dikkat!", "maxMeters": 14.5, "snapTension": 89, "parHarmony": 1}, {"id": 42, "tier": "5. Büyük Usta", "name": "Altın Oran", "emitter": {"x": 380, "y": 105, "vx": -199, "vy": 75}, "targets": [{"x": 85, "y": 240, "r": 16}, {"x": 340, "y": 430, "r": 16}, {"x": 95, "y": 600, "r": 15}], "walls": [{"x": 130, "y": 210, "w": 190, "h": 15, "type": "hazard"}, {"x": 69, "y": 345, "w": 140, "h": 15, "type": "solid"}, {"x": 233, "y": 505, "w": 140, "h": 15, "type": "hazard"}], "movers": [{"x": 170, "y": 275, "w": 90, "h": 14, "ax": 100, "ay": 0, "speed": 2.3200000000000003, "type": "hazard"}, {"x": 215, "y": 425, "w": 14, "h": 95, "ax": 0, "ay": 60, "speed": 2.1, "type": "solid"}], "maxStrings": 4, "gravity": 0, "piezoRequired": true, "allowedMaterials": ["copper", "cnt", "quartz"], "hint": "Tüm malzemeleri ve piezo şarjı birleştir. Hareketli kırmızı barajlara dikkat!", "maxMeters": 14.5, "snapTension": 89, "parHarmony": 1}, {"id": 43, "tier": "5. Büyük Usta", "name": "Üçlü Armoni", "emitter": {"x": 70, "y": 590, "vx": 203, "vy": -70}, "targets": [{"x": 365, "y": 240, "r": 16}, {"x": 110, "y": 430, "r": 16}, {"x": 355, "y": 140, "r": 15}], "walls": [{"x": 130, "y": 225, "w": 190, "h": 15, "type": "hazard"}, {"x": 88, "y": 345, "w": 140, "h": 15, "type": "solid"}, {"x": 246, "y": 505, "w": 140, "h": 15, "type": "hazard"}], "movers": [{"x": 170, "y": 275, "w": 90, "h": 14, "ax": 100, "ay": 0, "speed": 2.4400000000000004, "type": "hazard"}, {"x": 215, "y": 425, "w": 14, "h": 95, "ax": 0, "ay": 60, "speed": 2.2, "type": "solid"}], "maxStrings": 4, "gravity": -190, "piezoRequired": true, "allowedMaterials": ["copper", "cnt", "quartz"], "hint": "Tüm malzemeleri ve piezo şarjı birleştir. Hareketli kırmızı barajlara dikkat!", "maxMeters": 14.5, "snapTension": 89, "parHarmony": 1}, {"id": 44, "tier": "5. Büyük Usta", "name": "Kaos Kafesi", "emitter": {"x": 380, "y": 105, "vx": -207, "vy": 75}, "targets": [{"x": 85, "y": 240, "r": 16}, {"x": 340, "y": 430, "r": 16}, {"x": 95, "y": 600, "r": 15}], "walls": [{"x": 130, "y": 195, "w": 190, "h": 15, "type": "hazard"}, {"x": 107, "y": 345, "w": 140, "h": 15, "type": "solid"}, {"x": 259, "y": 505, "w": 140, "h": 15, "type": "hazard"}], "movers": [{"x": 170, "y": 275, "w": 90, "h": 14, "ax": 100, "ay": 0, "speed": 2.56, "type": "hazard"}, {"x": 215, "y": 425, "w": 14, "h": 95, "ax": 0, "ay": 60, "speed": 2.3, "type": "solid"}], "maxStrings": 4, "gravity": 290, "piezoRequired": true, "allowedMaterials": ["copper", "cnt", "quartz"], "hint": "Tüm malzemeleri ve piezo şarjı birleştir. Hareketli kırmızı barajlara dikkat!", "maxMeters": 14.5, "snapTension": 89, "parHarmony": 1}, {"id": 45, "tier": "5. Büyük Usta", "name": "Kuantum Teli", "emitter": {"x": 70, "y": 105, "vx": 211, "vy": 75}, "targets": [{"x": 365, "y": 240, "r": 16}, {"x": 110, "y": 430, "r": 16}, {"x": 355, "y": 600, "r": 15}], "walls": [{"x": 130, "y": 210, "w": 190, "h": 15, "type": "hazard"}, {"x": 126, "y": 345, "w": 140, "h": 15, "type": "solid"}, {"x": 272, "y": 505, "w": 140, "h": 15, "type": "hazard"}], "movers": [{"x": 170, "y": 275, "w": 90, "h": 14, "ax": 100, "ay": 0, "speed": 2.68, "type": "hazard"}, {"x": 215, "y": 425, "w": 14, "h": 95, "ax": 0, "ay": 60, "speed": 2.4, "type": "solid"}], "maxStrings": 4, "gravity": 0, "piezoRequired": true, "allowedMaterials": ["copper", "cnt", "quartz"], "hint": "Tüm malzemeleri ve piezo şarjı birleştir. Hareketli kırmızı barajlara dikkat!", "maxMeters": 14.5, "snapTension": 89, "parHarmony": 1}, {"id": 46, "tier": "5. Büyük Usta", "name": "Frekans Kilidi", "emitter": {"x": 380, "y": 590, "vx": -215, "vy": -70}, "targets": [{"x": 85, "y": 240, "r": 16}, {"x": 340, "y": 430, "r": 16}, {"x": 95, "y": 140, "r": 15}], "walls": [{"x": 130, "y": 225, "w": 190, "h": 15, "type": "hazard"}, {"x": 145, "y": 345, "w": 140, "h": 15, "type": "solid"}, {"x": 285, "y": 505, "w": 140, "h": 15, "type": "hazard"}], "movers": [{"x": 170, "y": 275, "w": 90, "h": 14, "ax": 100, "ay": 0, "speed": 2.8000000000000003, "type": "hazard"}, {"x": 215, "y": 425, "w": 14, "h": 95, "ax": 0, "ay": 60, "speed": 2.5, "type": "hazard"}], "maxStrings": 4, "gravity": -220, "piezoRequired": true, "allowedMaterials": ["copper", "cnt", "quartz"], "hint": "Tüm malzemeleri ve piezo şarjı birleştir. Hareketli kırmızı barajlara dikkat!", "maxMeters": 14.5, "snapTension": 89, "parHarmony": 1}, {"id": 47, "tier": "5. Büyük Usta", "name": "Ters Harmoni", "emitter": {"x": 70, "y": 105, "vx": 219, "vy": 75}, "targets": [{"x": 365, "y": 240, "r": 16}, {"x": 110, "y": 430, "r": 16}, {"x": 355, "y": 600, "r": 15}], "walls": [{"x": 130, "y": 195, "w": 190, "h": 15, "type": "hazard"}, {"x": 164, "y": 345, "w": 140, "h": 15, "type": "solid"}, {"x": 298, "y": 505, "w": 140, "h": 15, "type": "hazard"}], "movers": [{"x": 170, "y": 275, "w": 90, "h": 14, "ax": 100, "ay": 0, "speed": 2.92, "type": "hazard"}, {"x": 215, "y": 425, "w": 14, "h": 95, "ax": 0, "ay": 60, "speed": 2.6, "type": "hazard"}], "maxStrings": 4, "gravity": 270, "piezoRequired": true, "allowedMaterials": ["copper", "cnt", "quartz"], "hint": "Tüm malzemeleri ve piezo şarjı birleştir. Hareketli kırmızı barajlara dikkat!", "maxMeters": 14.5, "snapTension": 89, "parHarmony": 1}, {"id": 48, "tier": "5. Büyük Usta", "name": "Plazma Senfonisi", "emitter": {"x": 380, "y": 105, "vx": -223, "vy": 75}, "targets": [{"x": 85, "y": 240, "r": 16}, {"x": 340, "y": 430, "r": 16}, {"x": 95, "y": 600, "r": 15}], "walls": [{"x": 130, "y": 210, "w": 190, "h": 15, "type": "hazard"}, {"x": 63, "y": 345, "w": 140, "h": 15, "type": "solid"}, {"x": 221, "y": 505, "w": 140, "h": 15, "type": "hazard"}], "movers": [{"x": 170, "y": 275, "w": 90, "h": 14, "ax": 100, "ay": 0, "speed": 3.04, "type": "hazard"}, {"x": 215, "y": 425, "w": 14, "h": 95, "ax": 0, "ay": 60, "speed": 2.7, "type": "hazard"}], "maxStrings": 5, "gravity": 0, "piezoRequired": true, "allowedMaterials": ["copper", "cnt", "quartz"], "hint": "Tüm malzemeleri ve piezo şarjı birleştir. Hareketli kırmızı barajlara dikkat!", "maxMeters": 14.5, "snapTension": 89, "parHarmony": 1}, {"id": 49, "tier": "5. Büyük Usta", "name": "Sonsuz Rezonans", "emitter": {"x": 70, "y": 590, "vx": 227, "vy": -70}, "targets": [{"x": 365, "y": 240, "r": 16}, {"x": 110, "y": 430, "r": 16}, {"x": 355, "y": 140, "r": 15}], "walls": [{"x": 130, "y": 225, "w": 190, "h": 15, "type": "hazard"}, {"x": 82, "y": 345, "w": 140, "h": 15, "type": "solid"}, {"x": 234, "y": 505, "w": 140, "h": 15, "type": "hazard"}], "movers": [{"x": 170, "y": 275, "w": 90, "h": 14, "ax": 100, "ay": 0, "speed": 3.16, "type": "hazard"}, {"x": 215, "y": 425, "w": 14, "h": 95, "ax": 0, "ay": 60, "speed": 2.8, "type": "hazard"}], "maxStrings": 5, "gravity": -200, "piezoRequired": true, "allowedMaterials": ["copper", "cnt", "quartz"], "hint": "Tüm malzemeleri ve piezo şarjı birleştir. Hareketli kırmızı barajlara dikkat!", "maxMeters": 14.5, "snapTension": 89, "parHarmony": 1}, {"id": 50, "tier": "5. Büyük Usta", "name": "Kürelerin Müziği (Final)", "emitter": {"x": 380, "y": 105, "vx": -231, "vy": 75}, "targets": [{"x": 85, "y": 240, "r": 16}, {"x": 340, "y": 430, "r": 16}, {"x": 95, "y": 600, "r": 15}], "walls": [{"x": 130, "y": 195, "w": 190, "h": 15, "type": "hazard"}, {"x": 101, "y": 345, "w": 140, "h": 15, "type": "solid"}, {"x": 247, "y": 505, "w": 140, "h": 15, "type": "hazard"}], "movers": [{"x": 170, "y": 275, "w": 90, "h": 14, "ax": 100, "ay": 0, "speed": 3.2800000000000002, "type": "hazard"}, {"x": 215, "y": 425, "w": 14, "h": 95, "ax": 0, "ay": 60, "speed": 2.9, "type": "hazard"}], "maxStrings": 5, "gravity": 180, "piezoRequired": true, "allowedMaterials": ["copper", "cnt", "quartz"], "hint": "Tüm malzemeleri ve piezo şarjı birleştir. Hareketli kırmızı barajlara dikkat!", "maxMeters": 14.5, "snapTension": 89, "parHarmony": 1}];
+const PX_PER_METER = 45.0;
+
+const MAT_PROPS = {
+  copper: { name: 'Bakır', color: '#ff9f43', durability: 2, bounceMult: 1.05, piezo: false, canSnap: true },
+  cnt:    { name: 'Karbon Nanotüp', color: '#00f2ff', durability: 99, bounceMult: 1.35, piezo: false, canSnap: false },
+  quartz: { name: 'Kuartz', color: '#d966ff', durability: 4, bounceMult: 1.12, piezo: true, canSnap: true }
+};
+
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+let audioCtx = null;
+let muted = false;
+
+let currentIdx = 0;
+let level = LEVELS[0];
+let completed = new Set(JSON.parse(localStorage.getItem('rez_done_v2') || '[]'));
+let totalScore = Number(localStorage.getItem('rez_score_v2') || '0');
+
+let strings = [];
+let selectedMat = 'copper';
+let dragging = null;
+let running = false;
+let simTime = 0;
+let ball = null;
+let trail = [];
+let hitTargets = new Set();
+let lastFreq = 0;
+let harmonyCount = 0;
+let particles = [];
+
+function toggleMute() {
+  muted = !muted;
+  document.getElementById('btnMute').textContent = muted ? '🔇' : '🔊';
+}
+
+function playTone(freq, mat) {
+  if (muted) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = mat === 'quartz' ? 'sine' : (mat === 'cnt' ? 'triangle' : 'sawtooth');
+    osc.frequency.setValueAtTime(Math.max(110, Math.min(1200, freq)), audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.32);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.33);
+  } catch(e) {}
+}
+
+function showBanner(msg, color='#00f2ff') {
+  const b = document.getElementById('banner');
+  b.textContent = msg; b.style.borderColor = color; b.style.color = color;
+  b.classList.add('show');
+  clearTimeout(b._t);
+  b._t = setTimeout(() => b.classList.remove('show'), 2200);
+}
+
+function usedMeters(extraPx=0) {
+  const px = strings.reduce((acc, s) => acc + s.len, 0) + extraPx;
+  return px / PX_PER_METER;
+}
+
+function calcTensionPct(lenPx) {
+  // Short string = high tension, long string = lower tension (clamped 12%..100%)
+  const meters = Math.max(0.5, lenPx / PX_PER_METER);
+  return Math.max(12, Math.min(100, Math.round(135 / meters)));
+}
+
+function updateBudgets() {
+  const used = usedMeters(dragging ? Math.hypot(dragging.x2 - dragging.x1, dragging.y2 - dragging.y1) : 0);
+  const rem = Math.max(0, level.maxMeters - used);
+  document.getElementById('strBadge').textContent = `Tel: ${strings.length} / ${level.maxStrings}`;
+  document.getElementById('meterBadge').textContent = `Metre: ${used.toFixed(1)} / ${level.maxMeters.toFixed(1)} m`;
+  const fill = document.getElementById('meterFill');
+  const pct = Math.max(0, Math.min(100, (rem / level.maxMeters) * 100));
+  fill.style.width = pct + '%';
+  document.getElementById('tScore').textContent = totalScore;
+}
+
+function buildGrid() {
+  const g = document.getElementById('lvGrid');
+  g.innerHTML = '';
+  LEVELS.forEach((lv, i) => {
+    const d = document.createElement('div');
+    d.className = 'lv-cell' + (i === currentIdx ? ' active' : '') + (completed.has(lv.id) ? ' done' : '');
+    d.textContent = lv.id;
+    d.onclick = () => loadLevel(i);
+    g.appendChild(d);
+  });
+}
+
+function selectMat(m) {
+  if (!level.allowedMaterials.includes(m)) return;
+  selectedMat = m;
+  ['copper','cnt','quartz'].forEach(k => {
+    document.getElementById('mat-' + k).classList.toggle('active', k === m);
+  });
+}
+
+function loadLevel(idx) {
+  if (idx < 0) idx = 0;
+  if (idx >= LEVELS.length) idx = LEVELS.length - 1;
+  currentIdx = idx;
+  level = LEVELS[idx];
+  running = false;
+  simTime = 0;
+  strings = [];
+  trail = [];
+  particles = [];
+  hitTargets.clear();
+  ball = null;
+  lastFreq = 0;
+  harmonyCount = 0;
+
+  document.getElementById('lvMeta').textContent = `Seviye ${level.id} / 50 — ${level.tier}: ${level.name}`;
+  document.getElementById('gravBadge').textContent = `g: ${level.gravity}`;
+  document.getElementById('piezoBadge').style.display = level.piezoRequired ? 'inline-block' : 'none';
+  document.getElementById('hintBox').textContent = `${level.hint} (Kopma eşiği: %${level.snapTension})`;
+  document.getElementById('btnLaunch').textContent = '▶ ATEŞLE';
+  document.getElementById('tFreq').textContent = '—';
+  document.getElementById('tTens').textContent = '—';
+  document.getElementById('tHarm').textContent = '0';
+
+  ['copper','cnt','quartz'].forEach(k => {
+    const btn = document.getElementById('mat-' + k);
+    btn.disabled = !level.allowedMaterials.includes(k);
+  });
+  if (!level.allowedMaterials.includes(selectedMat)) selectMat(level.allowedMaterials[0]);
+  updateBudgets();
+  buildGrid();
+}
+
+function undoString() {
+  if (running) resetSim();
+  strings.pop();
+  updateBudgets();
+}
+
+function clearStrings() {
+  if (running) resetSim();
+  strings = [];
+  updateBudgets();
+}
+
+function resetSim() {
+  running = false;
+  simTime = 0;
+  ball = null;
+  trail = [];
+  hitTargets.clear();
+  lastFreq = 0;
+  harmonyCount = 0;
+  strings.forEach(s => { s.hits = 0; s.vib = 0; s.snapped = false; });
+  document.getElementById('btnLaunch').textContent = '▶ ATEŞLE';
+}
+
+function toggleSim() {
+  if (running) { resetSim(); return; }
+  strings.forEach(s => { s.hits = 0; s.vib = 0; s.snapped = false; });
+  hitTargets.clear();
+  trail = [];
+  lastFreq = 0;
+  harmonyCount = 0;
+  ball = {
+    x: level.emitter.x, y: level.emitter.y,
+    vx: level.emitter.vx, vy: level.emitter.vy,
+    r: 9, charged: false, cd: 0
+  };
+  running = true;
+  simTime = 0;
+  document.getElementById('btnLaunch').textContent = '■ DURDUR';
+}
+
+function getPos(e) {
+  const rect = cv.getBoundingClientRect();
+  const pt = e.touches ? e.touches[0] : e;
+  return {
+    x: (pt.clientX - rect.left) * (cv.width / rect.width),
+    y: (pt.clientY - rect.top) * (cv.height / rect.height)
+  };
+}
+
+cv.addEventListener('pointerdown', e => {
+  if (running) resetSim();
+  if (strings.length >= level.maxStrings) {
+    showBanner('Tel adedi limitine ulaştın!', '#ff9f43');
+    return;
+  }
+  if (usedMeters() >= level.maxMeters - 0.35) {
+    showBanner('Metre sınırı doldu! Geri al veya temizle.', '#ffd166');
+    return;
+  }
+  const p = getPos(e);
+  dragging = { x1: p.x, y1: p.y, x2: p.x, y2: p.y };
+});
+
+cv.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  const p = getPos(e);
+  let nx = Math.max(12, Math.min(438, p.x));
+  let ny = Math.max(12, Math.min(708, p.y));
+  const remPx = Math.max(0, (level.maxMeters - usedMeters()) * PX_PER_METER);
+  let dx = nx - dragging.x1, dy = ny - dragging.y1;
+  let dist = Math.hypot(dx, dy);
+  if (dist > remPx && dist > 0) {
+    nx = dragging.x1 + (dx / dist) * remPx;
+    ny = dragging.y1 + (dy / dist) * remPx;
+  }
+  dragging.x2 = nx;
+  dragging.y2 = ny;
+  const len = Math.hypot(dragging.x2 - dragging.x1, dragging.y2 - dragging.y1);
+  document.getElementById('tTens').textContent = '%' + calcTensionPct(len);
+  updateBudgets();
+});
+
+cv.addEventListener('pointerup', () => {
+  if (!dragging) return;
+  const len = Math.hypot(dragging.x2 - dragging.x1, dragging.y2 - dragging.y1);
+  if (len >= 28 && usedMeters(len) <= level.maxMeters + 0.05) {
+    const freq = Math.round(28000 / Math.max(40, len));
+    const tension = calcTensionPct(len);
+    strings.push({
+      x1: dragging.x1, y1: dragging.y1, x2: dragging.x2, y2: dragging.y2,
+      mat: selectedMat, len, freq, tension, hits: 0, vib: 0, snapped: false
+    });
+    playTone(freq, selectedMat);
+    document.getElementById('tFreq').textContent = freq + ' Hz';
+    document.getElementById('tTens').textContent = '%' + tension;
+  }
+  dragging = null;
+  updateBudgets();
+});
+
+function getMoverRect(m, t) {
+  return {
+    x: m.x + Math.sin(t * m.speed) * m.ax,
+    y: m.y + Math.sin(t * m.speed) * m.ay,
+    w: m.w, h: m.h, type: m.type
+  };
+}
+
+function circleRectCollide(cx, cy, r, rect) {
+  const nx = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
+  const ny = Math.max(rect.y, Math.min(cy, rect.y + rect.h));
+  const dx = cx - nx, dy = cy - ny;
+  return (dx * dx + dy * dy) <= r * r ? { nx, ny, dx, dy } : null;
+}
+
+function closestPointOnSeg(px, py, x1, y1, x2, y2) {
+  const vx = x2 - x1, vy = y2 - y1;
+  const l2 = vx * vx + vy * vy;
+  if (l2 === 0) return { x: x1, y: y1 };
+  let t = ((px - x1) * vx + (py - y1) * vy) / l2;
+  t = Math.max(0, Math.min(1, t));
+  return { x: x1 + t * vx, y: y1 + t * vy };
+}
+
+function spawnSparks(x, y, color, count=12) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const sp = 50 + Math.random() * 140;
+    particles.push({ x, y, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp, life: 0.45, color });
+  }
+}
+
+function stepPhysics(dt) {
+  simTime += dt;
+  strings.forEach(s => { if (s.vib > 0) s.vib = Math.max(0, s.vib - dt * 3.5); });
+  particles.forEach(p => { p.x += p.vx*dt; p.y += p.vy*dt; p.life -= dt; });
+  particles = particles.filter(p => p.life > 0);
+
+  if (!running || !ball) return;
+
+  const subSteps = 4;
+  const sdt = dt / subSteps;
+
+  for (let step = 0; step < subSteps; step++) {
+    ball.vy += level.gravity * sdt;
+    ball.x += ball.vx * sdt;
+    ball.y += ball.vy * sdt;
+    if (ball.cd > 0) ball.cd -= sdt;
+
+    if (ball.x < ball.r) { ball.x = ball.r; ball.vx = Math.abs(ball.vx) * 0.85; }
+    if (ball.x > cv.width - ball.r) { ball.x = cv.width - ball.r; ball.vx = -Math.abs(ball.vx) * 0.85; }
+    if (ball.y < ball.r) { ball.y = ball.r; ball.vy = Math.abs(ball.vy) * 0.85; }
+    if (ball.y > cv.height + 25) {
+      showBanner('Küre alandan çıktı!', '#ff3b5c');
+      resetSim(); return;
+    }
+
+    const allWalls = [...level.walls, ...level.movers.map(m => getMoverRect(m, simTime))];
+    for (const w of allWalls) {
+      const hit = circleRectCollide(ball.x, ball.y, ball.r, w);
+      if (hit) {
+        if (w.type === 'hazard') {
+          spawnSparks(ball.x, ball.y, '#ff3b5c', 20);
+          showBanner('Kırmızı baraj enerjiyi yuttu!', '#ff3b5c');
+          resetSim(); return;
+        }
+        const dist = Math.hypot(hit.dx, hit.dy) || 1;
+        const nx = hit.dx / dist, ny = hit.dy / dist;
+        ball.x = hit.nx + nx * (ball.r + 0.5);
+        ball.y = hit.ny + ny * (ball.r + 0.5);
+        const dot = ball.vx * nx + ball.vy * ny;
+        if (dot < 0) {
+          ball.vx -= 1.85 * dot * nx;
+          ball.vy -= 1.85 * dot * ny;
+        }
+      }
+    }
+
+    for (const s of strings) {
+      const mp = MAT_PROPS[s.mat];
+      if (s.snapped || s.hits >= mp.durability) continue;
+      const cp = closestPointOnSeg(ball.x, ball.y, s.x1, s.y1, s.x2, s.y2);
+      const dx = ball.x - cp.x, dy = ball.y - cp.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist <= ball.r + 3 && ball.cd <= 0) {
+        const nx = dx / (dist || 1), ny = dy / (dist || 1);
+        const dot = ball.vx * nx + ball.vy * ny;
+        if (dot < 0) {
+          const tensionFactor = 0.78 + (s.tension / 100) * 0.62;
+          const mult = mp.bounceMult * tensionFactor;
+          ball.vx = (ball.vx - 2 * dot * nx) * mult;
+          ball.vy = (ball.vy - 2 * dot * ny) * mult;
+          const spd = Math.hypot(ball.vx, ball.vy);
+          if (spd > 680) { ball.vx *= 680 / spd; ball.vy *= 680 / spd; }
+
+          ball.x = cp.x + nx * (ball.r + 4);
+          ball.y = cp.y + ny * (ball.r + 4);
+          ball.cd = 0.06;
+          s.hits++;
+          s.vib = 1.0;
+
+          if (mp.canSnap && s.tension > level.snapTension) {
+            s.snapped = true;
+            spawnSparks(cp.x, cp.y, '#ff3b5c', 22);
+            showBanner(`Aşırı gerginlik (%${s.tension}) — tel koptu!`, '#ff3b5c');
+          }
+
+          if (mp.piezo) ball.charged = true;
+
+          if (lastFreq > 0) {
+            const ratio = Math.max(s.freq, lastFreq) / Math.min(s.freq, lastFreq);
+            if (Math.abs(ratio - 1.5) < 0.12 || Math.abs(ratio - 2.0) < 0.12 || Math.abs(ratio - 1.33) < 0.1) {
+              harmonyCount++;
+              document.getElementById('tHarm').textContent = harmonyCount + ' (Armoni!)';
+            }
+          }
+          lastFreq = s.freq;
+          document.getElementById('tFreq').textContent = s.freq + ' Hz';
+          document.getElementById('tTens').textContent = '%' + s.tension;
+          playTone(s.freq, s.mat);
+          spawnSparks(cp.x, cp.y, mp.color, 14);
+        }
+      }
+    }
+
+    level.targets.forEach((t, idx) => {
+      if (hitTargets.has(idx)) return;
+      if (Math.hypot(ball.x - t.x, ball.y - t.y) <= t.r + ball.r) {
+        if (level.piezoRequired && !ball.charged) {
+          showBanner('Hedef kilitli! Önce Kuartz (Mor) tele çarptır.', '#d966ff');
+          return;
+        }
+        hitTargets.add(idx);
+        playTone(880 + idx * 180, 'quartz');
+        spawnSparks(t.x, t.y, '#00ff9d', 24);
+        if (hitTargets.size === level.targets.length) {
+          const firstTime = !completed.has(level.id);
+          completed.add(level.id);
+          const earned = (firstTime ? 100 : 25) + harmonyCount * 40;
+          totalScore += earned;
+          localStorage.setItem('rez_done_v2', JSON.stringify([...completed]));
+          localStorage.setItem('rez_score_v2', String(totalScore));
+          buildGrid();
+          updateBudgets();
+          showBanner(`SEVİYE ${level.id} TAMAMLANDI! (+${earned})`, '#00ff9d');
+          running = false;
+          setTimeout(() => { if (currentIdx < LEVELS.length - 1) loadLevel(currentIdx + 1); }, 1200);
+        }
+      }
+    });
+  }
+
+  trail.push({ x: ball.x, y: ball.y, c: ball.charged });
+  if (trail.length > 45) trail.shift();
+}
+
+function drawPreview() {
+  if (running) return;
+  let px = level.emitter.x, py = level.emitter.y;
+  let vx = level.emitter.vx, vy = level.emitter.vy;
+  ctx.save();
+  ctx.beginPath();
+  ctx.setLineDash([4, 6]);
+  ctx.strokeStyle = 'rgba(0, 242, 255, 0.35)';
+  ctx.lineWidth = 2;
+  ctx.moveTo(px, py);
+  const dt = 0.025;
+  for (let i = 0; i < 42; i++) {
+    vy += level.gravity * dt;
+    px += vx * dt; py += vy * dt;
+    ctx.lineTo(px, py);
+    if (px < 0 || px > 450 || py < 0 || py > 720) break;
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawStringLabel(x1, y1, x2, y2, tension, meters, color, snapped) {
+  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+  const text = snapped ? 'KOPTU' : `%${tension} · ${meters.toFixed(1)}m`;
+  ctx.save();
+  ctx.font = 'bold 10px monospace';
+  const tw = ctx.measureText(text).width + 10;
+  ctx.fillStyle = 'rgba(6, 10, 22, 0.88)';
+  ctx.strokeStyle = snapped ? '#ff3b5c' : color;
+  ctx.lineWidth = 1;
+  ctx.fillRect(mx - tw/2, my - 18, tw, 15);
+  ctx.strokeRect(mx - tw/2, my - 18, tw, 15);
+  ctx.fillStyle = snapped ? '#ff8095' : '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.fillText(text, mx, my - 7);
+  ctx.restore();
+}
+
+function draw() {
+  ctx.fillStyle = '#050812';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+
+  ctx.strokeStyle = 'rgba(30, 45, 90, 0.28)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < 450; x += 30) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,720); ctx.stroke(); }
+  for (let y = 0; y < 720; y += 30) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(450,y); ctx.stroke(); }
+
+  drawPreview();
+
+  const allWalls = [...level.walls, ...level.movers.map(m => getMoverRect(m, simTime))];
+  for (const w of allWalls) {
+    ctx.save();
+    ctx.fillStyle = w.type === 'hazard' ? 'rgba(255, 59, 92, 0.25)' : 'rgba(56, 189, 248, 0.16)';
+    ctx.strokeStyle = w.type === 'hazard' ? '#ff3b5c' : '#38bdf8';
+    ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 10;
+    ctx.lineWidth = 2;
+    ctx.fillRect(w.x, w.y, w.w, w.h);
+    ctx.strokeRect(w.x, w.y, w.w, w.h);
+    ctx.restore();
+  }
+
+  level.targets.forEach((t, idx) => {
+    const done = hitTargets.has(idx);
+    const locked = level.piezoRequired && (!ball || !ball.charged);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(t.x, t.y, t.r, 0, Math.PI * 2);
+    ctx.fillStyle = done ? 'rgba(0,255,157,0.35)' : (locked ? 'rgba(217,102,255,0.12)' : 'rgba(0,255,157,0.14)');
+    ctx.strokeStyle = done ? '#00ff9d' : (locked ? '#d966ff' : '#00ff9d');
+    ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 16;
+    ctx.lineWidth = 3;
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(done ? '✓' : (locked ? '⚡' : '◎'), t.x, t.y + 4);
+    ctx.restore();
+  });
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(level.emitter.x, level.emitter.y, 13, 0, Math.PI * 2);
+  ctx.fillStyle = '#0e223d'; ctx.strokeStyle = '#00f2ff'; ctx.lineWidth = 3;
+  ctx.shadowColor = '#00f2ff'; ctx.shadowBlur = 14;
+  ctx.fill(); ctx.stroke();
+  ctx.restore();
+
+  for (const s of strings) {
+    const mp = MAT_PROPS[s.mat];
+    const broken = s.snapped || s.hits >= mp.durability;
+    ctx.save();
+    ctx.strokeStyle = broken ? 'rgba(100,116,139,0.28)' : mp.color;
+    ctx.lineWidth = broken ? 1.5 : 3.5;
+    if (!broken) { ctx.shadowColor = mp.color; ctx.shadowBlur = 14; }
+    ctx.beginPath();
+    ctx.moveTo(s.x1, s.y1);
+    if (s.vib > 0 && !broken) {
+      const mx = (s.x1 + s.x2) / 2, my = (s.y1 + s.y2) / 2;
+      const nx = -(s.y2 - s.y1) / s.len, ny = (s.x2 - s.x1) / s.len;
+      const off = Math.sin(simTime * 55) * s.vib * 14;
+      ctx.quadraticCurveTo(mx + nx * off, my + ny * off, s.x2, s.y2);
+    } else {
+      ctx.lineTo(s.x2, s.y2);
+    }
+    ctx.stroke();
+    ctx.fillStyle = broken ? '#475569' : '#fff';
+    ctx.beginPath(); ctx.arc(s.x1, s.y1, 4, 0, Math.PI*2); ctx.arc(s.x2, s.y2, 4, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+    drawStringLabel(s.x1, s.y1, s.x2, s.y2, s.tension, s.len / PX_PER_METER, mp.color, s.snapped);
+  }
+
+  if (dragging) {
+    const mp = MAT_PROPS[selectedMat];
+    const len = Math.hypot(dragging.x2 - dragging.x1, dragging.y2 - dragging.y1);
+    const tens = calcTensionPct(len);
+    const overSnap = mp.canSnap && tens > level.snapTension;
+    ctx.save();
+    ctx.setLineDash([6, 4]);
+    ctx.strokeStyle = overSnap ? '#ff3b5c' : mp.color;
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(dragging.x1, dragging.y1); ctx.lineTo(dragging.x2, dragging.y2); ctx.stroke();
+    ctx.restore();
+    if (len >= 12) drawStringLabel(dragging.x1, dragging.y1, dragging.x2, dragging.y2, tens, len / PX_PER_METER, overSnap ? '#ff3b5c' : mp.color, false);
+  }
+
+  if (trail.length > 1) {
+    ctx.save();
+    for (let i = 1; i < trail.length; i++) {
+      ctx.strokeStyle = trail[i].c ? `rgba(217,102,255,${i/trail.length})` : `rgba(0,242,255,${i/trail.length})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(trail[i-1].x, trail[i-1].y); ctx.lineTo(trail[i].x, trail[i].y); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  if (ball) {
+    ctx.save();
+    ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI*2);
+    ctx.fillStyle = ball.charged ? '#f0abfc' : '#ffffff';
+    ctx.shadowColor = ball.charged ? '#d966ff' : '#00f2ff'; ctx.shadowBlur = 18;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  for (const p of particles) {
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = Math.max(0, p.life * 2);
+    ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(LEVELS, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'rezonans_teli_50_seviye_v2.json';
+  a.click();
+}
+
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space') { e.preventDefault(); toggleSim(); }
+  else if (e.key === 'z' || e.key === 'Z') undoString();
+  else if (e.key === 'c' || e.key === 'C') clearStrings();
+  else if (e.key === 'r' || e.key === 'R') resetSim();
+});
+
+let lastT = performance.now();
+function loop(now) {
+  const dt = Math.min(0.033, (now - lastT) / 1000);
+  lastT = now;
+  stepPhysics(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+loadLevel(0);
+requestAnimationFrame(loop);
+</script>
+  <script src="gnd-support.js" data-game-id="polarity" data-game-name="GND Polarity" data-game-version="1.6.0" defer></script>
+</body>
+</html>

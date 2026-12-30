@@ -1,0 +1,3077 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>GND Kafe Telaşı</title>
+  <style>
+    :root {
+      --bg-dark: #1b130f;
+      --panel-bg: rgba(32, 22, 17, 0.90);
+      --panel-border: rgba(255, 224, 178, 0.25);
+      --gold: #ffca28;
+      --green: #4ade80;
+      --text: #fff8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-dark);
+      font-family: 'Nunito', sans-serif;
+      color: var(--text);
+      touch-action: none;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    /* TOP HUD */
+    .hud-top {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 20;
+      gap: 8px;
+    }
+
+    .hud-left {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      pointer-events: auto;
+    }
+
+    .hud-pill {
+      background: var(--panel-bg);
+      border: 2px solid var(--panel-border);
+      backdrop-filter: blur(8px);
+      border-radius: 18px;
+      padding: 6px 13px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    .cash-pill {
+      border-color: rgba(74, 222, 128, 0.6);
+      background: linear-gradient(135deg, rgba(20, 48, 32, 0.94), rgba(14, 30, 22, 0.94));
+    }
+
+    .cash-value {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #4ade80;
+      min-width: 56px;
+    }
+
+    .level-pill {
+      border-color: rgba(255, 202, 40, 0.55);
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      padding: 5px 12px;
+    }
+
+    .level-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.92rem;
+      color: #ffca28;
+      font-weight: 700;
+    }
+
+    .xp-track {
+      width: 96px;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .xp-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f59e0b, #fde047);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .boost-timers {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .boost-badge {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #1f1305;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      font-size: 0.82rem;
+      padding: 5px 11px;
+      border-radius: 14px;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.45);
+      animation: pulseGlow 1.3s infinite ease-in-out;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+
+    .hud-right {
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .icon-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      border: 2px solid var(--panel-border);
+      background: var(--panel-bg);
+      color: var(--text);
+      font-size: 1.15rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.35);
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(65, 46, 36, 0.96);
+      transform: translateY(-2px);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* RIGHT REWARDED AD DOCK */
+    .ad-dock {
+      position: fixed;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      z-index: 20;
+      pointer-events: auto;
+    }
+
+    .ad-btn {
+      border: none;
+      border-radius: 16px;
+      padding: 8px 11px;
+      min-width: 136px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #fff;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 600;
+      font-size: 0.84rem;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.42), inset 0 2px 0 rgba(255, 255, 255, 0.3);
+      transition: transform 0.14s ease, filter 0.15s ease;
+      text-align: left;
+    }
+
+    .ad-btn:hover {
+      transform: translateX(-3px) scale(1.03);
+      filter: brightness(1.07);
+    }
+
+    .ad-btn:active {
+      transform: scale(0.95);
+    }
+
+    .ad-btn.gold {
+      background: linear-gradient(135deg, #f59e0b, #b45309);
+      border: 2px solid #fde68a;
+    }
+
+    .ad-btn.cyan {
+      background: linear-gradient(135deg, #0ea5e9, #0369a1);
+      border: 2px solid #bae6fd;
+    }
+
+    .ad-btn.green {
+      background: linear-gradient(135deg, #22c55e, #15803d);
+      border: 2px solid #bbf7d0;
+    }
+
+    .ad-icon {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .ad-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .ad-sub {
+      font-size: 0.67rem;
+      opacity: 0.92;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 800;
+    }
+
+    /* BOTTOM OBJECTIVE BANNER */
+    .objective-bar {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--panel-bg);
+      border: 2px solid rgba(255, 202, 40, 0.48);
+      border-radius: 20px;
+      padding: 7px 16px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.92rem;
+      color: #fff8f0;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      z-index: 18;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .objective-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #ffca28;
+      box-shadow: 0 0 10px #ffca28;
+    }
+
+    /* MODALS */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(12, 8, 6, 0.78);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal-card {
+      background: linear-gradient(160deg, #2d1f18, #1c130e);
+      border: 2px solid rgba(255, 202, 40, 0.5);
+      border-radius: 24px;
+      padding: 24px 26px;
+      width: 100%;
+      max-width: 370px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-title {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.35rem;
+      color: #ffca28;
+      margin-bottom: 8px;
+    }
+
+    .modal-desc {
+      font-size: 0.94rem;
+      color: #e7d8c9;
+      margin-bottom: 16px;
+      line-height: 1.45;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 14px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #f59e0b, #4ade80);
+      border-radius: 999px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 14px;
+    }
+
+    .btn-modal {
+      border: none;
+      border-radius: 14px;
+      padding: 10px 18px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-danger {
+      background: #ef4444;
+      color: #fff;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
+    }
+
+    /* TOAST */
+    .toast {
+      position: fixed;
+      top: 74px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-12px);
+      background: linear-gradient(135deg, #22c55e, #15803d);
+      color: #fff;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 600;
+      padding: 8px 18px;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 40;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 640px) {
+      .hud-pill { padding: 5px 9px; }
+      .cash-value { font-size: 1.12rem; }
+      .xp-track { width: 70px; }
+      .ad-btn { min-width: 112px; padding: 7px 9px; font-size: 0.75rem; }
+      .ad-icon { width: 22px; height: 22px; }
+      .objective-bar { font-size: 0.80rem; padding: 6px 12px; bottom: 8px; }
+    }
+  </style>
+<link rel="icon" href="assets/gnd.png"><link rel="stylesheet" href="cafe.css"></head>
+<body>
+
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- TOP HUD -->
+  <div class="hud-top">
+    <div class="hud-left">
+      <div class="hud-pill cash-pill">
+        <span style="font-size:1.25rem;">💵</span>
+        <span class="cash-value" id="hudCash">$0</span>
+      </div>
+      <div class="hud-pill level-pill">
+        <div class="level-row">
+          <span id="hudStars">⭐</span>
+          <span id="hudLevel">Sv. 1</span>
+        </div>
+        <div class="xp-track"><div class="xp-fill" id="hudXpFill"></div></div>
+      </div>
+      <div class="boost-timers" id="boostTimers"></div>
+    </div>
+
+    <div class="hud-right">
+      <button class="icon-btn" id="btnGuide" title="Yön Okunu Aç/Kapat">🧭</button>
+      <button class="icon-btn" id="btnSound" title="Sesi Aç/Kapat">🔊</button>
+      <button class="icon-btn" id="btnReset" title="Oyunu Sıfırla">⚙️</button>
+    </div>
+  </div>
+
+  <!-- RIGHT REWARDED AD DOCK -->
+  <div class="ad-dock">
+    <button class="ad-btn gold" onclick="triggerRewardedAd('doubleCash')">
+      <div class="ad-icon">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg>
+      </div>
+      <div class="ad-text">
+        <span>2x GELİR</span>
+        <span class="ad-sub">45 Saniye</span>
+      </div>
+    </button>
+
+    <button class="ad-btn cyan" onclick="triggerRewardedAd('turboSpeed')">
+      <div class="ad-icon">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg>
+      </div>
+      <div class="ad-text">
+        <span>TURBO HIZ</span>
+        <span class="ad-sub">45 Saniye</span>
+      </div>
+    </button>
+
+    <button class="ad-btn green" onclick="triggerRewardedAd('freeCash')">
+      <div class="ad-icon">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg>
+      </div>
+      <div class="ad-text">
+        <span>BEDAVA NAKİT</span>
+        <span class="ad-sub" id="adCashLabel">+$120</span>
+      </div>
+    </button>
+  </div>
+
+  <!-- BOTTOM OBJECTIVE BANNER -->
+  <div class="objective-bar">
+    <span class="objective-dot"></span>
+    <span id="objectiveText">Espresso Makinesinden kahve al!</span>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast">Ödül Aktif!</div>
+
+  <!-- REWARDED AD MODAL -->
+  <div class="modal-backdrop" id="adModal">
+    <div class="modal-card">
+      <div class="modal-title">🎬 Reklam Ödülü Aktif!</div>
+      <div class="modal-desc" id="adModalDesc">Poki / CrazyGames / Yandex SDK kancası simüle ediliyor...</div>
+      <div class="progress-track">
+        <div class="progress-fill" id="adProgressFill"></div>
+      </div>
+      <div style="font-size:0.86rem; color:#ffca28; font-weight:700;" id="adCountdown">2.0s</div>
+    </div>
+  </div>
+
+  <!-- RESET MODAL -->
+  <div class="modal-backdrop" id="resetModal">
+    <div class="modal-card">
+      <div class="modal-title">Kafeyi Sıfırla?</div>
+      <div class="modal-desc">Tüm paran, masaların, çalışanların ve seviyen sıfırlanacak. Emin misin?</div>
+      <div class="modal-actions">
+        <button class="btn-modal btn-secondary" onclick="closeResetModal()">Vazgeç</button>
+        <button class="btn-modal btn-danger" onclick="confirmResetSave()">Evet, Sıfırla</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="cafe.js"></script>
+  <script>
+    /*************************************************************************
+     * KAFE RUSH PRO - ARCADE IDLE TYCOON
+     * 2.5D Top-Down Canvas | Zero Logic Bugs | 60 FPS | Mobile & Desktop
+     *************************************************************************/
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // UI Refs
+    const hudCashEl = document.getElementById('hudCash');
+    const hudLevelEl = document.getElementById('hudLevel');
+    const hudStarsEl = document.getElementById('hudStars');
+    const hudXpFillEl = document.getElementById('hudXpFill');
+    const boostTimersEl = document.getElementById('boostTimers');
+    const objectiveTextEl = document.getElementById('objectiveText');
+    const adCashLabelEl = document.getElementById('adCashLabel');
+    const btnGuide = document.getElementById('btnGuide');
+    const btnSound = document.getElementById('btnSound');
+    const btnReset = document.getElementById('btnReset');
+    const toastEl = document.getElementById('toast');
+    const adModal = document.getElementById('adModal');
+    const adModalDesc = document.getElementById('adModalDesc');
+    const adProgressFill = document.getElementById('adProgressFill');
+    const adCountdown = document.getElementById('adCountdown');
+    const resetModal = document.getElementById('resetModal');
+
+    const SAVE_KEY = 'kafe_rush_pro_save_v2';
+
+    // Logical World Bounds
+    const WORLD = {
+      width: 1120,
+      height: 760,
+      left: 70,
+      right: 1050,
+      top: 95,
+      bottom: 710,
+      kitchenDividerY: 395
+    };
+
+    // Camera & Screen Shake
+    const camera = { x: 560, y: 400, zoom: 1, shake: 0 };
+
+    // Procedural Web Audio Engine
+    const Sound = {
+      ctx: null,
+      muted: false,
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      },
+      playStep(wood) {
+        if (this.muted || !this.ctx) return;
+        const now=this.ctx.currentTime;
+        const beat=this.ctx.createOscillator(), gain=this.ctx.createGain();
+        beat.type='triangle'; beat.frequency.setValueAtTime(wood?112:146,now);
+        beat.frequency.exponentialRampToValueAtTime(wood?47:64,now+.06);
+        gain.gain.setValueAtTime(.026,now);gain.gain.exponentialRampToValueAtTime(.001,now+.07);
+        beat.connect(gain);gain.connect(this.ctx.destination);beat.start(now);beat.stop(now+.08);
+      },
+      playPop(pitch = 480) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(pitch, now);
+        osc.frequency.exponentialRampToValueAtTime(pitch * 1.45, now + 0.075);
+        g.gain.setValueAtTime(0.10, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+        osc.connect(g); g.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.085);
+      },
+      playTick(pitch = 720) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(pitch, now);
+        g.gain.setValueAtTime(0.06, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+        osc.connect(g); g.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.045);
+      },
+      playCoin() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(980, now);
+        osc.frequency.setValueAtTime(1350, now + 0.05);
+        g.gain.setValueAtTime(0.11, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.connect(g); g.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.15);
+      },
+      playRegister() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [880, 1318.5].forEach((f, i) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now + i * 0.06);
+          g.gain.setValueAtTime(0.11, now + i * 0.06);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.18);
+          osc.connect(g); g.connect(this.ctx.destination);
+          osc.start(now + i * 0.06); osc.stop(now + i * 0.06 + 0.18);
+        });
+      },
+      playFanfare() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          const now = this.ctx.currentTime + i * 0.07;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, now);
+          g.gain.setValueAtTime(0.13, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.connect(g); g.connect(this.ctx.destination);
+          osc.start(now); osc.stop(now + 0.25);
+        });
+      }
+    };
+
+    // Persistent State
+    const defaultSave = () => ({
+      cash: 30,
+      xp: 0,
+      cafeLevel: 1,
+      upgrades: {
+        speedCapLevel: 0,     // 0..5
+        baristaLevel: 0,      // 0..3
+        cashierUnlocked: false,
+        machineSpeedLevel: 0, // Legacy save: storage capacity
+        kitchenLevel: 0,
+        croissantUnlocked: false,
+        icedUnlocked: false,
+        tables: [false, false, false, false]
+      },
+      padProgress: {},
+      expansion:0, depth:{}, team:{}, branch:0, branches:{}, reputation:0, supplies:100, savedAt:0, lifetimeSales:0, cafeClock:0, prestige:0, economyRevision:1, regularsServed:0,
+      roomyLayout: false,
+      trophies: {}
+    });
+
+    let state = defaultSave();
+    let showGuide = true;
+
+    // Active Boosts
+    const boosts = { doubleCash: 0, turboSpeed: 0 };
+
+
+    // Player
+    const player = {
+      x: 420,
+      y: 300,
+      vx: 0,
+      vy: 0,
+      radius: 20,
+      facing: Math.PI / 2,
+      walkCycle: 0,
+      swayX: 0,
+      stack: [],
+      pickupCD: 0,
+      dropCD: 0,
+      trashCD: 0,
+      padTickCD: 0
+    };
+
+    // Production Stations
+    const stations = {
+      coffee: {
+        type: 'coffee', label: 'ESPRESSO',
+        x: 240, y: 155, w: 112, h: 66,
+        zoneX: 240, zoneY: 235, zoneR: 48,
+        items: ['coffee', 'coffee'],
+        timer: 0, baseInterval: 1.7,
+        unlocked: () => true
+      },
+      croissant: {
+        type: 'croissant', label: 'KRUVASAN',
+        x: 520, y: 155, w: 112, h: 66,
+        zoneX: 520, zoneY: 235, zoneR: 48,
+        items: [],
+        timer: 0, baseInterval: 2.2,
+        unlocked: () => state.upgrades.croissantUnlocked
+      },
+      iced: {
+        type: 'iced', label: 'GND ICED',
+        x: 790, y: 155, w: 112, h: 66,
+        zoneX: 790, zoneY: 235, zoneR: 48,
+        items: [],
+        timer: 0, baseInterval: 2.5,
+        unlocked: () => state.upgrades.icedUnlocked
+      }
+    };
+
+    // Trash Bin
+    const trashBin = { x: 112, y: 315, r: 36 };
+
+    // Serving Counter & Dedicated Trays
+    const counter = {
+      x: 470, y: 395, w: 580, h: 58,
+      trays: {
+        coffee:    { x: 270, y: 395, dropX: 270, dropY: 332, dropR: 48, items: ['coffee'] },
+        croissant: { x: 420, y: 395, dropX: 420, dropY: 332, dropR: 48, items: [] },
+        iced:      { x: 570, y: 395, dropX: 570, dropY: 332, dropR: 48, items: [] }
+      }
+    };
+
+    // Cash Register
+    const register = {
+      x: 705, y: 395,
+      zoneX: 705, zoneY: 332, zoneR: 48,
+      pileX: 805, pileY: 345,
+      ringProgress: 0,
+      ringDuration: 0.42
+    };
+
+    // Dining Tables (4 Unlockable VIP Tables)
+    const tables = [
+      { id: 0, x: 245, y: 525, r: 34, state: 'empty', occupant: null, cleanProgress: 0, tipAmount: 0 },
+      { id: 1, x: 455, y: 525, r: 34, state: 'empty', occupant: null, cleanProgress: 0, tipAmount: 0 },
+      { id: 2, x: 245, y: 645, r: 34, state: 'empty', occupant: null, cleanProgress: 0, tipAmount: 0 },
+      { id: 3, x: 455, y: 645, r: 34, state: 'empty', occupant: null, cleanProgress: 0, tipAmount: 0 }
+    ];
+
+    // Queue Slots leading to Cash Register
+    const queueSlots = [
+      { x: 705, y: 468 },
+      { x: 705, y: 524 },
+      { x: 705, y: 580 },
+      { x: 705, y: 636 },
+      { x: 765, y: 655 }
+    ];
+
+    // Dynamic Entities
+    let cashBills = [];
+    let flyingItems = [];
+    let floatingTexts = [];
+    let particles = [];
+    const particlePool=[];
+    let objectiveRefresh=0;
+    let footstepTime=0;
+    let shockwaves = [];
+    let customers = [];
+    let workers = [];
+    let customerSpawnTimer = 0.8;
+    const padCooldowns = {};
+    let orderEntropy=(Math.random()*4294967296)>>>0;
+    function orderRandom(){
+      orderEntropy=(Math.imul(orderEntropy,1664525)+1013904223)>>>0;
+      return orderEntropy/4294967296;
+    }
+
+    const expansion = [
+      ['Mahalle Kahvecisi',0,'#e8be8c'],['Kruvasan ve Pastane',3150,'#ddb894'],
+      ['Soğuk İçecek Barı',26000,'#99c0be'],['Kapalı Salon',47000,'#c5ae8a'],
+      ['Tatlı ve Yemek Mutfağı',115000,'#d8ab82'],['Açık Hava Terası',190000,'#a8ba8a'],
+      ['Arabaya Servis',330000,'#a2aeb2'],['Premium VIP Salonu',520000,'#b6a1ba'],
+      ['Kafe Kompleksi',740000,'#d0bd8f'],['Şube Yatırımı',1100000,'#9eafb3']
+    ];
+    const productRows = [
+      ['latte','Latte',1,2.1,21,6,'#c88953','☕'],['cappuccino','Cappuccino',1,2.4,24,6,'#ba7350','☕'],
+      ['donut','Donut',1,2.8,32,5,'#e9729d','🍩'],['cookie','Kurabiye',1,2.4,24,7,'#b2824a','🍪'],
+      ['tea','Çay',2,1.9,22,7,'#a86231','🫖'],['lemonade','Limonata',2,2.5,34,6,'#e9d054','🍋'],
+      ['juice','Meyve Suyu',2,2.8,39,6,'#ee9052','🧃'],['cheesecake','Cheesecake',3,3.6,58,5,'#ead39f','🍰'],
+      ['muffin','Muffin',3,3.1,44,6,'#a26362','🧁'],['waffle','Waffle',4,4.5,73,5,'#cf874e','🧇'],
+      ['pancake','Pankek',4,4.0,64,5,'#bf814b','🥞'],['sandwich','Sandviç',4,3.6,62,6,'#83ad57','🥪'],
+      ['burger','Hamburger',4,4.7,87,5,'#ab6b38','🍔'],['fries','Patates',5,3.2,52,7,'#f2c051','🍟'],
+      ['iceCream','Dondurma',5,3.8,68,6,'#f3a7b7','🍦'],['chocolate','Sıcak Çikolata',6,3.5,72,6,'#794b4b','🍫'],
+      ['milkshake','Milkshake',6,4.1,82,6,'#ae93ce','🥤']
+    ];
+    const productPrices = { coffee:15, croissant:26, iced:38 };
+    const branchDesigns = [
+      ['Mahalle Kafesi','#617c5b',28,0,1.0,['coffee','tea','croissant']],
+      ['Şehir Merkezi','#524b68',90,12,1.14,['latte','cappuccino','sandwich']],
+      ['Sahil Kafesi','#36798c',145,24,1.12,['iced','lemonade','iceCream']],
+      ['Havalimanı','#586675',190,42,1.26,['coffee','burger','juice']],
+      ['Dağ Kafesi','#704d3b',245,56,1.20,['chocolate','tea','waffle']],
+      ['Lüks Teras','#6f5368',305,70,1.42,['cheesecake','milkshake','cappuccino']]
+    ];
+    const upgradesCatalog = [
+      ['move','Hareket Hızı',30,125],['carry','Taşıma Kapasitesi',30,155],
+      ['brew','Üretim Hızı',50,200],['stock','Stok Kapasitesi',30,240],
+      ['staffMove','Çalışan Hızı',30,450],['staffCarry','Çalışan Kapasitesi',30,510],
+      ['register','Kasiyer Hızı',25,550],['clean','Temizlik Hızı',25,620],
+      ['guests','Müşteri Kapasitesi',20,730],['tips','Bahşiş Bonusu',20,795]
+    ];
+    const staffCatalog = [
+      ['waiter','Garson',3,59000],['cook','Aşçı',4,125000],['cleaner','Temizlik Görevlisi',3,67000],
+      ['stocker','Stok Görevlisi',2,30000],['manager','Şube Müdürü',9,620000]
+    ];
+    const customerProfiles = [
+      ['normal',1,65,1,[]],['rush',1,35,1.08,['coffee','tea']],['vip',2,55,1.35,['cheesecake','cappuccino']],
+      ['tourist',2,72,1.20,['juice','waffle']],['student',1,72,.95,['donut','cookie']],
+      ['business',2,52,1.22,['latte','sandwich']],['family',3,80,1.14,['burger','iceCream']],
+      ['regular',2,94,1.25,['coffee','croissant']]
+    ];
+    const wingSpan = 570;
+    const wingX = stage => 1050 + (stage - 1) * wingSpan;
+    for(const stage of [3,5,7]) {
+      for(const offset of [160,395]) tables.push({id:tables.length,x:wingX(stage)+offset,y:475,r:34,
+        stage,state:'empty',occupant:null,cleanProgress:0,tipAmount:0});
+    }
+    const levelOf = id => state.depth?.[id] || 0;
+    const stageOf = () => state.expansion || 0;
+    const roleCount = () => workers.filter(worker => worker.role !== 'cashier').length;
+    const cafeAtmosphere = () => {
+      const phase=(state.cafeClock||0)%720;
+      return { night: phase>=520, rain:phase>=300&&phase<415,
+        event:state.reputation>=12&&phase>=160&&phase<235 };
+    };
+    const MAX_BALANCE = Number.MAX_SAFE_INTEGER / 4;
+    function syncExpansion() {
+      WORLD.right = 1050 + wingSpan * stageOf();
+      WORLD.width = WORLD.right + 70;
+    }
+    function unlockCost(base, level) {
+      return Math.round(base * (1 + level * .55 + level * level * .11));
+    }
+    function installCatalog() {
+      const slots = {};
+      const layout = branchDesigns[state.branch || 0];
+      for (const [id,label,stage,time,price,capacity,color,icon] of productRows) {
+        const slot = slots[stage] || 0;
+        slots[stage] = slot + 1;
+        const shift = (slot % 2 ? -1 : 1) * layout[2] * .18;
+        const x = wingX(stage) + 110 + slot * 115 + shift;
+        const y = 190 + (slot % 2) * layout[3];
+        stations[id] = { type:id, label, x, y, w:90, h:52, zoneX:x, zoneY:y+70, zoneR:37,
+          items:stations[id]?.items || [], timer:stations[id]?.timer || 0, baseInterval:time, capacity, color, icon,
+          stage, unlocked:() => stageOf() >= stage };
+        counter.trays[id] = { x, y:333 + layout[3], dropX:x, dropY:333 + layout[3], dropR:36, items:counter.trays[id]?.items || [] };
+        productPrices[id] = price;
+      }
+    }
+    function campaignPads(pads) {
+      if (stageOf()>=9 && state.lifetimeSales>=1500 && !state.prestige) {
+        pads.push({id:'prestige',x:wingX(9)+465,y:260,r:44,label:'Usta İşletmeci',sub:'Onursal yatırım',cost:1800000,color:'#e2ae52'});
+      }
+      const stage = stageOf();
+      if (stage < expansion.length - 1) {
+        const [label,cost,color] = expansion[stage + 1];
+        pads.push({ id:'expansion', x:stage===0?875:WORLD.right-62, y:550, r:46, label, sub:(stage+1)+'/9', cost, color });
+      }
+      upgradesCatalog.forEach(([id,label,max,base], index) => {
+        if (index >= 4 && stage < 1) return;
+        const level = levelOf(id);
+        const x = index < 4 ? [124,350,575,923][index] : wingX(1)+70+(index-4)%3*150;
+        const y = index < 4 ? 675 : 466+Math.floor((index-4)/3)*116;
+        pads.push({ id:'depth_'+id, x,y,r:40,label,sub:level+'/'+max,cost:unlockCost(base,level),maxed:level>=max,color:'#edaa65' });
+      });
+      staffCatalog.forEach(([role,label,wing,cost],index) => {
+        if (stage < wing || state.team?.[role]) return;
+        pads.push({ id:'hire_'+role,x:wingX(wing)+120+index%2*145,y:580,r:43,label,sub:'İşe al',cost,color:'#bda7ed' });
+      });
+      if (stage >= 3 && !state.decor) pads.push({ id:'decor', x:wingX(3)+325,y:565,r:43,
+        label:'Salon Dekoru',sub:'Fiziksel yatırım',cost:48000,color:'#edd18c' });
+      if (stage >= 9) {
+        for (let branch=0; branch<branchDesigns.length; branch++) {
+          if (branch === state.branch) continue;
+          const owned = state.branches?.[branch];
+          pads.push({ id:'branch_'+branch,x:wingX(9)+100+(branch%3)*150,y:400+Math.floor(branch/3)*125,r:45,
+            label:branchDesigns[branch][0],sub:owned?'Geçiş':'Yeni şube',cost:owned?1:850000+branch*350000,color:'#78b5ae' });
+        }
+      }
+      return pads;
+    }
+    function switchBranch(index) {
+      if (!state.branches) state.branches = {};
+      state.branches[state.branch || 0] = { world:JSON.parse(JSON.stringify(captureWorld())), automation:roleCount()+Number(state.upgrades.cashierUnlocked) };
+      state.branch = index;
+      Cafe.refreshAudio();
+      const destination = state.branches[index];
+      if (destination?.world) {
+        restoreWorld(destination.world);
+      } else {
+        customers = [];
+        cashBills = [];
+        player.stack = [];
+        for (const table of tables) Object.assign(table,{state:'empty',occupant:null});
+        for (const station of Object.values(stations)) { station.items=[]; station.timer=0; }
+        for (const tray of Object.values(counter.trays)) tray.items=[];
+      }
+      installCatalog();
+      player.x=430; player.y=295;
+      register.ringProgress=0;
+      syncWorkers();
+    }
+    const installations=new Map();
+    function applyCampaignPurchase(id) {
+      if (id === 'expansion') {
+        state.expansion = Math.min(9,stageOf()+1);
+        if (stageOf()===1) state.upgrades.croissantUnlocked=true;
+        if (stageOf()===2) state.upgrades.icedUnlocked=true;
+        syncExpansion();
+        installations.set(stageOf(),state.cafeClock);
+        spawnConfetti(wingX(stageOf())+80,390,32);
+      } else if (id.startsWith('depth_')) {
+        const key=id.slice(6);
+        state.depth[key]=levelOf(key)+1;
+      } else if (id.startsWith('hire_')) {
+        state.team[id.slice(5)]=true;
+        syncWorkers();
+      } else if (id.startsWith('branch_')) {
+        switchBranch(Number(id.slice(7)));
+      } else if (id === 'decor') state.decor=true;
+      else if (id === 'prestige') state.prestige=1;
+    }
+
+    const art={
+      wood:new Image(), skyline:new Image(), fixtures:new Image()
+    };
+    art.wood.src='assets/oak-06.webp';
+    art.skyline.src='assets/branches-06.webp';
+    art.fixtures.src='assets/fixtures-06.webp';
+    function drawFixture(index,x,y,w,h) {
+      const image=art.fixtures;
+      if(!image.complete||!image.naturalWidth)return false;
+      const sw=image.naturalWidth/4, sh=image.naturalHeight/2;
+      const scale=Math.min(w/sw,h/sh);
+      const dw=sw*scale,dh=sh*scale;
+      ctx.drawImage(image,(index%4)*sw,Math.floor(index/4)*sh,sw,sh,x-dw/2,y-dh/2,dw,dh);
+      return true;
+    }
+    function fixtureType(type) {
+      if(type==='iceCream'||type==='cheesecake')return 4;
+      if(type==='iced'||coldCups.has(type))return 2;
+      if(['sandwich','burger','fries','waffle','pancake'].includes(type))return 3;
+      return baked.has(type)?1:0;
+    }
+    let oakPattern;
+    const uniforms={barista:['#326b73','#a7dbce'],cashier:['#366950','#b5d58d'],waiter:['#733a54','#f5c5a3'],
+      cook:['#ede0bb','#8f483b'],cleaner:['#58718e','#b2d1e4'],stocker:['#b18246','#f1cc77'],manager:['#51365d','#e8b975']};
+    const branchFloors=['#c98d56','#9ba6ae','#dbbf89','#8ca0ad','#b4866b','#5b505f'];
+    function skyline(x,y,w,h) {
+      const image=art.skyline;
+      if(!image.complete||!image.naturalWidth)return;
+      const i=state.branch||0, sw=image.naturalWidth/3, sh=image.naturalHeight/2;
+      const cropHeight=Math.min(sh,sw*h/w);
+      const cropWidth=Math.min(sw,sh*w/h);
+      ctx.drawImage(image,(i%3)*sw+(sw-cropWidth)/2,Math.floor(i/3)*sh+(sh-cropHeight)*.39,
+        cropWidth,cropHeight,x,y,w,h);
+    }
+    function drawWings(left,right,wingFixtures) {
+      const layout=branchDesigns[state.branch || 0];
+      for(let i=1;i<=stageOf();i++) {
+        const x=wingX(i), [name,,hue]=expansion[i];
+        if(x+wingSpan<left || x>right) continue;
+        const roof=ctx.createLinearGradient(x,95,x+wingSpan,112);
+        roof.addColorStop(0,layout[1]);roof.addColorStop(1,hue);
+        skyline(x,-56,wingSpan,162);
+        ctx.fillStyle=roof;ctx.fillRect(x,95,wingSpan,55);
+        const floor=ctx.createLinearGradient(x,150,x,708);
+        floor.addColorStop(0,hue);floor.addColorStop(1,branchFloors[state.branch||0]);
+        ctx.fillStyle=floor;ctx.fillRect(x,150,wingSpan,558);
+        if(Cafe.quality()!=='low'&&(state.branch===0||state.branch===4)&&art.wood.complete&&art.wood.naturalWidth){
+          oakPattern ||= ctx.createPattern(art.wood,'repeat');
+          ctx.globalAlpha=.38;ctx.fillStyle=oakPattern;ctx.fillRect(x,150,wingSpan,558);ctx.globalAlpha=1;
+        }
+        const start=installations.get(i);
+        if(start!==undefined && state.cafeClock-start<3.5){
+          const t=(state.cafeClock-start)/3.5;
+          ctx.fillStyle='rgba(240,176,79,'+(.35*(1-t))+')';ctx.fillRect(x,150,wingSpan,558);
+          ctx.strokeStyle='#eec88f';ctx.lineWidth=4;ctx.strokeRect(x+4,154,wingSpan-8,546);
+        }
+        ctx.fillStyle='#40280d16';
+        for(let y=166;y<705;y+=35)ctx.fillRect(x,y,wingSpan,2);
+        ctx.strokeStyle='#2f2a1999';ctx.lineWidth=4;ctx.strokeRect(x+5,152,wingSpan-10,551);
+        ctx.textAlign='center';ctx.font='800 22px system-ui';ctx.fillStyle='#fff2d6';
+        ctx.fillText(name,x+wingSpan/2,127);
+        const count=3+(state.branch||0)%3;
+        for(let j=0;j<count;j++) {
+          const propX=x+65+j*(wingSpan-130)/(count-1), propY=650-(j%2)*layout[3];
+          const branch=state.branch||0;
+          const table=(branch===0||branch===4)&&j%2===0;
+          const bench=branch===1||branch===5;
+          if((table||bench)&&art.fixtures.complete&&art.fixtures.naturalWidth) {
+            wingFixtures.push({y:propY,draw:()=>drawFixture(table?5:6,propX,propY-7,93,77)});
+            continue;
+          }
+          ctx.fillStyle='#26211e55';ctx.beginPath();ctx.ellipse(propX,propY+18,42,18,0,0,Math.PI*2);ctx.fill();
+          if (branch===0 || branch===4) {
+            draw25DBox(propX,propY,66,41,'#dcaa73','#74482e',10);
+            ctx.strokeStyle='#f0c18d';ctx.lineWidth=1.3;
+            for(let stripe=-12;stripe<=12;stripe+=6){ctx.beginPath();ctx.moveTo(propX-27,propY+stripe);ctx.lineTo(propX+27,propY+stripe);ctx.stroke();}
+          } else if (branch===2) {
+            draw25DBox(propX,propY,52,40,'#eae6cd','#aa8d66',20);
+            ctx.fillStyle=j%2?'#e5aa6d':'#638b76';roundRect(propX-22,propY-23,44,9,5);ctx.fill();
+          } else if (branch===3) {
+            draw25DBox(propX,propY,82,27,'#a2bac2','#4c5b65',6);
+            ctx.fillStyle='#d5e7ea';ctx.fillRect(propX-31,propY-11,62,2);
+          } else {
+            draw25DBox(propX,propY,70,40,branch===5?'#bc8caa':'#edf1eb',layout[1],14);
+            ctx.fillStyle='#f7e4aa';roundRect(propX-23,propY-15,46,4,2);ctx.fill();
+          }
+        }
+        const axis=state.branch%2 ? 300 : 350;
+        if (i===6 || state.branch===3) {
+          ctx.fillStyle='#596473';ctx.fillRect(x+10,axis,wingSpan-20,60);
+          ctx.fillStyle='#f7dd93';
+          for(let lane=x+25;lane<x+wingSpan-35;lane+=44)ctx.fillRect(lane,axis+28,20,3);
+          const truckX=x+50 + ((state.cafeClock||0)*24)%(wingSpan-100);
+          draw25DBox(truckX,axis+18,69,31,'#cce6d7','#527669',6);
+          if(i===6){
+            draw25DBox(x+267,353,76,28,'#f2ca92','#776555',8);
+            ctx.fillStyle='#fff3d7';ctx.font='700 15px system-ui';ctx.fillText('Arabaya Servis',x+267,337);
+          }
+        } else if(i===5 || state.branch===2) {
+          ctx.fillStyle='#a5d6c2';ctx.fillRect(x+25,470,wingSpan-50,105);
+          ctx.fillStyle='#f6edc9';ctx.fillRect(x+45,483,wingSpan-90,7);
+          for(let pot=x+80;pot<x+wingSpan-70;pot+=107)draw25DBox(pot,530,30,30,'#397957','#a06445',8);
+        } else if(i===4 || state.branch===4) {
+          draw25DBox(x+148,488,138,45,'#eabc8c','#754c33',8);
+          draw25DBox(x+392,488,102,45,'#dba974','#634a38',8);
+        } else if(i===7 || state.branch===5) {
+          ctx.fillStyle='#65526a';roundRect(x+65,442,wingSpan-130,116,24);ctx.fill();
+          ctx.strokeStyle='#efd296';ctx.lineWidth=3;ctx.stroke();
+        }
+        if (state.decor && i===3) {
+          ctx.fillStyle='#2b553d';roundRect(x+150,420,280,38,16);ctx.fill();
+          ctx.fillStyle='#eed08f';ctx.font='800 18px system-ui';ctx.fillText('GND',x+290,445);
+        }
+      }
+    }
+
+    // Derived Stats
+    function getPlayerSpeed() {
+      const base = 245 + state.upgrades.speedCapLevel * 12 + levelOf('move') * 4;
+      return boosts.turboSpeed > 0 ? base * 1.5 : base;
+    }
+    function getPlayerCapacity() {
+      return 4 + state.upgrades.speedCapLevel + Math.floor(levelOf('carry')*.37);
+    }
+    function getMachineInterval(base) {
+      return Math.max(.55, base / (1 + state.upgrades.machineSpeedLevel * .11 + levelOf('brew')*.027));
+    }
+    function getTrayCapacity() {
+      return 6 + state.upgrades.machineSpeedLevel + Math.floor(levelOf('stock')*.35);
+    }
+    function getStationCapacity(station) {
+      return (station?.capacity || 5) + state.upgrades.machineSpeedLevel + Math.floor(levelOf('stock')*.35);
+    }
+    function getXpForLevel(lv) {
+      return lv * 140;
+    }
+    function getTipMultiplier() {
+      return 1 + (state.cafeLevel - 1)*.12 + levelOf('tips')*.025;
+    }
+    function getAdCashReward() {
+      return 120 + (state.cafeLevel - 1) * 60;
+    }
+
+    function addXP(amount) {
+      if (state.cafeLevel >= 5) {
+        state.xp = getXpForLevel(5);
+        return;
+      }
+      state.xp += amount;
+      while (state.cafeLevel < 5 && state.xp >= getXpForLevel(state.cafeLevel)) {
+        state.xp -= getXpForLevel(state.cafeLevel);
+        state.cafeLevel++;
+        Sound.playFanfare();
+        camera.shake = 10;
+        spawnConfetti(player.x, player.y, 24);
+        spawnFloatingText(player.x, player.y - 55, `⭐ SEVİYE ${state.cafeLevel}!`, '#ffca28', 22);
+        showToast(`⭐ Kafe Seviye ${state.cafeLevel} Oldu! Bahşiş +%20!`);
+      }
+      updateHUD();
+    }
+
+    // Upgrade Pads Definition
+    function getPads() {
+      const pads = [
+        {
+          id: 'speedCap', x: 965, y: 215, r: 44,
+          label: 'Hız & Kapasite', sub: `Sv.${state.upgrades.speedCapLevel + 1}`,
+          cost: 45 + state.upgrades.speedCapLevel * 60,
+          maxed: state.upgrades.speedCapLevel >= 5, color: '#38bdf8'
+        },
+        {
+          id: 'barista', x: 965, y: 335, r: 44,
+          label: 'Yardımcı Barista', sub: `${state.upgrades.baristaLevel}/3`,
+          cost: 650 + state.upgrades.baristaLevel * 4200,
+          maxed: state.upgrades.baristaLevel >= 3, color: '#a855f7'
+        },
+        {
+          id: 'cashier', x: 965, y: 455, r: 44,
+          label: 'Otomatik Kasiyer', sub: 'Kasa Otomasyonu',
+          cost: 1050,
+          maxed: state.upgrades.cashierUnlocked, color: '#22c55e'
+        },
+        {
+          id: 'machineSpeed', x: 965, y: 575, r: 44,
+          label: 'Makine Hızı', sub: `Sv.${state.upgrades.machineSpeedLevel + 1}`,
+          cost: 70 + state.upgrades.machineSpeedLevel * 85,
+          maxed: state.upgrades.machineSpeedLevel >= 4, color: '#f97316'
+        },
+        {
+          id: 'croissant', x: 520, y: 215, r: 46,
+          label: 'Kruvasan Fırını', sub: 'Yeni Ürün ($26)',
+          cost: 3150,
+          maxed: state.upgrades.croissantUnlocked || stageOf()<1, hiddenWhenMaxed: true, color: '#f59e0b'
+        },
+        {
+          id: 'iced', x: 790, y: 215, r: 46,
+          label: 'Buzlu Kahve Barı', sub: 'VIP Ürün ($38)',
+          cost: 40000,
+          maxed: state.upgrades.icedUnlocked || stageOf()<2, hiddenWhenMaxed: true, color: '#06b6d4'
+        }
+      ];
+
+      // Table unlock pads
+      const tableCosts = [5500, 11000, 17500, 25000];
+      tables.forEach((t, idx) => {
+        if (stageOf()>=(t.stage||3) && !state.upgrades.tables[idx]) {
+          // Only show next 2 tables to keep floor clean
+          const unlockedCount = state.upgrades.tables.filter(Boolean).length;
+          if (t.stage || idx <= unlockedCount + 1) {
+            pads.push({
+              id: `table_${idx}`, x: t.x, y: t.y, r: 44,
+              label: `VIP Masa ${idx + 1}`, sub: 'Oturma + Bahşiş',
+              cost: tableCosts[idx] || 8400*(t.stage + idx - 3),
+              maxed: false, hiddenWhenMaxed: true, color: '#ec4899'
+            });
+          }
+        }
+      });
+
+      return campaignPads(pads);
+    }
+
+    // Solid AABB Colliders (for strict Circle-vs-AABB resolution)
+    function getColliders() {
+      const list = [
+        // Main Serving Counter
+        { x: counter.x - counter.w / 2, y: counter.y - counter.h / 2, w: counter.w, h: counter.h },
+        // Espresso Machine
+        { x: stations.coffee.x - 54, y: stations.coffee.y - 32, w: 108, h: 64 }
+      ];
+      if (state.upgrades.croissantUnlocked) {
+        list.push({ x: stations.croissant.x - 54, y: stations.croissant.y - 32, w: 108, h: 64 });
+      }
+      if (state.upgrades.icedUnlocked) {
+        list.push({ x: stations.iced.x - 54, y: stations.iced.y - 32, w: 108, h: 64 });
+      }
+      for (const station of Object.values(stations)) {
+        if (station.stage && station.unlocked()) list.push({x:station.x-station.w/2,y:station.y-station.h/2,w:station.w,h:station.h});
+      }
+      tables.forEach((t, idx) => {
+        if (stageOf()>=(t.stage||0) && state.upgrades.tables[idx]) {
+          list.push({ x: t.x - 32, y: t.y - 32, w: 64, h: 64 });
+        }
+      });
+      return list;
+    }
+
+    function resolveCollisions(entity) {
+      // World bounds
+      entity.x = Math.max(WORLD.left + entity.radius, Math.min(WORLD.right - entity.radius, entity.x));
+      entity.y = Math.max(WORLD.top + entity.radius, Math.min(WORLD.bottom - entity.radius, entity.y));
+
+      // Circle vs AABB
+      const colliders = getColliders();
+      for (const box of colliders) {
+        const closestX = Math.max(box.x, Math.min(entity.x, box.x + box.w));
+        const closestY = Math.max(box.y, Math.min(entity.y, box.y + box.h));
+        const dx = entity.x - closestX;
+        const dy = entity.y - closestY;
+        const distSq = dx * dx + dy * dy;
+
+        if (distSq < entity.radius * entity.radius) {
+          const dist = Math.sqrt(distSq);
+          if (dist > 0.0001) {
+            const overlap = entity.radius - dist;
+            entity.x += (dx / dist) * overlap;
+            entity.y += (dy / dist) * overlap;
+          } else {
+            // Inside box fallback: push out along nearest edge
+            const dLeft = Math.abs(entity.x - box.x);
+            const dRight = Math.abs(entity.x - (box.x + box.w));
+            const dTop = Math.abs(entity.y - box.y);
+            const dBot = Math.abs(entity.y - (box.y + box.h));
+            const m = Math.min(dLeft, dRight, dTop, dBot);
+            if (m === dLeft) entity.x = box.x - entity.radius;
+            else if (m === dRight) entity.x = box.x + box.w + entity.radius;
+            else if (m === dTop) entity.y = box.y - entity.radius;
+            else entity.y = box.y + box.h + entity.radius;
+          }
+        }
+      }
+    }
+
+    // Route agents around the same solid furniture the player collides with.
+    const movementRoutes = new WeakMap();
+
+    function routeIsClear(from, to, obstacles) {
+      return obstacles.every(box => {
+        let near = 0, far = 1;
+        for (const [axis, min, max] of [['x', box.left, box.right], ['y', box.top, box.bottom]]) {
+          const delta = to[axis] - from[axis];
+          if (Math.abs(delta) < .001) {
+            if (from[axis] <= min || from[axis] >= max) return true;
+            continue;
+          }
+          const one = (min - from[axis]) / delta;
+          const two = (max - from[axis]) / delta;
+          near = Math.max(near, Math.min(one, two));
+          far = Math.min(far, Math.max(one, two));
+          if (near >= far) return true;
+        }
+        return false;
+      });
+    }
+
+    function moveWithWaypoints(entity, tx, ty, speed, dt) {
+      const goal = { x: tx, y: ty };
+      if (Math.hypot(tx - entity.x, ty - entity.y) < 5) return true;
+      const margin = entity.radius + 2;
+      const left=Math.min(entity.x,tx)-180, right=Math.max(entity.x,tx)+180;
+      const obstacles = getColliders().filter(box=>box.x+box.w>=left&&box.x<=right).map(box => ({
+        left: box.x - margin, right: box.x + box.w + margin,
+        top: box.y - margin, bottom: box.y + box.h + margin
+      }));
+      let waypoint = goal;
+      if (!routeIsClear(entity, goal, obstacles)) {
+        let route = movementRoutes.get(entity);
+        if (route && route.x===tx && route.y===ty && !route.path.length && route.retry>0) {
+          route.retry-=dt;
+          return false;
+        }
+        if (!route || route.x !== tx || route.y !== ty || !route.path.length || !routeIsClear(entity, route.path[0], obstacles)) {
+          const nodes = [entity, goal];
+          for (const box of obstacles) {
+            for (const x of [box.left - 3, box.right + 3]) {
+              for (const y of [box.top - 3, box.bottom + 3]) {
+                if (x > WORLD.left + margin && x < WORLD.right - margin && y > WORLD.top + margin && y < WORLD.bottom - margin) {
+                  nodes.push({ x, y });
+                }
+              }
+            }
+          }
+          const distances = nodes.map(() => Infinity);
+          const previous = nodes.map(() => -1);
+          const remaining = new Set(nodes.map((_, index) => index));
+          distances[0] = 0;
+          while (remaining.size) {
+            let nearest = -1;
+            for (const index of remaining) {
+              if (nearest < 0 || distances[index] < distances[nearest]) nearest = index;
+            }
+            if (nearest === 1 || !Number.isFinite(distances[nearest])) break;
+            remaining.delete(nearest);
+            for (const index of remaining) {
+              const distance = distances[nearest] + Math.hypot(nodes[index].x - nodes[nearest].x, nodes[index].y - nodes[nearest].y);
+              if (distance < distances[index] && routeIsClear(nodes[nearest], nodes[index], obstacles)) {
+                distances[index] = distance;
+                previous[index] = nearest;
+              }
+            }
+          }
+          const path = [];
+          for (let index = 1; previous[index] >= 0; index = previous[index]) path.unshift(nodes[index]);
+          route = { x: tx, y: ty, path, retry:.35 };
+          movementRoutes.set(entity, route);
+        }
+        if (!route.path.length) return false;
+        if (Math.hypot(route.path[0].x - entity.x, route.path[0].y - entity.y) < 3) route.path.shift();
+        waypoint = route.path[0] || goal;
+      } else {
+        movementRoutes.delete(entity);
+      }
+
+      const dx = waypoint.x - entity.x, dy = waypoint.y - entity.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance < .01) return false;
+      const movement = Math.min(distance, speed * dt);
+      entity.x += dx / distance * movement;
+      entity.y += dy / distance * movement;
+      entity.facing = Math.atan2(dy, dx);
+      entity.walkCycle += dt * 9;
+      resolveCollisions(entity);
+      return false;
+    }
+
+    // Input (Keyboard + Floating Touch/Mouse Joystick)
+    const keys = {};
+    const joystick = { active: false, id: null, ox: 0, oy: 0, cx: 0, cy: 0, dx: 0, dy: 0, maxR: 54 };
+
+    window.addEventListener('keydown', (e) => { keys[e.code] = true; Sound.init(); });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!Cafe.running) return;
+      Sound.init();
+      if (joystick.active) return;
+      joystick.active = true;
+      joystick.id = e.pointerId;
+      joystick.ox = joystick.cx = e.clientX;
+      joystick.oy = joystick.cy = e.clientY;
+      joystick.dx = joystick.dy = 0;
+      canvas.setPointerCapture(e.pointerId);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!joystick.active || e.pointerId !== joystick.id) return;
+      const dx = e.clientX - joystick.ox;
+      const dy = e.clientY - joystick.oy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > joystick.maxR) {
+        joystick.cx = joystick.ox + (dx / dist) * joystick.maxR;
+        joystick.cy = joystick.oy + (dy / dist) * joystick.maxR;
+      } else {
+        joystick.cx = e.clientX;
+        joystick.cy = e.clientY;
+      }
+      if (dist > 6) {
+        const mag = Math.min(1, dist / joystick.maxR);
+        joystick.dx = (dx / dist) * mag;
+        joystick.dy = (dy / dist) * mag;
+      } else {
+        joystick.dx = joystick.dy = 0;
+      }
+    });
+
+    function releaseJoystick(e) {
+      if (!joystick.active || e.pointerId !== joystick.id) return;
+      joystick.active = false;
+      joystick.id = null;
+      joystick.dx = joystick.dy = 0;
+    }
+    canvas.addEventListener('pointerup', releaseJoystick);
+    canvas.addEventListener('pointercancel', releaseJoystick);
+
+    // Responsive Canvas
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, Cafe.quality()==='low'?1.4:2);
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const sx = window.innerWidth / 960;
+      const sy = window.innerHeight / 680;
+      camera.zoom = sx < .72 && window.innerHeight > window.innerWidth ? Math.max(.62, sx * 1.62) : Math.min(1.18,Math.min(sx,sy));
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    // Save / Load
+    const SESSION_KEY = 'gnd.cafe.checkpoint.v1';
+
+    function captureWorld() {
+      return {
+        player: { ...player, vx: 0, vy: 0 },
+        workers, cashBills, customerSpawnTimer, orderEntropy, boosts, registerProgress: register.ringProgress,
+        stations: Object.fromEntries(Object.entries(stations).map(([type, item]) => [type, { items: item.items, timer: item.timer }])),
+        trays: Object.fromEntries(Object.entries(counter.trays).map(([type, item]) => [type, item.items])),
+        tables: tables.map(({ state, cleanProgress, tipAmount, occupant }) => ({ state, cleanProgress, tipAmount, occupant: customers.indexOf(occupant) })),
+        customers: customers.map(({ tableRef, ...customer }) => ({ ...customer, tableIndex: tables.indexOf(tableRef) }))
+      };
+    }
+
+    function migratePaymentPrices() {
+      if (!state.economyRevision) {
+        for (const pad of getPads().filter(item=>['expansion','barista','cashier','croissant'].includes(item.id))) {
+          const paid=state.padProgress[pad.id]||0;
+          if(pad.cost>0&&paid>=pad.cost) {
+            const excess=paid-pad.cost+1;
+            state.padProgress[pad.id]=paid-excess;
+            state.cash=Math.min(MAX_BALANCE,state.cash+excess);
+          }
+        }
+        state.economyRevision=1;
+      }
+    }
+
+    function settleOfflineIncome() {
+      const now=Date.now(), saved=Number(state.savedAt);
+      if (!saved || now<saved || now-saved<120000) return;
+      const seconds=Math.min(8*3600,(now-saved)/1000);
+      const active=Number(state.upgrades.cashierUnlocked)*Math.min(3,state.upgrades.baristaLevel)*2;
+      const branches=Object.entries(state.branches||{}).filter(([id])=>Number(id)!==state.branch).reduce((sum,[,branch])=>sum+Math.min(7,branch.automation||0),0);
+      const amount=Math.floor(seconds*(active+branches)*.08);
+      if (amount<=0) return;
+      try {
+        const claimed=Number(localStorage.getItem(SESSION_KEY+'.offline')||0);
+        if (claimed>=saved) return;
+        localStorage.setItem(SESSION_KEY+'.offline',String(now));
+        state.cash=Math.min(MAX_BALANCE,state.cash+amount);
+        saveGame();
+      } catch {}
+    }
+
+    function migrateEconomy() {
+      const legacyKitchen = Math.max(0, Math.min(4, Math.floor(Number(state.upgrades.kitchenLevel) || 0)));
+      if (!legacyKitchen && !state.padProgress.kitchen && !workers.some(worker => worker.role === 'kitchen')) return;
+      const refund = legacyKitchen * 70 + 85 * legacyKitchen * (legacyKitchen - 1) / 2;
+      state.cash += refund + (state.padProgress.kitchen || 0);
+      delete state.padProgress.kitchen;
+      state.upgrades.kitchenLevel = 0;
+      for (const worker of workers.filter(item => item.role === 'kitchen')) {
+        for (const item of worker.stack) stations[item].items.push(item);
+      }
+      workers = workers.filter(item => item.role !== 'kitchen');
+    }
+
+    function restoreWorld(world) {
+      Object.assign(player, world.player, { vx: 0, vy: 0 });
+      workers = world.workers.map(worker => ({ radius: 18, ...worker }));
+      cashBills = world.cashBills;
+      customerSpawnTimer = world.customerSpawnTimer;
+      if(Number.isInteger(world.orderEntropy))orderEntropy=world.orderEntropy>>>0;
+      Object.assign(boosts, world.boosts);
+      register.ringProgress = world.registerProgress;
+      for (const [type, item] of Object.entries(stations)) {
+        Object.assign(item, world.stations[type] || {items:[],timer:0});
+        counter.trays[type].items = world.trays[type] || [];
+      }
+      customers = world.customers.map(({ tableIndex, ...customer }) => ({ ...customer, tableRef: tables[tableIndex] || null }));
+      tables.forEach((table,index)=>{
+        Object.assign(table,{state:'empty',occupant:null,cleanProgress:0,tipAmount:0});
+        const saved=world.tables[index];
+        if (!saved) return;
+        const {occupant,...snapshot}=saved;
+        Object.assign(table,snapshot,{occupant:customers[occupant]||null});
+      });
+    }
+
+    function saveGame() {
+      try {
+        const last = localStorage.getItem(SESSION_KEY);
+        if (last) {
+          try { if (validCheckpoint(JSON.parse(last))) localStorage.setItem(SESSION_KEY + '.previous', last); } catch {}
+        }
+        state.savedAt=Date.now();
+        localStorage.setItem(SESSION_KEY, JSON.stringify({ version: 1, state, world: captureWorld() }));
+      } catch { /* Keep the previous checkpoint when storage is unavailable. */ }
+    }
+
+    function validCheckpoint(value) {
+      const w = value?.world;
+      
+      return value?.version === 1 && Number.isFinite(value?.state?.cash) && value?.state?.upgrades &&
+        Number.isFinite(w?.player?.x) && Number.isFinite(w.player.y) && Array.isArray(w.player.stack) &&
+        [w.workers, w.cashBills, w.customers, w.tables].every(Array.isArray) &&
+        (w.tables.length === 4 || w.tables.length === tables.length) && Number.isFinite(w.customerSpawnTimer) &&
+        ['coffee','croissant','iced'].every(type => Array.isArray(w.stations?.[type]?.items) && Array.isArray(w.trays?.[type])) &&
+        w.customers.every(customer => customer.order && (customer.state !== 'toTable' && customer.state !== 'eating' || tables[customer.tableIndex]));
+    }
+
+    function loadGame() {
+      for (const key of [SESSION_KEY, SESSION_KEY + '.previous']) {
+        try {
+          const checkpoint = JSON.parse(localStorage.getItem(key));
+          if (!validCheckpoint(checkpoint)) continue;
+          const parsed = checkpoint.state;
+          state = { ...defaultSave(), ...parsed, upgrades: { ...defaultSave().upgrades, ...parsed.upgrades } };
+          if (parsed.expansion==null) state.expansion=state.upgrades.tables?.some(Boolean)?3:state.upgrades.icedUnlocked?2:state.upgrades.croissantUnlocked?1:0;
+          state.expansion=Math.max(0,Math.min(9,Math.floor(Number(state.expansion)||0)));
+          state.branch=Math.max(0,Math.min(5,Math.floor(Number(state.branch)||0)));
+          installCatalog();
+          syncExpansion();
+          applyLayout();
+          restoreWorld(checkpoint.world);
+          migrateEconomy();
+          state.economyRevision=checkpoint.state.economyRevision||0;
+          migratePaymentPrices();
+          settleOfflineIncome();
+          updateHUD();
+          return;
+        } catch { /* Try the older checkpoint before falling back to the legacy save. */ }
+      }
+
+      try {
+        const parsed = JSON.parse(localStorage.getItem(SAVE_KEY));
+        if (parsed && Number.isFinite(parsed.cash)) {
+          const defaults = defaultSave();
+          state = { ...defaults, ...parsed, upgrades: { ...defaults.upgrades, ...parsed.upgrades } };
+          if (!Array.isArray(state.upgrades.tables)) state.upgrades.tables = defaults.upgrades.tables;
+        }
+      } catch { /* Use defaults when the legacy save cannot be parsed. */ }
+      if(state.upgrades.tables?.some(Boolean)) state.expansion=Math.max(stageOf(),3);
+      else if(state.upgrades.icedUnlocked) state.expansion=Math.max(stageOf(),2);
+      else if(state.upgrades.croissantUnlocked) state.expansion=Math.max(stageOf(),1);
+      installCatalog();
+      syncExpansion();
+      applyLayout();
+      migrateEconomy();
+      syncWorkers();
+      updateHUD();
+    }
+    setInterval(() => { if (Cafe.started) saveGame(); }, 5000);
+
+    btnGuide.addEventListener('click', () => {
+      showGuide = !showGuide;
+      btnGuide.style.opacity = showGuide ? '1' : '0.5';
+    });
+    btnSound.addEventListener('click', () => {
+      Sound.muted = !Sound.muted;
+      btnSound.textContent = Sound.muted ? '🔇' : '🔊';
+    });
+    btnReset.addEventListener('click', () => resetModal.classList.add('active'));
+    window.closeResetModal = () => resetModal.classList.remove('active');
+    window.confirmResetSave = () => {
+      localStorage.removeItem(SAVE_KEY);
+      localStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem(SESSION_KEY + '.previous');
+      state = defaultSave();
+      cashBills = []; customers = []; flyingItems = []; particles = []; shockwaves = [];
+      player.stack = []; player.x = 420; player.y = 300;
+      stations.coffee.items = ['coffee', 'coffee'];
+      stations.croissant.items = [];
+      stations.iced.items = [];
+      counter.trays.coffee.items = ['coffee'];
+      counter.trays.croissant.items = [];
+      counter.trays.iced.items = [];
+      tables.forEach(t => { t.state = 'empty'; t.occupant = null; t.cleanProgress = 0; });
+      boosts.doubleCash = 0; boosts.turboSpeed = 0;
+      syncWorkers();
+      updateHUD();
+      closeResetModal();
+      showToast('Kafe sıfırlandı!');
+    };
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2300);
+    }
+
+    // Rewarded Ad SDK Hook
+    let adPlaying = false;
+    window.triggerRewardedAd = function(type) {
+      if (adPlaying || !Cafe.running) return;
+      adPlaying = true;
+      Sound.init();
+      const cashAmt = getAdCashReward();
+      const labels = {
+        doubleCash: '2x GELİR (45 Saniye)',
+        turboSpeed: 'TURBO HIZ (45 Saniye)',
+        freeCash: `BEDAVA +$${cashAmt} Nakit`
+      };
+      adModalDesc.textContent = `Ödül: ${labels[type]} — SDK kancası hazır.`;
+      adProgressFill.style.width = '0%';
+      adModal.classList.add('active');
+
+      const duration = 2000;
+      const start = performance.now();
+      function tick(now) {
+        const pct = Math.min(1, (now - start) / duration);
+        adProgressFill.style.width = `${pct * 100}%`;
+        adCountdown.textContent = `${Math.max(0, (duration - (now - start)) / 1000).toFixed(1)}s`;
+        if (pct < 1) {
+          requestAnimationFrame(tick);
+        } else {
+          adModal.classList.remove('active');
+          adPlaying = false;
+          Sound.playFanfare();
+          if (type === 'doubleCash') {
+            boosts.doubleCash = Math.min(120, boosts.doubleCash + 45);
+            showToast('⚡ 2x GELİR Aktif! (45sn)');
+          } else if (type === 'turboSpeed') {
+            boosts.turboSpeed = Math.min(120, boosts.turboSpeed + 45);
+            showToast('🚀 TURBO HIZ Aktif! (45sn)');
+          } else if (type === 'freeCash') {
+            state.cash += cashAmt;
+            spawnFloatingText(player.x, player.y - 48, `+$${cashAmt}`, '#4ade80', 22);
+            showToast(`💵 +$${cashAmt} Hesabına Eklendi!`);
+          }
+          updateHUD();
+          saveGame();
+        }
+      }
+      requestAnimationFrame(tick);
+    };
+
+    // Sync AI Workers
+    function applyLayout() {
+      tables.forEach((table, index) => {
+        if(index<4) table.x = [245, 455, 245, 455][index] + (state.roomyLayout && index % 2 === 1 ? -48 : 0);
+      });
+    }
+
+    function syncWorkers() {
+      staffCatalog.forEach(([role],index)=>{
+        if (!state.team?.[role] || workers.some(worker=>worker.role===role)) return;
+        workers.push({role,x:340+index*22,y:290,radius:17,speed:150+index*8,capacity:3,
+          facing:0,walkCycle:0,stack:[],task:'idle',actionCD:0,idleX:340+index*22,idleY:290});
+      });
+      const targetBaristas = state.upgrades.baristaLevel;
+      const baristas = workers.filter(w => w.role === 'barista');
+      const hasCashier = workers.some(w => w.role === 'cashier');
+
+      if (baristas.length < targetBaristas) {
+        for (let i = baristas.length; i < targetBaristas; i++) {
+          workers.push({
+            role: 'barista',
+            x: 320 + i * 55, y: 295,
+            radius: 18, speed: 175 + i * 10, capacity: 3,
+            facing: Math.PI / 2, walkCycle: 0,
+            stack: [], task: 'idle', targetType: 'coffee', targetTable: null,
+            actionCD: 0, idleX: 330 + i * 65, idleY: 285
+          });
+        }
+      } else if (baristas.length > targetBaristas) {
+        workers = workers.filter(w => w.role !== 'barista');
+        for (let i = 0; i < targetBaristas; i++) {
+          workers.push({
+            role: 'barista', x: 320 + i * 55, y: 295,
+            radius: 18, speed: 175 + i * 10, capacity: 3,
+            facing: Math.PI / 2, walkCycle: 0,
+            stack: [], task: 'idle', targetType: 'coffee', targetTable: null,
+            actionCD: 0, idleX: 330 + i * 65, idleY: 285
+          });
+        }
+      }
+
+      if (state.upgrades.cashierUnlocked && !hasCashier) {
+        workers.push({
+          role: 'cashier',
+          x: register.zoneX, y: register.zoneY - 4,
+          radius: 18, speed: 160, capacity: 0,
+          facing: Math.PI / 2, walkCycle: 0, stack: []
+        });
+      } else if (!state.upgrades.cashierUnlocked && hasCashier) {
+        workers = workers.filter(w => w.role !== 'cashier');
+      }
+    }
+
+    // FX Helpers
+    function spawnFlyingItem(type, fx, fy, tx, ty, onArrive) {
+      flyingItems.push({ type, fx, fy, tx, ty, t: 0, dur: 0.24, onArrive });
+    }
+    function spawnFloatingText(x, y, text, color = '#4ade80', size = 18) {
+      floatingTexts.push({ x, y, text, color, size, life: 1.0, vy: -42 });
+    }
+    function addParticle(properties) {
+      const cap=Cafe.quality()==='low'?55:Cafe.quality()==='medium'?100:180;
+      if(particles.length>=cap)return;
+      particles.push(Object.assign(particlePool.pop() || {},properties));
+    }
+    function spawnConfetti(x, y, count = 18) {
+      const colors = ['#ffca28', '#4ade80', '#38bdf8', '#f472b6', '#a855f7'];
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 50 + Math.random() * 120;
+        addParticle({
+          x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 45,
+          life: 0.9 + Math.random() * 0.4, maxLife: 1.3,
+          size: 5 + Math.random() * 4, color: colors[i % colors.length], type: 'confetti'
+        });
+      }
+      shockwaves.push({ x, y, r: 10, maxR: 95, life: 1.0 });
+    }
+    function spawnSteam(x, y, color = 'rgba(255,255,255,0.45)') {
+      addParticle({
+        x: x + (Math.random() * 18 - 9), y,
+        vx: (Math.random() - 0.5) * 12, vy: -22 - Math.random() * 16,
+        life: 0.9, maxLife: 0.9, size: 5 + Math.random() * 4, color, type: 'steam'
+      });
+    }
+
+    // Drop 3D Stacked Cash Bills
+    function dropCashBills(amount, baseX = register.pileX, baseY = register.pileY) {
+      const total=Math.max(0,Math.min(MAX_BALANCE,Math.round(amount)));
+      if (!total) return;
+      const count=Math.min(6,Math.max(1,Math.ceil(total/12)));
+      const each=Math.floor(total/count);
+      for(let i=0;i<count;i++) {
+        const value=each+Number(i<total%count);
+        if (cashBills.length>=30) {
+          const bundle=cashBills[cashBills.length-1-i];
+          bundle.value=Math.min(MAX_BALANCE,bundle.value+value);
+          continue;
+        }
+        const index=cashBills.length;
+        cashBills.push({
+          x:baseX+(index%3-1)*18+(Math.random()*4-2),
+          y:baseY+(Math.floor(index/3)%2-.5)*14-Math.floor(index/6)*4,
+          value,magnet:false
+        });
+      }
+    }
+
+    // Spawn Customer (ONLY orders unlocked items!)
+    function orderReady(customer) {
+      return Object.entries(customer.order).every(([type, count]) => counter.trays[type].items.length >= count);
+    }
+
+    function spawnCustomer() {
+      const queued = customers.filter(c => c.state === 'queue');
+      const queueLimit=queueSlots.length+Math.floor(levelOf('guests')/4);
+      if (queued.length >= queueLimit) return;
+
+      const unlockedTypes = Object.values(stations).filter(station=>station.unlocked()).map(station=>station.type);
+      const profile = customerProfiles[Math.floor(orderRandom()*customerProfiles.length)];
+      const atmosphere=cafeAtmosphere();
+      const preferred = [...profile[4], ...branchDesigns[state.branch || 0][5], ...(atmosphere.rain?['tea','chocolate']:[]),
+        ...(atmosphere.event?['cheesecake','espresso','milkshake']:[])].filter(type=>unlockedTypes.includes(type));
+      const pool = preferred.length && orderRandom()<.52 ? preferred : unlockedTypes;
+
+      const wantType = pool[Math.floor(orderRandom()*pool.length)];
+      const wantCount = Math.min(getPlayerCapacity(),1+Math.floor(orderRandom()*profile[1]));
+      const car=stageOf()>=6 && orderRandom()<.16;
+      const group=profile[0]==='family'||profile[0]==='tourist'&&orderRandom()<.45;
+      const order={ [wantType]:wantCount };
+      if(unlockedTypes.length>1 && (group || atmosphere.event || profile[0]==='vip'&&orderRandom()<.55)){
+        const options=pool.filter(type=>type!==wantType);
+        const all=options.length?options:unlockedTypes.filter(type=>type!==wantType);
+        const extra=all[Math.floor(orderRandom()*all.length)];
+        if(extra) order[extra]=1;
+      }
+      const takeaway=car||profile[0]==='rush'||orderRandom()<.17;
+
+      const skins = ['#fde0c5', '#f3c69f', '#d99e73', '#8d5524'];
+      const hairs = ['#2c1e16', '#5a3825', '#d97706', '#1f2937', '#991b1b'];
+      const shirts = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'];
+
+      customers.push({
+        x: car?wingX(6)+490:705, y:car?590:WORLD.bottom+25,
+        vehicle:car, group,takeaway,look:Math.floor(Math.random()*4), radius: 19, speed: 125 + orderRandom() * 20,
+        facing: -Math.PI / 2, walkCycle: 0,
+        state: 'queue', // 'queue' | 'toTable' | 'eating' | 'leaving'
+        order, carryStack: [],
+        patience: 1.0, profile:profile[0], tolerance:profile[2], premium:profile[3],
+        tableRef: null, eatTimer: 0,
+        skin: skins[Math.floor(Math.random() * skins.length)],
+        hair: hairs[Math.floor(Math.random() * hairs.length)],
+        shirt: shirts[Math.floor(Math.random() * shirts.length)]
+      });
+    }
+
+    // Update HUD
+    function updateHUD() {
+      hudCashEl.textContent = `$${Math.floor(state.cash)}`;
+      hudLevelEl.textContent = `Sv. ${state.cafeLevel} · ${Cafe.t('İtibar','Rep')} ${Math.floor(state.reputation||0)}`;
+      hudStarsEl.textContent = '⭐'.repeat(state.cafeLevel);
+      const pct = state.cafeLevel >= 5 ? 100 : Math.min(100, (state.xp / getXpForLevel(state.cafeLevel)) * 100);
+      hudXpFillEl.style.width = `${pct}%`;
+      adCashLabelEl.textContent = `+$${getAdCashReward()}`;
+
+      let html = '';
+      if (boosts.doubleCash > 0) html += `<div class="boost-badge">⚡ 2x GELİR ${Math.ceil(boosts.doubleCash)}s</div>`;
+      if (boosts.turboSpeed > 0) html += `<div class="boost-badge" style="background:linear-gradient(135deg,#38bdf8,#0284c7);color:#fff;">🚀 TURBO ${Math.ceil(boosts.turboSpeed)}s</div>`;
+      boostTimersEl.innerHTML = html;
+    }
+
+    // Dynamic Guidance Objective
+    function getGuideObjective() {
+      const frontCust = customers.find(c => c.state === 'queue' && c.queueIdx === 0 && c.atSlot);
+      if (frontCust && !state.upgrades.cashierUnlocked) {
+        if (orderReady(frontCust)) {
+          return { text: Cafe.t('Kasaya geçip müşteriyi uğurla!', 'Head to the register to serve!'), x: register.zoneX, y: register.zoneY };
+        }
+      }
+      if (player.stack.length > 0) {
+        const topType = player.stack[player.stack.length - 1];
+        const tray = counter.trays[topType];
+        if (tray.items.length < getTrayCapacity()) {
+          return { text: Cafe.t('Ürünleri Servis Tezgahına koy!', 'Drop the products at the counter!'), x: tray.dropX, y: tray.dropY };
+        } else {
+          return { text: Cafe.t('Tezgah dolu! İstersen Çöp Kutusuna atabilirsin.', 'Counter full. Use the bin if needed.'), x: trashBin.x, y: trashBin.y };
+        }
+      }
+      if (cashBills.length > 0) {
+        return { text: Cafe.t('Kasadaki paraları topla!', 'Collect the cash at the register!'), x: register.pileX, y: register.pileY };
+      }
+      const dirtyTable = tables.find((t, i) => state.upgrades.tables[i] && t.state === 'dirty');
+      if (dirtyTable) {
+        return { text: Cafe.t('Kirli masayı temizle ve bahşişi al!', 'Clean the dirty table and collect a tip!'), x: dirtyTable.x, y: dirtyTable.y };
+      }
+      // Check affordable pad
+      const affordablePad = getPads().find(p => !p.maxed && state.cash >= (p.cost - (state.padProgress[p.id] || 0)));
+      if (affordablePad) {
+        return { text: Cafe.t('Yatırım alanında dur: ', 'Stand on the payment pad: ') + affordablePad.label, x: affordablePad.x, y: affordablePad.y };
+      }
+      return { text: Cafe.t('Espresso Makinesinden kahve al!', 'Pick up coffee at the espresso machine!'), x: stations.coffee.zoneX, y: stations.coffee.zoneY };
+    }
+
+    // =========================================================================
+    // MAIN UPDATE LOOP (60 FPS)
+    // =========================================================================
+    let steamTimer = 0;
+
+    function update(dt) {
+      if (adPlaying || !Cafe.running) return;
+      const previousClock=state.cafeClock||0;
+      state.cafeClock=previousClock+dt;
+      if(Math.floor(state.cafeClock)!==Math.floor(previousClock)) Cafe.weatherSound(cafeAtmosphere().rain);
+      if (Math.floor(state.cafeClock/42)>Math.floor(previousClock/42)) {
+        state.supplies=Math.min(100,(state.supplies||0)+34+(state.team.stocker?20:0));
+        if(stageOf()>=2) spawnFloatingText(wingX(2)+220,390,'Tedarik geldi','#fff2b9',19);
+      }
+      if (Math.floor(state.cafeClock/60)>Math.floor(previousClock/60)) {
+        const inactive=Object.entries(state.branches).filter(([id])=>Number(id)!==state.branch);
+        const income=inactive.reduce((sum,[,branch])=>sum+Math.min(7,branch.automation||0)*12,0);
+        if(income) state.cash=Math.min(MAX_BALANCE,state.cash+income);
+      }
+      for (const id of Object.keys(padCooldowns)) padCooldowns[id] = Math.max(0, padCooldowns[id] - dt);
+
+      // Boost timers
+      let bChanged = false;
+      if (boosts.doubleCash > 0) { boosts.doubleCash = Math.max(0, boosts.doubleCash - dt); bChanged = true; }
+      if (boosts.turboSpeed > 0) { boosts.turboSpeed = Math.max(0, boosts.turboSpeed - dt); bChanged = true; }
+      if (bChanged) updateHUD();
+
+      // Ambient steam / frost particles
+      steamTimer += dt;
+      if (steamTimer > 0.35) {
+        steamTimer = 0;
+        spawnSteam(stations.coffee.x, stations.coffee.y - 26, 'rgba(255,255,255,0.45)');
+        if (state.upgrades.croissantUnlocked) {
+          spawnSteam(stations.croissant.x, stations.croissant.y - 26, 'rgba(253,230,138,0.45)');
+        }
+        if (state.upgrades.icedUnlocked) {
+          spawnSteam(stations.iced.x, stations.iced.y - 26, 'rgba(186,230,253,0.55)');
+        }
+      }
+
+      // 1. Player Movement & Strict Collision
+      let mx = 0, my = 0;
+      if (keys['KeyW'] || keys['ArrowUp']) my -= 1;
+      if (keys['KeyS'] || keys['ArrowDown']) my += 1;
+      if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+      if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+
+      if (joystick.active && (joystick.dx !== 0 || joystick.dy !== 0)) {
+        mx = joystick.dx; my = joystick.dy;
+      } else if (mx !== 0 || my !== 0) {
+        const len = Math.hypot(mx, my);
+        mx /= len; my /= len;
+      }
+
+      footstepTime=Math.max(0,footstepTime-dt);
+      if((mx||my)&&!footstepTime){
+        footstepTime=.24;
+        Sound.playStep(state.branch===0||state.branch===4);
+      }
+      const spd = getPlayerSpeed();
+      player.vx = mx * spd;
+      player.vy = my * spd;
+      player.x += player.vx * dt;
+      player.y += player.vy * dt;
+      resolveCollisions(player);
+
+      if (Math.hypot(player.vx, player.vy) > 10) {
+        player.facing = Math.atan2(player.vy, player.vx);
+        player.walkCycle += dt * (boosts.turboSpeed > 0 ? 15 : 10);
+        player.swayX += (mx * -5 - player.swayX) * Math.min(1, dt * 8);
+      } else {
+        player.swayX += (0 - player.swayX) * Math.min(1, dt * 8);
+      }
+
+      // Camera smooth follow + shake decay
+      const tCamX = Math.max(230, Math.min(WORLD.width - 230, player.x));
+      const tCamY = Math.max(250, Math.min(WORLD.height - 250, player.y));
+      camera.x += (tCamX - camera.x) * Math.min(1, dt * 6);
+      camera.y += (tCamY - camera.y) * Math.min(1, dt * 6);
+      if (camera.shake > 0) camera.shake = Math.max(0, camera.shake - dt * 28);
+
+      // 2. Production Stations Auto-Produce
+      
+      Object.values(stations).forEach(st => {
+        if (!st.unlocked()) return;
+        if (st.items.length < getStationCapacity(st)) {
+          st.timer += dt;
+          const interval = getMachineInterval(st.baseInterval);
+          if (st.timer >= interval) {
+            if(st.stage===undefined || state.supplies>=1) {
+              st.timer = 0;
+              st.items.push(st.type);
+              if(st.stage!==undefined) state.supplies=Math.max(0,state.supplies-.22);
+            }
+          }
+        }
+      });
+
+      // 3. Player Pickup from Stations
+      player.pickupCD = Math.max(0, player.pickupCD - dt);
+      if (player.pickupCD <= 0 && player.stack.length < getPlayerCapacity()) {
+        for (const st of Object.values(stations)) {
+          if (!st.unlocked() || st.items.length === 0) continue;
+          if (Math.hypot(player.x - st.zoneX, player.y - st.zoneY) < st.zoneR + 12) {
+            const item = st.items.pop();
+            player.pickupCD = 0.13;
+            Sound.playPop((baked.has(item)?345:coldCups.has(item)?675:505) + Math.min(6,player.stack.length)*18);
+            player.stack.push(item);
+            spawnFlyingItem(item, st.x, st.y - 12, player.x, player.y - 22, null);
+            break;
+          }
+        }
+      }
+
+      // 4. Player Drop-off onto Matching Counter Tray
+      player.dropCD = Math.max(0, player.dropCD - dt);
+      const trayCap = getTrayCapacity();
+      if (player.dropCD <= 0 && player.stack.length > 0) {
+        for (const [type, tray] of Object.entries(counter.trays)) {
+          if (!stations[type].unlocked()) continue;
+          if (tray.items.length >= trayCap) continue;
+          if (Math.hypot(player.x - tray.dropX, player.y - tray.dropY) < tray.dropR + 12) {
+            const idx = player.stack.lastIndexOf(type);
+            if (idx !== -1) {
+              const [item] = player.stack.splice(idx, 1);
+              player.dropCD = 0.11;
+              Sound.playPop(420);
+              tray.items.push(item);
+              spawnFlyingItem(item, player.x, player.y - 20, tray.x, tray.y - 10, null);
+              break;
+            }
+          }
+        }
+      }
+
+      // 5. Trash Bin Discard
+      player.trashCD = Math.max(0, player.trashCD - dt);
+      if (player.trashCD <= 0 && player.stack.length > 0) {
+        if (Math.hypot(player.x - trashBin.x, player.y - trashBin.y) < trashBin.r + 16) {
+          const item = player.stack.pop();
+          player.trashCD = 0.16;
+          Sound.playPop(280);
+          spawnFlyingItem(item, player.x, player.y - 20, trashBin.x, trashBin.y - 6, null);
+        }
+      }
+
+      // 6. Cash Register Serving (Player OR Auto-Cashier)
+      const playerAtReg = Math.hypot(player.x - register.zoneX, player.y - register.zoneY) < register.zoneR + 10;
+      const cashierPresent = state.upgrades.cashierUnlocked || Boolean(state.team.manager);
+      const frontCust = customers.find(c => c.state === 'queue' && c.queueIdx === 0 && c.atSlot);
+
+      const vipTable = tables.find((table, index) => state.upgrades.tables[index] && table.state === 'empty' &&
+        Math.hypot(player.x - table.x, player.y - table.y) < table.r + 25);
+      const directTable = frontCust && !frontCust.vehicle && vipTable && Object.entries(frontCust.order).every(([type, count]) =>
+        player.stack.filter(item => item === type).length >= count);
+      const driveRegister = frontCust?.vehicle && Math.hypot(player.x-(wingX(6)+276),player.y-377)<67;
+      const counterOrder = frontCust && (playerAtReg || driveRegister || cashierPresent) && orderReady(frontCust);
+
+      if (counterOrder || directTable) {
+        register.ringProgress += dt / (register.ringDuration / (1+levelOf('register')*.04));
+        if (register.ringProgress >= 1) {
+          register.ringProgress = 0;
+          const prices = productPrices;
+          let orderValue = 0;
+          let itemCount = 0;
+          for (const [type, count] of Object.entries(frontCust.order)) {
+            const tray = counter.trays[type];
+            orderValue += prices[type] * count;
+            itemCount += count;
+            for (let index = 0; index < count; index++) {
+              const item = directTable ? player.stack.splice(player.stack.lastIndexOf(type), 1)[0] : tray.items.pop();
+              frontCust.carryStack.push(item);
+              spawnFlyingItem(item, directTable ? player.x : tray.x, directTable ? player.y - 20 : tray.y - 10,
+                directTable ? vipTable.x : frontCust.x, directTable ? vipTable.y : frontCust.y - 18, null);
+            }
+          }
+          const mult = getTipMultiplier() * (boosts.doubleCash > 0 ? 2 : 1);
+          const income=Math.round(orderValue*mult*(frontCust.premium || 1)*branchDesigns[state.branch || 0][4]);
+          state.lifetimeSales=(state.lifetimeSales||0)+1;
+          if(frontCust.profile==='regular') state.regularsServed=(state.regularsServed||0)+1;
+          frontCust.servedAt=state.cafeClock;
+          state.reputation=Math.min(100,(state.reputation||0)+Math.max(.02,frontCust.patience*.17));
+          const serviceBonus=1+stageOf()*.09;
+          dropCashBills(Math.round(income*serviceBonus), register.pileX, register.pileY);
+          Sound.playRegister();
+          addXP(12 * itemCount);
+
+          const freeTable = directTable ? vipTable : frontCust.takeaway || frontCust.vehicle ? null : tables.find((table, index) => state.upgrades.tables[index] && table.state === 'empty');
+          if (freeTable) {
+            freeTable.state = 'reserved';
+            freeTable.occupant = frontCust;
+            frontCust.tableRef = freeTable;
+            frontCust.state = 'toTable';
+          } else {
+            frontCust.state = 'leaving';
+          }
+        }
+      } else {
+        register.ringProgress = Math.max(0, register.ringProgress - dt * 2);
+      }
+
+      // 7. Customer Queue & Dining AI (Zero Freezing!)
+      customerSpawnTimer -= dt;
+      if (customerSpawnTimer <= 0) {
+        spawnCustomer();
+        customerSpawnTimer = Math.max(1.2, 3.2 - state.cafeLevel*.28 - stageOf()*.12 - (cafeAtmosphere().event ? .42 : 0));
+      }
+
+      // Dynamically assign clean queue indices every frame
+      const queuedList = customers.filter(c => c.state === 'queue');
+      queuedList.forEach((c, idx) => { c.queueIdx = idx; });
+
+      for (let i = customers.length - 1; i >= 0; i--) {
+        const c = customers[i];
+        if (c.state === 'queue') {
+          if (c.atSlot && c.tolerance) {
+            c.patience=Math.max(0,c.patience-dt/(c.tolerance+levelOf('guests')*2));
+            if (!c.patience) {
+              c.state='leaving';
+              state.reputation=Math.max(0,(state.reputation||0)-.12);
+              continue;
+            }
+          }
+          const slot = c.vehicle ? {x:wingX(6)+300+c.queueIdx*17,y:378+c.queueIdx*28} :
+            queueSlots[c.queueIdx] || {x:810+(c.queueIdx-5)%5*42,y:650-Math.floor((c.queueIdx-5)/5)*45};
+          const dist = Math.hypot(slot.x - c.x, slot.y - c.y);
+          if (dist > 5) {
+            c.x += ((slot.x - c.x) / dist) * c.speed * dt;
+            c.y += ((slot.y - c.y) / dist) * c.speed * dt;
+            c.facing = Math.atan2(slot.y - c.y, slot.x - c.x);
+            c.walkCycle += dt * 8;
+            c.atSlot = false;
+          } else {
+            c.facing = -Math.PI / 2;
+            c.atSlot = true;
+          }
+        } else if (c.state === 'toTable') {
+          const t = c.tableRef;
+          const arrived = moveWithWaypoints(c, t.x + t.r + c.radius + 7, t.y, c.speed, dt);
+          if (arrived) {
+            c.state = 'eating';
+            c.eatTimer = 4.8;
+            c.facing = -Math.PI / 2;
+            t.state = 'occupied';
+          }
+        } else if (c.state === 'eating') {
+          c.eatTimer -= dt;
+          if (c.eatTimer <= 0) {
+            const t = c.tableRef;
+            const tip = Math.round((12 + state.cafeLevel * 4) * (c.premium || 1) * getTipMultiplier() * (boosts.doubleCash > 0 ? 2 : 1));
+            t.state = 'dirty';
+            t.occupant = null;
+            t.tipAmount = tip;
+            t.cleanProgress = 0;
+            c.carryStack = [];
+            c.state = 'leaving';
+          }
+        } else if (c.state === 'leaving') {
+          const ex = c.x>1050?wingX(Math.min(stageOf(),Math.max(1,Math.floor((c.x-1050)/wingSpan)+1)))+wingSpan/2:705, ey = WORLD.bottom + 45;
+          const dist = Math.hypot(ex - c.x, ey - c.y);
+          if (dist > 14) {
+            c.x += ((ex - c.x) / dist) * (c.speed * 1.15) * dt;
+            c.y += ((ey - c.y) / dist) * (c.speed * 1.15) * dt;
+            c.facing = Math.atan2(ey - c.y, ex - c.x);
+            c.walkCycle += dt * 9;
+          } else {
+            customers.splice(i, 1);
+          }
+        }
+      }
+
+      // 8. Table Cleaning (Player or Barista Worker)
+      tables.forEach((t, idx) => {
+        if (!state.upgrades.tables[idx] || t.state !== 'dirty') return;
+        const playerNear = Math.hypot(player.x - t.x, player.y - t.y) < t.r + 42;
+        const workerNear = workers.some(w => ['barista','cleaner','waiter'].includes(w.role) && Math.hypot(w.x - t.x, w.y - t.y) < t.r + 42);
+        if (playerNear || workerNear) {
+          t.cleanProgress += dt / (.6/(1+levelOf('clean')*.05));
+          if (t.cleanProgress >= 1) {
+            t.cleanProgress = 0;
+            t.state = 'empty';
+            state.cash += t.tipAmount;
+            Sound.playCoin();
+            addXP(10);
+            spawnFloatingText(t.x, t.y - 36, `TEMİZLENDİ! +$${t.tipAmount}`, '#4ade80', 17);
+            updateHUD();
+          }
+        } else {
+          t.cleanProgress = Math.max(0, t.cleanProgress - dt);
+        }
+      });
+
+      // 9. Smart Worker AI (Stuck-Free)
+      for (const w of workers) {
+        if (w.role === 'cashier') {
+          w.x += (register.zoneX - w.x) * Math.min(1, dt * 6);
+          w.y += ((register.zoneY - 4) - w.y) * Math.min(1, dt * 6);
+          w.facing = Math.PI / 2;
+          continue;
+        }
+
+        w.actionCD = Math.max(0, w.actionCD - dt);
+
+        // Priority 1: Deliver held items
+        if (w.stack.length > 0) {
+          const itemType = w.stack[w.stack.length - 1];
+          const tray = counter.trays[itemType];
+          if (tray.items.length < trayCap) {
+            const arrived = moveWithWaypoints(w, tray.dropX, tray.dropY, w.speed*(1+levelOf('staffMove')*.017), dt);
+            if (arrived && w.actionCD <= 0) {
+              tray.items.push(w.stack.pop());
+              w.actionCD = 0.22;
+            }
+          } else {
+            // Tray full -> wait neatly at idle spot
+            moveWithWaypoints(w, w.idleX, w.idleY, w.speed*(1+levelOf('staffMove')*.017), dt);
+          }
+          continue;
+        }
+
+        const dirtyT = ['barista','cleaner','waiter'].includes(w.role) && tables.find((t, i) => state.upgrades.tables[i] && t.state === 'dirty');
+        if (dirtyT) {
+          w.task='clean';
+          moveWithWaypoints(w, dirtyT.x + dirtyT.r + w.radius + 7, dirtyT.y, w.speed*(1+levelOf('staffMove')*.017), dt);
+          continue;
+        }
+
+        if (w.role==='manager') {
+          const registerTarget={x:register.zoneX+65,y:register.zoneY-44};
+          moveWithWaypoints(w,registerTarget.x,registerTarget.y,w.speed,dt);
+          continue;
+        }
+        if (w.role==='cleaner') continue;
+
+        // Pick up from the station whose tray needs stock.
+        let bestType = null;
+        let lowestRatio = 1.0;
+        for (const st of Object.values(stations)) {
+          if (!st.unlocked() || st.items.length === 0) continue;
+          if (st.stage !== undefined && w.role==='barista' && st.stage>=4) continue;
+          if (w.role==='stocker' && (st.stage || 0)<2) continue;
+          if (w.role==='cook' && (st.stage || 0)<4) continue;
+          const assigned = workers.some(other=>other!==w&&other.targetType===st.type&&!other.stack.length&&other.task==='pickup');
+          if (assigned) continue;
+          const demand = frontCust?.order[st.type] || 0;
+          const ratio = (counter.trays[st.type].items.length-demand*.5) / trayCap;
+          if (ratio < lowestRatio) {
+            lowestRatio = ratio;
+            bestType = st.type;
+          }
+        }
+
+        if (bestType) {
+          const st = stations[bestType];
+          w.targetType=bestType; w.task='pickup';
+          const arrived = moveWithWaypoints(w, st.zoneX, st.zoneY, w.speed*(1+levelOf('staffMove')*.017), dt);
+          if (arrived && w.actionCD <= 0 && st.items.length > 0 && w.stack.length < w.capacity) {
+            w.stack.push(...st.items.splice(-Math.min(1+Math.floor(levelOf('staffCarry')/8),st.items.length)));
+            w.task='deliver';
+            w.actionCD = 0.22;
+          }
+          continue;
+        }
+
+        // Priority 4: Neat idle spot
+        w.task='idle';
+        moveWithWaypoints(w, w.idleX, w.idleY, w.speed*(1+levelOf('staffMove')*.017), dt);
+      }
+
+      // 10. Cash Bills Magnetic Collection
+      for (let i = cashBills.length - 1; i >= 0; i--) {
+        const b = cashBills[i];
+        const dist = Math.hypot(player.x - b.x, player.y - b.y);
+        if (dist < 110) b.magnet = true;
+        if (b.magnet) {
+          b.x += ((player.x - b.x) / Math.max(1, dist)) * 540 * dt;
+          b.y += ((player.y - b.y) / Math.max(1, dist)) * 540 * dt;
+          if (dist < 22) {
+            state.cash = Math.min(MAX_BALANCE,state.cash+b.value);
+            Sound.playCoin();
+            spawnFloatingText(player.x + (Math.random() * 18 - 9), player.y - 36, `+$${b.value}`, '#4ade80', 17);
+            cashBills.splice(i, 1);
+            updateHUD();
+          }
+        }
+      }
+
+      // 11. Incremental Floor Upgrade Pads
+      player.padTickCD = Math.max(0, player.padTickCD - dt);
+      const pads = getPads();
+      for (const pad of pads) {
+        if (pad.maxed || (padCooldowns[pad.id] || 0) > 0) continue;
+        if (Math.hypot(player.x - pad.x, player.y - pad.y) < pad.r + 14 && state.cash >= 1) {
+          if (player.padTickCD <= 0) {
+            const paid = state.padProgress[pad.id] || 0;
+            const rem = pad.cost - paid;
+            const step = Math.min(rem, Math.floor(state.cash), Math.max(1, Math.ceil(pad.cost / 24)));
+            if (step > 0) {
+              state.cash -= step;
+              state.padProgress[pad.id] = paid + step;
+              player.padTickCD = 0.045;
+              Sound.playTick(680 + (state.padProgress[pad.id] / pad.cost) * 320);
+              spawnFlyingItem('bill', player.x, player.y - 12, pad.x, pad.y, null);
+              updateHUD();
+
+              if (state.padProgress[pad.id] >= pad.cost) {
+                state.padProgress[pad.id] = 0;
+                padCooldowns[pad.id] = 0.8;
+                Sound.playFanfare();
+                camera.shake = 7;
+                spawnConfetti(pad.x, pad.y, 20);
+                addXP(40);
+
+                if (pad.id === 'speedCap') {
+                  state.upgrades.speedCapLevel++;
+                  spawnFloatingText(pad.x, pad.y - 36, 'Hız & Kapasite +1!', '#38bdf8', 20);
+                } else if (pad.id === 'barista') {
+                  state.upgrades.baristaLevel++;
+                  syncWorkers();
+                  spawnFloatingText(pad.x, pad.y - 36, 'Yeni Barista İşe Alındı!', '#c084fc', 20);
+                } else if (pad.id === 'cashier') {
+                  state.upgrades.cashierUnlocked = true;
+                  syncWorkers();
+                  spawnFloatingText(pad.x, pad.y - 36, 'Otomatik Kasiyer Aktif!', '#4ade80', 20);
+                } else if (pad.id === 'machineSpeed') {
+                  state.upgrades.machineSpeedLevel++;
+                  spawnFloatingText(pad.x, pad.y - 36, 'Makine Hızı +1!', '#fb923c', 20);
+                } else if (pad.id === 'croissant') {
+                  state.upgrades.croissantUnlocked = true;
+                  stations.croissant.items.push('croissant', 'croissant');
+                  spawnFloatingText(pad.x, pad.y - 36, 'Kruvasan Fırını Açıldı!', '#fbbf24', 21);
+                } else if (pad.id === 'iced') {
+                  state.upgrades.icedUnlocked = true;
+                  stations.iced.items.push('iced', 'iced');
+                  spawnFloatingText(pad.x, pad.y - 36, 'Buzlu Kahve Barı Açıldı!', '#38bdf8', 21);
+                } else if (pad.id.startsWith('table_')) {
+                  const tIdx = parseInt(pad.id.split('_')[1], 10);
+                  state.upgrades.tables[tIdx] = true;
+                  spawnFloatingText(pad.x, pad.y - 36, `VIP Masa ${tIdx + 1} Açıldı!`, '#f472b6', 21);
+                } else applyCampaignPurchase(pad.id);
+              }
+              saveGame();
+            }
+          }
+        }
+      }
+
+      // 12. Flying Items, Particles, Shockwaves, Floating Texts
+      for (let i = flyingItems.length - 1; i >= 0; i--) {
+        const f = flyingItems[i];
+        f.t += dt / f.dur;
+        if (f.t >= 1) { if (f.onArrive) f.onArrive(); flyingItems.splice(i, 1); }
+      }
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y += ft.vy * dt; ft.life -= dt * 1.05;
+        if (ft.life <= 0) floatingTexts.splice(i, 1);
+      }
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        if (p.type === 'confetti') p.vy += 180 * dt;
+        p.life -= dt;
+        if (p.life <= 0) {
+          const last=particles.pop();
+          if(i<particles.length)particles[i]=last;
+          particlePool.push(p);
+        }
+      }
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const sw = shockwaves[i];
+        sw.r += (sw.maxR - sw.r) * dt * 8;
+        sw.life -= dt * 2.2;
+        if (sw.life <= 0) shockwaves.splice(i, 1);
+      }
+
+      // Keep mobile agents from occupying the same small patch without moving seated guests.
+      const moving=[player,...workers.filter(worker=>worker.role!=='cashier'),
+        ...customers.filter(customer=>customer.state==='toTable'&&!customer.vehicle)];
+      for(let i=1;i<moving.length;i++){
+        const a=moving[i];
+        for(let j=0;j<i;j++){
+          const b=moving[j], dx=a.x-b.x, dy=a.y-b.y;
+          const limit=(a.radius+b.radius)*.68, distance=Math.hypot(dx,dy);
+          if(distance>=limit) continue;
+          const force=Math.min((limit-distance)*.18,46*dt);
+          a.x+=distance>.001?dx/distance*force:force;
+          a.y+=distance>.001?dy/distance*force:0;
+          resolveCollisions(a);
+        }
+      }
+      // Update Objective Text
+      objectiveRefresh-=dt;
+      if(objectiveRefresh<=0){
+        objectiveRefresh=.15;
+        objectiveTextEl.textContent=getGuideObjective().text;
+      }
+    }
+
+    // =========================================================================
+    // 2.5D RENDERING ENGINE
+    // =========================================================================
+    function roundRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+    }
+
+    function drawItem(type, x, y, scale = 1) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+      if (type === 'coffee') {
+        ctx.fillStyle = '#fff';
+        roundRect(-8, -10, 16, 18, 4); ctx.fill();
+        ctx.fillStyle = '#b45309';
+        ctx.fillRect(-8, -2, 16, 7);
+        ctx.fillStyle = '#3f2e26';
+        roundRect(-10, -13, 20, 5, 2); ctx.fill();
+      } else if (type === 'croissant') {
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath(); ctx.ellipse(0, 0, 12, 7.5, -0.15, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#92400e'; ctx.lineWidth = 1.8; ctx.stroke();
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath(); ctx.ellipse(-2, -2, 5, 2.2, -0.15, 0, Math.PI * 2); ctx.fill();
+      } else if (type === 'iced') {
+        ctx.fillStyle = '#e0f2fe';
+        roundRect(-8, -11, 16, 20, 4); ctx.fill();
+        ctx.fillStyle = '#78350f';
+        roundRect(-7, -4, 14, 12, 3); ctx.fill();
+        ctx.fillStyle = '#bae6fd';
+        ctx.beginPath(); ctx.arc(0, -11, 8, Math.PI, 0); ctx.fill();
+        ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(2, -19); ctx.lineTo(0, -11); ctx.stroke();
+      } else if (stations[type]?.icon) {
+        ctx.drawImage(productTile(type),-20,-20,40,40);
+      } else if (type === 'bill') {
+        ctx.fillStyle = '#22c55e';
+        roundRect(-9, -5, 18, 10, 2); ctx.fill();
+        ctx.strokeStyle = '#14532d'; ctx.lineWidth = 1.2; ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    const warmCups=new Set(['latte','cappuccino','tea','chocolate']);
+    const coldCups=new Set(['lemonade','juice','milkshake']);
+    const baked=new Set(['croissant','donut','cookie','cheesecake','muffin','waffle','pancake','sandwich','burger','fries']);
+    const productTiles=new Map();
+    function productTile(type) {
+      if(productTiles.has(type)) return productTiles.get(type);
+      const tile=document.createElement('canvas');
+      tile.width=80;tile.height=80;
+      const brush=tile.getContext('2d');
+      brush.setTransform(2,0,0,2,40,40);
+      drawCatalogProduct(type,stations[type].color,brush);
+      productTiles.set(type,tile);
+      return tile;
+    }
+    function drawCatalogProduct(type,color,ctx) {
+      const roundRect=(x,y,w,h,r)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);};
+      const ellipse=(x,y,w,h)=>{ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,Math.PI*2);ctx.fill();};
+      ctx.fillStyle='#37251d45';ellipse(0,9,13,4);
+      if(warmCups.has(type)){
+        ctx.fillStyle='#ede6d1';ellipse(0,5,13,7);
+        ctx.strokeStyle='#f8edda';ctx.lineWidth=3;ctx.beginPath();ctx.arc(7,-2,5,-1.55,1.55);ctx.stroke();
+        ctx.fillStyle=type==='tea'?'#f2cf91':'#f8ebd2';roundRect(-9,-9,18,14,6);ctx.fill();
+        ctx.fillStyle=color;ellipse(0,-8,8,3.5);
+        ctx.fillStyle='#f1dbc0';
+        if(type==='latte')ellipse(-1,-8,4,1.4);
+        if(type==='cappuccino'){ellipse(0,-9,5,2.3);ctx.fillStyle='#8c5432';ellipse(1,-9,1.2,1);}
+        if(type==='chocolate'){ctx.fillStyle='#fcdbb7';ellipse(-3,-9,1.7,1.5);ellipse(2,-8,2,1.4);}
+      } else if(coldCups.has(type)){
+        ctx.fillStyle='#e8f4ed';roundRect(-8,-10,16,19,4);ctx.fill();
+        ctx.fillStyle=color;roundRect(-6,-6,12,13,3);ctx.fill();
+        ctx.fillStyle='#fff9d0';ctx.fillRect(-4,-5,3,4);ctx.fillRect(1,-6,3,3);
+        ctx.strokeStyle=type==='lemonade'?'#769142':type==='juice'?'#ac5235':'#8b5a81';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(2,-10);ctx.lineTo(5,-17);ctx.stroke();
+        if(type==='lemonade'){ctx.fillStyle='#f4d984';ellipse(-6,-10,4,3);}
+        if(type==='milkshake'){ctx.fillStyle='#fdf0ed';ellipse(-1,-9,7,4);}
+      } else if(type==='iceCream'){
+        ctx.fillStyle='#ab7049';ctx.beginPath();ctx.moveTo(-7,-2);ctx.lineTo(7,-2);ctx.lineTo(0,13);ctx.closePath();ctx.fill();
+        ctx.fillStyle='#efaaa7';ellipse(-3,-6,6,6);ctx.fillStyle='#f9dfaa';ellipse(4,-9,6,6);
+      } else if(type==='fries'){
+        ctx.fillStyle='#efd280';for(let i=0;i<7;i++)ctx.fillRect(-8+i*2.5,-10+(i%3)*2,2,12);
+        ctx.fillStyle='#b64d37';roundRect(-9,-2,18,12,4);ctx.fill();
+        ctx.fillStyle='#f9dc90';ctx.fillRect(-2,1,4,5);
+      } else {
+        ctx.fillStyle='#f5e7c7';ellipse(0,6,14,6.2);
+        ctx.fillStyle=color;
+        if(type==='donut'){
+          ellipse(0,-2,11,7);ctx.fillStyle='#efe2bc';ellipse(0,-2,4,2.5);
+          ctx.fillStyle='#feedca';ctx.fillRect(-6,-5,2,1);ctx.fillRect(4,-3,2,1);
+        }else if(type==='cheesecake'||type==='sandwich'){
+          ctx.beginPath();ctx.moveTo(-11,4);ctx.lineTo(10,4);ctx.lineTo(5,-9);ctx.closePath();ctx.fill();
+          ctx.strokeStyle=type==='sandwich'?'#54734c':'#b26458';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-9,2);ctx.lineTo(9,2);ctx.stroke();
+        }else if(type==='burger'){
+          ctx.fillStyle='#cb8347';ellipse(0,4,11,4);ctx.fillStyle='#516e3b';ellipse(0,0,11,3);
+          ctx.fillStyle='#754d38';ellipse(0,-2,10,3);ctx.fillStyle='#d69c56';ellipse(0,-6,11,5);
+        }else if(type==='waffle'){
+          roundRect(-10,-8,20,15,4);ctx.fill();ctx.strokeStyle='#7d492d';ctx.lineWidth=1.15;
+          for(let z=-6;z<=6;z+=4){ctx.beginPath();ctx.moveTo(z,-6);ctx.lineTo(z,5);ctx.stroke();}
+          for(let z=-4;z<=4;z+=4){ctx.beginPath();ctx.moveTo(-8,z);ctx.lineTo(8,z);ctx.stroke();}
+        }else if(type==='muffin'){
+          ctx.fillStyle='#d79a66';roundRect(-8,-1,16,10,3);ctx.fill();ctx.fillStyle=color;ellipse(0,-4,10,6);
+        }else if(type==='pancake'){
+          ellipse(0,2,11,5);ctx.fillStyle='#d9a368';ellipse(0,-2,11,4);ctx.fillStyle='#f3d09a';ellipse(0,-6,10,4);
+          ctx.fillStyle='#faf0ba';ctx.fillRect(-2,-8,4,4);
+        }else{
+          ellipse(0,-2,10,7);ctx.fillStyle='#684332';ellipse(-3,-3,1.5,1.5);ellipse(4,-1,1.2,1.2);ellipse(1,-5,1.2,1.2);
+        }
+      }
+    }
+
+    function drawCharacter(c, isPlayer = false, role = 'customer') {
+      const bob = Math.sin(c.walkCycle) * 2.5 + Math.sin((state.cafeClock||0)*3+c.x)*.6;
+      const footSwing = Math.sin(c.walkCycle) * 5;
+
+      ctx.save();
+      ctx.translate(c.x, c.y);
+
+      // Boost Aura
+      if (isPlayer && (boosts.doubleCash > 0 || boosts.turboSpeed > 0)) {
+        const p = 1 + Math.sin(performance.now() * 0.008) * 0.08;
+        ctx.beginPath();
+        ctx.arc(0, 4, (c.radius + 13) * p, 0, Math.PI * 2);
+        ctx.fillStyle = boosts.turboSpeed > 0 ? 'rgba(56,189,248,0.28)' : 'rgba(255,202,40,0.28)';
+        ctx.fill();
+      }
+
+      // Drop Shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.26)';
+      ctx.beginPath();
+      ctx.ellipse(0, 14, c.radius * 0.95, c.radius * 0.45, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Animated Feet
+      ctx.fillStyle = '#291d18';
+      ctx.beginPath();
+      ctx.arc(-6, 10 + footSwing * 0.6, 4.5, 0, Math.PI * 2);
+      ctx.arc(6, 10 - footSwing * 0.6, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Body (Torso)
+      const suit=uniforms[role];
+      const shirt = isPlayer ? '#d28a42' : suit?.[0] || c.shirt || '#76796a';
+      ctx.fillStyle = shirt;
+      ctx.beginPath();
+      ctx.arc(0, bob, c.radius * 0.85, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.24)'; ctx.lineWidth = 2; ctx.stroke();
+
+      // Apron for Staff
+      if (isPlayer || suit) {
+        ctx.fillStyle = isPlayer ? '#584137' : '#211f26';
+        roundRect(-10, bob - 2, 20, 15, 5); ctx.fill();
+        ctx.fillStyle=suit?.[1]||'#f6db9f';roundRect(-4,bob+4,8,4,2);ctx.fill();
+      }
+
+      // Head
+      ctx.fillStyle = c.skin || '#fde0c5';
+      ctx.beginPath();
+      ctx.arc(0, -12 + bob, c.radius * 0.66, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.18)'; ctx.lineWidth = 1.5; ctx.stroke();
+
+      // Eyes
+      const eyeOffX = Math.cos(c.facing) * 3;
+      const eyeOffY = Math.sin(c.facing) * 2;
+      ctx.fillStyle = '#1f1612';
+      ctx.beginPath();
+      ctx.arc(-4.5 + eyeOffX, -13 + bob + eyeOffY, 2, 0, Math.PI * 2);
+      ctx.arc(4.5 + eyeOffX, -13 + bob + eyeOffY, 2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Hair / Cap
+      if (isPlayer || suit) {
+        ctx.fillStyle = isPlayer ? '#b36b34' : suit[1];
+        ctx.beginPath();
+        ctx.arc(0, -17 + bob, c.radius * 0.64, Math.PI, 0);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = c.hair || '#3f2e26';
+        ctx.beginPath();
+        ctx.arc(0, -16 + bob, c.radius * 0.65, Math.PI * 0.95, Math.PI * 2.05);
+        ctx.fill();
+      }
+
+      if(!suit&&!isPlayer){
+        ctx.strokeStyle=c.patience<.28?'#954249':'#714b43';ctx.lineWidth=1.5;
+        ctx.beginPath();ctx.arc(0,-8+bob,3,c.patience<.28?Math.PI:0,c.patience<.28?Math.PI*2:Math.PI);ctx.stroke();
+        if(c.look===1){ctx.strokeStyle='#635b4d';ctx.strokeRect(-8,-15+bob,16,4);}
+        if(c.look===2){ctx.fillStyle='#edf3b5';ctx.fillRect(-10,-16+bob,3,9);}
+        if(c.state==='eating'&&Math.sin((state.cafeClock||0)*5)>0)drawItem(c.carryStack[0],7,-6+bob,.48);
+      }
+      // Carried Stack with Spring Sway
+      const stack = c.stack || c.carryStack;
+      if (stack && stack.length > 0) {
+        const sway = isPlayer ? player.swayX : 0;
+        for (let i = 0; i < Math.min(8,stack.length); i++) {
+          drawItem(stack[i], 16 + sway * (i * 0.35), -6 - i * 10 + bob * 0.5, 0.85);
+        }
+      }
+
+      // Player Capacity Badge
+      if (isPlayer) {
+        const cap = getPlayerCapacity();
+        ctx.fillStyle = stack.length >= cap ? '#ef4444' : 'rgba(28,19,14,0.88)';
+        roundRect(-21, -45 + bob, 42, 17, 8); ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.font = '700 11px Fredoka, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${stack.length}/${cap}`, 0, -33 + bob);
+      }
+
+      ctx.restore();
+    }
+
+    function draw25DBox(x, y, w, h, topColor, frontColor, radius = 12) {
+      // Soft drop shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      roundRect(x - w / 2 + 4, y - h / 2 + 12, w, h, radius); ctx.fill();
+      // Extruded Front Face
+      ctx.fillStyle = frontColor;
+      roundRect(x - w / 2, y - h / 2 + 8, w, h, radius); ctx.fill();
+      // Top Surface
+      ctx.fillStyle = topColor;
+      roundRect(x - w / 2, y - h / 2 - 4, w, h - 6, radius); ctx.fill();
+    }
+
+    function render() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      if (!Cafe.visible) return;
+      const background = ctx.createLinearGradient(0, 0, 0, h);
+      background.addColorStop(0, '#20392e');
+      background.addColorStop(.5, '#191e16');
+      background.addColorStop(1, '#292018');
+      ctx.fillStyle = background;
+      ctx.fillRect(0, 0, w, h);
+
+      const atmosphere=cafeAtmosphere();
+      if (Cafe.quality() !== 'low' && atmosphere.rain) {
+        ctx.strokeStyle='#7fa9ba6b';ctx.lineWidth=1.25;
+        const phase=(state.cafeClock||0)*145;
+        for(let i=0;i<22;i++) {
+          const x=(i*137)%w,y=(i*71+phase)%h;
+          ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-6,y+13);ctx.stroke();
+        }
+      }
+      ctx.save();
+      const shakeX = camera.shake > 0 ? (Math.random() - 0.5) * camera.shake : 0;
+      const shakeY = camera.shake > 0 ? (Math.random() - 0.5) * camera.shake : 0;
+      if (h > w && w < 690 || stageOf()>0) {
+        const half = w / (2 * camera.zoom);
+        camera.x += (Math.min(WORLD.right - half, Math.max(WORLD.left + half, player.x)) - camera.x) * .13;
+      } else camera.x = 560;
+      ctx.translate(w / 2 + shakeX, h * .46 + shakeY);
+      ctx.scale(camera.zoom, camera.zoom);
+      ctx.translate(-camera.x, -camera.y);
+
+      const wingFixtures=[];
+      if (stageOf()>0) drawWings(camera.x-w/(2*camera.zoom)-100,camera.x+w/(2*camera.zoom)+100,wingFixtures);
+      if(camera.x-w/(2*camera.zoom)<1050) skyline(WORLD.left,-128,1050-WORLD.left,238);
+      // 1. Floor: Dining Area (Warm Oak Planks) & Kitchen (Checkered Tiles)
+      ctx.save();
+      roundRect(WORLD.left, WORLD.top, 1050 - WORLD.left, WORLD.bottom - WORLD.top, 24);
+      const floor = ctx.createLinearGradient(0, WORLD.top, 0, WORLD.bottom);
+      floor.addColorStop(0, '#e7bb84'); floor.addColorStop(1, '#bd8350');
+      ctx.fillStyle = floor;
+      ctx.fill();
+      ctx.clip();
+
+      if (Cafe.quality() !== 'low' && art.wood.complete && art.wood.naturalWidth) {
+        oakPattern ||= ctx.createPattern(art.wood,'repeat');
+        ctx.fillStyle=oakPattern;ctx.globalAlpha=.48;
+        ctx.fillRect(WORLD.left,WORLD.kitchenDividerY,1050-WORLD.left,WORLD.bottom-WORLD.kitchenDividerY);
+        ctx.globalAlpha=1;
+      }
+      // Dining hardwood planks
+      ctx.strokeStyle = 'rgba(139, 90, 43, 0.16)';
+      ctx.lineWidth = 2;
+      for (let py = WORLD.kitchenDividerY; py < WORLD.bottom; py += 28) {
+        ctx.beginPath(); ctx.moveTo(WORLD.left, py); ctx.lineTo(WORLD.right, py); ctx.stroke();
+      }
+
+      // Kitchen checkered tiles
+      ctx.fillStyle = '#eee0c6';
+      ctx.fillRect(WORLD.left, WORLD.top, 1050 - WORLD.left, WORLD.kitchenDividerY - WORLD.top);
+      ctx.fillStyle = 'rgba(49, 100, 78, 0.31)';
+      const ts = 44;
+      for (let gx = WORLD.left; gx < 1050; gx += ts) {
+        for (let gy = WORLD.top; gy < WORLD.kitchenDividerY; gy += ts) {
+          if ((Math.floor(gx / ts) + Math.floor(gy / ts)) % 2 === 0) {
+            ctx.fillRect(gx, gy, ts, ts);
+          }
+        }
+      }
+      ctx.restore();
+
+      // Top Cafe Wall (2.5D)
+      draw25DBox(560, WORLD.top - 16, 1050 - WORLD.left + 20, 44, '#6d4428', '#452814', 14);
+      ctx.fillStyle = '#213c30';
+      roundRect(420, WORLD.top - 32, 280, 32, 10); ctx.fill();
+      ctx.strokeStyle = '#ffca28'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#ffca28';
+      ctx.font = '700 18px Fredoka, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(Cafe.t('GND Kafe Telaşı', 'GND Cafe Rush'), 560, WORLD.top - 10);
+      ctx.fillStyle = '#ffe2ad'; ctx.font = '12px system-ui';
+      ctx.fillText('Gündoğdu Technologies', 560, WORLD.top + 15);
+
+      const lamp = ctx.createRadialGradient(560, 112, 10, 560, 112, 410);
+      lamp.addColorStop(0, '#ffbf662b'); lamp.addColorStop(1, '#ffbf6600');
+      ctx.fillStyle = lamp;
+      ctx.fillRect(WORLD.left, WORLD.top, WORLD.right - WORLD.left, 430);
+
+      [130, 875, 1015].forEach(x => {
+        ctx.fillStyle = '#423623';
+        roundRect(x - 17, WORLD.top + 18, 34, 19, 5); ctx.fill();
+        ctx.fillStyle = '#3c6650';
+        for (let i = 0; i < 5; i++) {
+          ctx.beginPath(); ctx.ellipse(x + (i - 2) * 8, WORLD.top + 17 - (i % 2) * 9, 9, 16, (i - 2) * .37, 0, 2 * Math.PI); ctx.fill();
+        }
+      });
+
+      [272, 510, 748].forEach(x => {
+        const warmth = ctx.createRadialGradient(x, 260, 6, x, 260, 132);
+        warmth.addColorStop(0, '#fed69b28');
+        warmth.addColorStop(1, '#fed69b00');
+        ctx.fillStyle = warmth;
+        ctx.fillRect(x - 132, 128, 264, 264);
+      });
+
+      [285, 520, 755].forEach(x => {
+        ctx.fillStyle = '#342818';
+        ctx.fillRect(x - 1, WORLD.top + 17, 2, 23);
+        ctx.fillStyle = '#a87542';
+        roundRect(x - 13, WORLD.top + 37, 26, 8, 4); ctx.fill();
+        ctx.fillStyle = '#ffe4a2';
+        roundRect(x - 9, WORLD.top + 43, 18, 4, 2); ctx.fill();
+      });
+
+      // Entrance Doormat
+      ctx.fillStyle = '#78350f';
+      roundRect(645, WORLD.bottom - 18, 120, 26, 8); ctx.fill();
+      ctx.fillStyle = '#fde68a';
+      ctx.font = '700 12px Fredoka, sans-serif';
+      ctx.fillText('HOŞ GELDİNİZ', 705, WORLD.bottom - 1);
+
+      if(Cafe.quality()==='high'||Cafe.quality()==='ultra'){
+        ctx.save();
+        ctx.globalCompositeOperation='screen';
+        for(const x of [250,550,850]){
+          const light=ctx.createRadialGradient(x,238,10,x,238,151);
+          light.addColorStop(0,atmosphere.night?'#c67e3c80':'#dcc16835');light.addColorStop(1,'#ffdc7c00');
+          ctx.fillStyle=light;ctx.fillRect(x-151,86,302,301);
+        }
+        ctx.restore();
+      }
+
+      // 2. Floor Action Zones
+      function drawZone(x, y, r, color, label) {
+        if(Math.abs(x-camera.x)>w/camera.zoom/2+r+20)return;
+        ctx.save();
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fillStyle = color + '22'; ctx.fill();
+        ctx.strokeStyle = color; ctx.lineWidth = 2.5;
+        ctx.setLineDash([7, 5]); ctx.stroke(); ctx.setLineDash([]);
+        if (label) {
+          ctx.fillStyle = '#451a03';
+          ctx.font = '700 11px Nunito, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(label, x, y + r + 13);
+        }
+        ctx.restore();
+      }
+
+      Object.values(stations).forEach(st => {
+        if (st.unlocked()) drawZone(st.zoneX, st.zoneY, st.zoneR, '#22c55e', `${st.label} AL`);
+      });
+      Object.entries(counter.trays).forEach(([type, tray]) => {
+        if (stations[type].unlocked()) drawZone(tray.dropX, tray.dropY, tray.dropR, '#38bdf8', 'TEZGAH');
+      });
+      drawZone(register.zoneX, register.zoneY, register.zoneR, '#ffca28', 'KASA');
+
+      // Trash Bin
+      ctx.save();
+      ctx.translate(trashBin.x, trashBin.y);
+      ctx.fillStyle = 'rgba(239,68,68,0.18)';
+      ctx.beginPath(); ctx.arc(0, 0, trashBin.r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#475569';
+      roundRect(-16, -18, 32, 34, 6); ctx.fill();
+      ctx.fillStyle = '#94a3b8';
+      roundRect(-19, -22, 38, 8, 3); ctx.fill();
+      ctx.fillStyle = '#ef4444';
+      ctx.font = '700 11px Nunito, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('ÇÖP', 0, 32);
+      ctx.restore();
+
+      // 3. Upgrade Floor Pads
+      for (const pad of getPads()) {
+        if (pad.maxed && pad.hiddenWhenMaxed || Math.abs(pad.x-camera.x)>w/camera.zoom/2+100) continue;
+        ctx.save();
+        ctx.translate(pad.x, pad.y);
+        const padFace=ctx.createLinearGradient(0,-38,0,38);
+        padFace.addColorStop(0,pad.maxed?'#42594b':'#353329');padFace.addColorStop(1,'#201a1b');
+        ctx.fillStyle = padFace;
+        roundRect(-54, -38, 108, 76, 16); ctx.fill();
+        ctx.strokeStyle = pad.maxed ? '#22c55e' : pad.color;
+        ctx.lineWidth = 2.8; ctx.stroke();
+
+        if (!pad.maxed) {
+          const prog = (state.padProgress[pad.id] || 0) / pad.cost;
+          ctx.fillStyle = 'rgba(255,255,255,0.14)';
+          roundRect(-42, 13, 84, 13, 6); ctx.fill();
+          ctx.fillStyle = pad.color;
+          roundRect(-42, 13, 84 * Math.min(1, prog), 13, 6); ctx.fill();
+        }
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fff';
+        ctx.font = '800 17px system-ui';
+        ctx.fillText(pad.label, 0, -15, 96);
+        ctx.fillStyle = '#fde68a';
+        ctx.font = '700 13px system-ui';
+        ctx.fillText(pad.maxed ? 'MAKSİMUM ✓' : pad.sub, 0, 2, 94);
+
+        if (!pad.maxed) {
+          const rem = Math.ceil(pad.cost - (state.padProgress[pad.id] || 0));
+          ctx.fillStyle = '#4ade80';
+          ctx.font = '800 16px system-ui';
+          ctx.fillText(`$${rem}`, 0, 24);
+        }
+        ctx.restore();
+      }
+
+      // 4. Depth-Sorted 2.5D Renderables (Machines, Counter, Tables, Characters)
+      const renderList = wingFixtures;
+
+      // Stations
+      Object.values(stations).forEach(st => {
+        if (!st.unlocked() || Math.abs(st.x-camera.x)>w/camera.zoom/2+145) return;
+        renderList.push({
+          y: st.y,
+          draw: () => {
+            if(drawFixture(fixtureType(st.type),st.x,st.y-16,st.w+47,106)) {
+              const progress=Math.min(1,st.timer/getMachineInterval(st.baseInterval));
+              const accent=fixtureType(st.type)===2?'#a9e8ec':fixtureType(st.type)===3?'#ffb45c':'#eed09a';
+              if(st.items.length<getStationCapacity(st)&&progress>0){
+                ctx.fillStyle=accent;
+                if(fixtureType(st.type)===0)ctx.fillRect(st.x-1,st.y-11,2,12*progress);
+                else { ctx.globalAlpha=.30;ctx.beginPath();ctx.ellipse(st.x,st.y-13,13+progress*9,6,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1; }
+              }
+              const advanced=levelOf('brew')>=6||state.upgrades.machineSpeedLevel>=2;
+              ctx.fillStyle=advanced?'#315b4d':'#312e26';
+              roundRect(st.x-39,st.y+18,78,7,3);ctx.fill();
+              ctx.fillStyle=advanced?'#a6e4b9':'#d9b775';
+              roundRect(st.x-38,st.y+19,76*progress,5,2);ctx.fill();
+              st.items.slice(-8).forEach((item,index)=>drawItem(item,st.x-31+(index%4)*20,st.y+7-Math.floor(index/4)*12,.62));
+              return;
+            }
+            const topC = st.color || (st.type === 'coffee' ? '#d97706' : (st.type === 'croissant' ? '#f59e0b' : '#0ea5e9'));
+            const frontC = st.stage ? '#34433c' : st.type === 'coffee' ? '#78350f' : (st.type === 'croissant' ? '#92400e' : '#0369a1');
+            draw25DBox(st.x, st.y, st.w, st.h, topC, frontC, 12);
+            const metal = ctx.createLinearGradient(st.x, st.y - 40, st.x, st.y + 24);
+            metal.addColorStop(0, st.type === 'coffee' ? '#fbd6a1' : '#f1dfc4');
+            metal.addColorStop(.53, st.type === 'coffee' ? '#ab643c' : '#6d5b47');
+            metal.addColorStop(1, '#302821');
+            ctx.fillStyle = metal;
+            roundRect(st.x - 46, st.y - 36, 92, 50, 9); ctx.fill();
+            ctx.fillStyle='rgba(255,253,225,.22)';
+            ctx.beginPath();ctx.moveTo(st.x-38,st.y-27);ctx.lineTo(st.x+24,st.y-27);ctx.lineTo(st.x+5,st.y-12);ctx.lineTo(st.x-38,st.y-12);ctx.fill();
+            ctx.fillStyle = '#252d27';
+            roundRect(st.x - 37, st.y - 27, 74, 27, 6); ctx.fill();
+            ctx.fillStyle = '#f2bb69';
+            for (let i = 0; i < 3; i++) {
+              ctx.beginPath(); ctx.arc(st.x + 16 + i * 8, st.y - 31, 1.6, 0, 2 * Math.PI); ctx.fill();
+            }
+            if (st.type === 'coffee') {
+              drawItem('coffee', st.x, st.y - 9, .8);
+              if (st.timer > .12 && st.items.length < getStationCapacity(st)) {
+                ctx.fillStyle = '#be783f';
+                ctx.fillRect(st.x - 1, st.y - 26, 2, 11);
+              }
+            } else if (st.type === 'croissant') {
+              ctx.fillStyle = '#efab515c';
+              roundRect(st.x - 32, st.y - 25, 64, 23, 5); ctx.fill();
+              drawItem('croissant', st.x, st.y - 12, .95);
+            } else drawItem(st.type, st.x, st.y - 13, .82);
+            // Progress bar
+            const interval = getMachineInterval(st.baseInterval);
+            const progress=Math.min(1,st.timer/interval);
+            if(st.items.length<getStationCapacity(st)&&progress>0) {
+              const backdrop=baked.has(st.type)?'#ffad5a':coldCups.has(st.type)||st.type==='iced'||st.type==='iceCream'?'#9ae0df':'#e6c899';
+              ctx.fillStyle=backdrop;ctx.globalAlpha=.10+progress*.20;
+              roundRect(st.x-34,st.y-26,68,26,5);ctx.fill();ctx.globalAlpha=1;
+              if(coldCups.has(st.type)||st.type==='iced'){
+                ctx.fillStyle='#d2f6f3';for(let ice=0;ice<4;ice++)ctx.fillRect(st.x-27+ice*12,st.y-23+((ice+progress*5)%3)*4,4,4);
+              }else if(warmCups.has(st.type)||st.type==='coffee'){
+                ctx.fillStyle='#bc8553';ctx.fillRect(st.x-1,st.y-24,2,12*progress);
+              }
+            }
+            if(levelOf('brew')>=6||state.upgrades.machineSpeedLevel>=2){
+              ctx.fillStyle=levelOf('brew')>=22?'#a3e7c3':'#f3c987';
+              roundRect(st.x-42,st.y-40,84,5,2);ctx.fill();
+              ctx.fillStyle='#31332c';roundRect(st.x+32,st.y-34,11,11,3);ctx.fill();
+              ctx.fillStyle='#a8ddb5';ctx.fillRect(st.x+35,st.y-31,5,3);
+            }
+            ctx.fillStyle = 'rgba(0,0,0,0.35)';
+            roundRect(st.x - 38, st.y + 16, 76, 7, 3); ctx.fill();
+            ctx.fillStyle = '#4ade80';
+            roundRect(st.x - 38, st.y + 16, 76 * Math.min(1, st.timer / interval), 7, 3); ctx.fill();
+            // Ready items
+            st.items.forEach((it, idx) => {
+              drawItem(it, st.x - 32 + (idx % 4) * 21, st.y - 12 - Math.floor(idx / 4) * 12, 0.85);
+            });
+          }
+        });
+      });
+
+      // Serving Counter + Trays + Cash Register
+      renderList.push({
+        y: counter.y,
+        draw: () => {
+          draw25DBox(counter.x, counter.y, counter.w, counter.h, '#f2c894', '#355244', 14);
+          ctx.strokeStyle = '#f0c77a74';
+          ctx.lineWidth = 1.4;
+          for (let x = counter.x - counter.w / 2 + 24; x < counter.x + counter.w / 2 - 18; x += 24) {
+            ctx.beginPath(); ctx.moveTo(x, counter.y + 11); ctx.lineTo(x, counter.y + 28); ctx.stroke();
+          }
+          // Trays
+          Object.entries(counter.trays).forEach(([type, tray]) => {
+            if (!stations[type].unlocked()) return;
+            ctx.fillStyle = 'rgba(120,53,15,0.22)';
+            roundRect(tray.x - 52, tray.y - 22, 104, 34, 8); ctx.fill();
+            tray.items.forEach((it, idx) => {
+              drawItem(it, tray.x - 34 + (idx % 4) * 22, tray.y - 8 - Math.floor(idx / 4) * 10, 0.82);
+            });
+          });
+          // Register Box
+          if(!drawFixture(7,register.x,register.y-12,77,67)) draw25DBox(register.x, register.y - 8, 56, 42, '#475569', '#1e293b', 10);
+          ctx.fillStyle = '#22c55e';
+          roundRect(register.x - 18, register.y - 22, 36, 14, 4); ctx.fill();
+          // Ring-up progress bar
+          if (register.ringProgress > 0) {
+            ctx.fillStyle = 'rgba(0,0,0,0.5)';
+            roundRect(register.x - 24, register.y - 42, 48, 8, 4); ctx.fill();
+            ctx.fillStyle = '#ffca28';
+            roundRect(register.x - 24, register.y - 42, 48 * register.ringProgress, 8, 4); ctx.fill();
+          }
+        }
+      });
+
+      // Unlocked VIP Tables
+      tables.forEach((t, idx) => {
+        if (!state.upgrades.tables[idx] || Math.abs(t.x-camera.x)>w/camera.zoom/2+145) return;
+        renderList.push({
+          y: t.y,
+          draw: () => {
+            if(drawFixture(5,t.x,t.y-5,98,88)) {
+              if(t.state==='occupied'||t.state==='dirty') drawItem('coffee',t.x,t.y-7,.69);
+              if(t.state==='dirty'){
+                ctx.fillStyle='#fee3a0';ctx.textAlign='center';ctx.font='800 15px system-ui';
+                ctx.fillText('TEMİZLE',t.x,t.y-28);
+              }
+              return;
+            }
+            // Chairs
+            ctx.fillStyle = '#92400e';
+            roundRect(t.x - 14, t.y + 22, 28, 16, 6); ctx.fill();
+            // Table 2.5D
+            ctx.fillStyle = 'rgba(0,0,0,0.22)';
+            ctx.beginPath(); ctx.ellipse(t.x, t.y + 14, 34, 20, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#654127';
+            ctx.beginPath(); ctx.arc(t.x, t.y + 5, 32, 0, Math.PI * 2); ctx.fill();
+            const oak = ctx.createLinearGradient(t.x - 28, t.y - 30, t.x + 28, t.y + 25);
+            oak.addColorStop(0, '#ffc581'); oak.addColorStop(1, '#ab6839');
+            ctx.fillStyle = oak;
+            ctx.beginPath(); ctx.arc(t.x, t.y - 2, 32, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#f5cc8b'; ctx.lineWidth = 2.5; ctx.stroke();
+
+            if (t.state === 'dirty') {
+              // Dirty cup icon + clean progress ring
+              drawItem('coffee', t.x, t.y - 4, 0.78);
+              ctx.fillStyle = '#ef4444';
+              ctx.font = '800 16px system-ui';
+              ctx.textAlign = 'center';
+              ctx.fillText('TEMİZLE!', t.x, t.y - 26);
+              if (t.cleanProgress > 0) {
+                ctx.beginPath();
+                ctx.arc(t.x, t.y - 2, 36, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * t.cleanProgress);
+                ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 5; ctx.stroke();
+              }
+            }
+          }
+        });
+      });
+
+      // Cash Bills Pile
+      cashBills.forEach(b => {
+        renderList.push({
+          y: b.y,
+          draw: () => drawItem('bill', b.x, b.y, 1.15)
+        });
+      });
+
+      // Player, Workers, Customers
+      renderList.push({ y: player.y, draw: () => drawCharacter(player, true, 'player') });
+      workers.filter(wk=>Math.abs(wk.x-camera.x)<w/camera.zoom/2+90).forEach(wk => renderList.push({ y: wk.y, draw: () => drawCharacter(wk, false, wk.role) }));
+      customers.forEach(c => {
+        if(Math.abs(c.x-camera.x)>w/camera.zoom/2+120)return;
+        renderList.push({
+          y: c.y,
+          draw: () => {
+            if(c.vehicle) {
+              draw25DBox(c.x,c.y,48,23,'#b47650','#5a4239',9);
+              ctx.fillStyle='#b7d6dd';roundRect(c.x-9,c.y-12,17,13,3);ctx.fill();
+            } else drawCharacter(c, false, 'customer');
+            if (c.state === 'queue') {
+              ctx.save();
+              ctx.translate(c.x, c.y - 52);
+              if (c.regular || c.group) {
+                ctx.textAlign = 'center';
+                ctx.font = 'bold 15px system-ui';
+                ctx.fillStyle = '#ffe4a4';
+                ctx.fillText(c.group ? Cafe.t('GRUP', 'GROUP') : Cafe.t('MÜDAVİM', 'REGULAR'), 0, -25);
+              }
+              const entries = Object.entries(c.order);
+              const width = entries.length * 45;
+              ctx.fillStyle = '#fff3da';
+              roundRect(-width / 2, -18, width, 32, 11); ctx.fill();
+              entries.forEach(([type, count], index) => {
+                const left = -width / 2 + 23 + index * 45;
+                drawItem(type, left - 6, -3, 0.77);
+                ctx.fillStyle = '#392417';
+                ctx.font = 'bold 15px system-ui';
+                ctx.textAlign = 'left';
+                ctx.fillText(count, left + 7, 3);
+              });
+              ctx.restore();
+            } else if (c.state === 'eating') {
+              ctx.fillStyle = 'rgba(0,0,0,0.45)';
+              roundRect(c.x - 20, c.y - 44, 40, 6, 3); ctx.fill();
+              ctx.fillStyle = '#4ade80';
+              roundRect(c.x - 20, c.y - 44, 40 * (1 - c.eatTimer / 4.8), 6, 3); ctx.fill();
+            }
+          }
+        });
+      });
+
+      renderList.sort((a, b) => a.y - b.y);
+      renderList.forEach(r => r.draw());
+
+      // 5. Flying Items
+      for (const f of flyingItems) {
+        const ix = f.fx + (f.tx - f.fx) * f.t;
+        const iy = f.fy + (f.ty - f.fy) * f.t - Math.sin(f.t * Math.PI) * 42;
+        drawItem(f.type, ix, iy, 0.95);
+      }
+
+      // 6. Guidance Chevron
+      if (showGuide) {
+        const g = getGuideObjective();
+        if (g.x !== null && Math.hypot(g.x - player.x, g.y - player.y) > 75) {
+          const ang = Math.atan2(g.y - player.y, g.x - player.x);
+          ctx.save();
+          ctx.translate(player.x + Math.cos(ang) * 52, player.y + Math.sin(ang) * 52);
+          ctx.rotate(ang);
+          ctx.fillStyle = '#ffca28';
+          ctx.beginPath();
+          ctx.moveTo(13, 0); ctx.lineTo(-7, -8); ctx.lineTo(-4, 0); ctx.lineTo(-7, 8);
+          ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = '#78350f'; ctx.lineWidth = 2; ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // 7. Shockwaves, Particles & Floating Texts
+      for (const sw of shockwaves) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, sw.life);
+        ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+        ctx.strokeStyle = '#ffca28'; ctx.lineWidth = 4; ctx.stroke();
+        ctx.restore();
+      }
+      for (const p of particles) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        if (p.type === 'confetti') {
+          ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size * 0.6);
+        } else {
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+      for (const ft of floatingTexts) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ft.life);
+        ctx.font = `700 ${ft.size}px Fredoka, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.65)';
+        ctx.strokeText(ft.text, ft.x, ft.y);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      }
+
+      ctx.restore();
+
+      // 8. Virtual Joystick Overlay
+      if (Cafe.quality()==='ultra') {
+        const rim=ctx.createRadialGradient(w*.49,h*.49,h*.22,w*.49,h*.49,h*.71);
+        rim.addColorStop(0,'#280e1400');rim.addColorStop(1,'#21172950');
+        ctx.fillStyle=rim;ctx.fillRect(0,0,w,h);
+      }
+      if (atmosphere.night) {
+        ctx.fillStyle='#19304d35';
+        ctx.fillRect(0,0,w,h);
+      }
+      if (joystick.active) {
+        ctx.save();
+        ctx.beginPath(); ctx.arc(joystick.ox, joystick.oy, joystick.maxR, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.beginPath(); ctx.arc(joystick.cx, joystick.cy, 22, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,202,40,0.88)'; ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // Fixed simulation at 60 Hz, with independent rendering.
+    const simulationStep = 1 / 60;
+    let lastTime = performance.now();
+    let accumulated = 0;
+    let renderedAt = -Infinity;
+    let nextDraw = 0;
+    let lastInterval = 0;
+    let frameSamples = [];
+    let measuredAt = performance.now();
+
+    function loop(now) {
+      const elapsed = (now - lastTime) / 1000;
+      lastTime = now;
+      if (Cafe.running && !document.hidden) {
+        accumulated = Math.min(2, accumulated + Math.max(0, elapsed));
+        let steps = 0;
+        while (accumulated + 1e-9 >= simulationStep && Cafe.running && steps++ < 12) {
+          update(simulationStep);
+          accumulated = Math.max(0, accumulated - simulationStep);
+        }
+      } else accumulated = 0;
+
+      const drawInterval = 1000 / Cafe.frameLimit();
+      if (drawInterval !== lastInterval) {
+        nextDraw = now;
+        lastInterval = drawInterval;
+      }
+      if (now + .75 >= nextDraw) {
+        if (Number.isFinite(renderedAt) && Cafe.running && elapsed < .25) frameSamples.push(now - renderedAt);
+        nextDraw += (Math.floor(Math.max(0, now - nextDraw) / drawInterval) + 1) * drawInterval;
+        renderedAt = now;
+        render();
+      }
+      if (now - measuredAt >= 5000) {
+        Cafe.reportFrames(frameSamples);
+        frameSamples = [];
+        measuredAt = now;
+      }
+      requestAnimationFrame(loop);
+    }
+
+    window.onload = function () {
+      resizeCanvas();
+      loadGame();
+      Cafe.mount();
+      requestAnimationFrame(loop);
+    };
+  </script>
+</body>
+</html>

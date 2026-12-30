@@ -1,0 +1,2 @@
+play/runtime/*.wasm
+play/games/**/*.pck

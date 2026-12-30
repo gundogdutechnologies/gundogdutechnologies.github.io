@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width,initial-scale=1" name="viewport"/>
+  <title>Tarayıcıda Oyna | GND Games — Gündoğdu Technologies</title>
+  <meta content="Gündoğdu Technologies oyunlarını kurulum gerektirmeden doğrudan tarayıcınızda ücretsiz oynayın." name="description"/>
+  <meta content="website" property="og:type"/>
+  <meta content="GND Web Player | Gündoğdu Technologies" property="og:title"/>
+  <meta content="Gündoğdu Technologies oyunlarını doğrudan tarayıcınızda oynayın." property="og:description"/>
+  <meta content="https://gundogdutechnologies.com/assets/referans-kompozisyon.webp" property="og:image"/>
+  <link href="https://gundogdutechnologies.com/tr/oyna/" rel="canonical"/>
+  <link href="https://gundogdutechnologies.com/en/oyna/" hreflang="en" rel="alternate"/>
+  <link href="../../favicon.ico" rel="icon"/>
+  <link href="../../gnd-new.css" rel="stylesheet"/>
+  <link href="../../gnd-v7.css" rel="stylesheet"/>
+  <link href="../../play/gnd-player.css" rel="stylesheet"/>
+</head>
+<body>
+  <header><div class="wrap nav"><a class="brand" href="../../tr/index.html"><img alt="Gündoğdu Technologies" src="../../assets/gnd-studio.svg"/></a><button aria-expanded="false" class="menu-toggle" type="button">Menü</button><nav><a href="../games/index.html">GND Games</a><a href="../web/index.html">GND Web</a><a href="../apps/index.html">GND Apps</a><a href="../kurumsal/index.html">Kurumsal</a><a href="../iletisim/index.html">İletişim</a><a href="../destek/index.html">Destek</a><a class="language" href="../../en/oyna/index.html">EN</a></nav></div></header>
+
+  <main id="main">
+    <div class="v8-play-wrap">
+      <aside class="v8-ad-slot v8-ad-side" aria-label="Sol Reklam Alanı">
+        <strong>160×600</strong>
+        <span>Reklam Alanı<br/>(AdSense Onayı Bekleniyor)</span>
+      </aside>
+
+      <div class="v8-stage-col">
+        <section class="v8-stage-shell">
+          <div class="v8-stage-bar">
+            <div class="v8-stage-title">
+              <h1 id="v8Title">GND Games</h1>
+              <span class="v8-badge" id="v8Version">v1.0</span>
+              <span class="v8-badge" id="v8Status">Web</span>
+            </div>
+            <a class="v8-btn" href="../games/index.html">← Kataloğa Dön</a>
+          </div>
+
+          <div class="v8-viewport" id="v8Viewport">
+            <div class="v8-loader" id="v8Loader">
+              <img alt="Gündoğdu Technologies" src="../../assets/gnd-studio.svg"/>
+              <div class="v8-progress-track"><div class="v8-progress-fill" id="v8ProgressFill"></div></div>
+              <span id="v8ProgressPct" style="font-size:13px;color:#ffb36b;font-weight:700;">18%</span>
+            </div>
+            <div class="v8-frame-box portrait" id="v8FrameBox">
+              <iframe id="v8Frame" title="GND Oyun Alanı" allow="fullscreen; gamepad; autoplay" allowfullscreen></iframe>
+            </div>
+          </div>
+
+          <div class="v8-controls">
+            <div class="v8-btn-group">
+              <button class="v8-btn v8-btn-primary" id="v8Fullscreen" type="button">⛶ Tam Ekran</button>
+              <button class="v8-btn" id="v8Restart" type="button">↻ Yeniden Başlat</button>
+            </div>
+            <div class="v8-btn-group">
+              <a class="v8-btn" id="v8PlayStoreLink" target="_blank" rel="noopener" style="display:none;">Google Play ↗</a>
+              <a class="v8-btn" id="v8SupportLink" href="../destek/index.html">GND Support</a>
+            </div>
+          </div>
+        </section>
+
+        <aside class="v8-ad-slot v8-ad-mobile" aria-label="Mobil Reklam Alanı">
+          <strong>320×100</strong>
+          <span>Reklam Alanı (AdSense Onayı Bekleniyor)</span>
+        </aside>
+
+        <section class="v8-info-card">
+          <strong>Oyun Hakkında</strong>
+          <p id="v8Desc"></p>
+          <div class="v8-meta-links">
+            <a id="v8PrivacyLink" href="../yasal/index.html">Gizlilik Politikası</a>
+            <a href="../games/index.html">Tüm GND Oyunları</a>
+          </div>
+        </section>
+      </div>
+
+      <aside class="v8-ad-slot v8-ad-side" aria-label="Sağ Reklam Alanı">
+        <strong>160×600</strong>
+        <span>Reklam Alanı<br/>(AdSense Onayı Bekleniyor)</span>
+      </aside>
+    </div>
+  </main>
+
+  <footer><div class="wrap"><div class="footer-brand"><img alt="GND" class="studio-footer-mark" src="../../assets/gnd-studio.svg"/><span>Gündoğdu Technologies</span></div><div class="footer-bottom">© <span data-year="">2026</span> Gündoğdu Technologies</div></div></footer>
+  <script src="../../play/gnd-player.js"></script>
+  <script>document.addEventListener("DOMContentLoaded", () => window.GNDWebPlayer.initPlayer("tr"));</script>
+</body>
+</html>
