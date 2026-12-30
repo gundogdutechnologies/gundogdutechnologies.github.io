@@ -1,0 +1,30 @@
+# Gündoğdu Technologies — GND WEB V11 Otomatik Sürüm & Önbellek Politikası
+
+/*.html
+  Cache-Control: no-cache, must-revalidate
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+/play/games/*/index.html
+  Cache-Control: no-cache, must-revalidate
+  X-Content-Type-Options: nosniff
+
+/play/*.json
+  Cache-Control: no-cache, must-revalidate
+  X-Content-Type-Options: nosniff
+
+/play/games/*/*.json
+  Cache-Control: no-cache, must-revalidate
+  X-Content-Type-Options: nosniff
+
+/play/runtime/*
+  Cache-Control: public, max-age=86400, must-revalidate
+  X-Content-Type-Options: nosniff
+
+/play/games/*/*.pck
+  Cache-Control: public, max-age=3600, must-revalidate
+  X-Content-Type-Options: nosniff
+
+/play/games/*/*.part*
+  Cache-Control: public, max-age=86400, must-revalidate
+  X-Content-Type-Options: nosniff
