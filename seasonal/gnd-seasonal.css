@@ -200,7 +200,8 @@ html[data-gnd-season]:not([data-gnd-season="standard"]) .hero > * {
 
 /* Integrated Seasonal Greeting inside .hero-copy (replaces detached notification box!) */
 .gnd-hero-greeting {
-  display: inline-flex;
+  display: flex;
+  width: fit-content;
   align-items: center;
   gap: 10px;
   margin-bottom: 16px;
