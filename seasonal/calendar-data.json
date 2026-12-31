@@ -1,14 +1,17 @@
 {
   "schema_version": 1,
   "system": "GND Dynamic Seasonal Theme System",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "timezone": "Europe/Istanbul",
   "mode": "auto",
   "manual_override": null,
   "animation_intensity": 1.0,
   "calendar_source": {
     "authority": "Diyanet İşleri Başkanlığı (Resmi Dini Günler Takvimi)",
-    "verified_years": [2026, 2027],
+    "verified_years": [
+      2026,
+      2027
+    ],
     "last_synced_utc": "2026-12-31T14:40:00Z",
     "official_url": "https://vakithesaplama.diyanet.gov.tr/dinigunler.php"
   },
@@ -63,8 +66,18 @@
       "priority": 30,
       "recurrence": "diyanet_verified",
       "windows": {
-        "2026": [{ "start": "2026-02-19", "end": "2026-03-16" }],
-        "2027": [{ "start": "2027-02-08", "end": "2027-03-05" }]
+        "2026": [
+          {
+            "start": "2026-02-19",
+            "end": "2026-03-16"
+          }
+        ],
+        "2027": [
+          {
+            "start": "2027-02-08",
+            "end": "2027-03-05"
+          }
+        ]
       },
       "effect": "lanterns",
       "decor": "ramazan_crescent",
@@ -100,12 +113,22 @@
       "recurrence": "diyanet_verified",
       "lead_days": 3,
       "windows": {
-        "2026": [{ "start": "2026-03-17", "end": "2026-03-22" }],
-        "2027": [{ "start": "2027-03-06", "end": "2027-03-11" }]
+        "2026": [
+          {
+            "start": "2026-03-17",
+            "end": "2026-03-22"
+          }
+        ],
+        "2027": [
+          {
+            "start": "2027-03-06",
+            "end": "2027-03-11"
+          }
+        ]
       },
       "effect": "gold_motes",
       "decor": "eid_ramazan",
-      "hero_asset": "/seasonal/assets/ramazan-hero.webp",
+      "hero_asset": "/seasonal/assets/ramazan-bayrami-hero.webp",
       "palette": {
         "accent": "#fbbf24",
         "accent2": "#fb923c",
@@ -137,12 +160,22 @@
       "recurrence": "diyanet_verified",
       "lead_days": 3,
       "windows": {
-        "2026": [{ "start": "2026-05-24", "end": "2026-05-30" }],
-        "2027": [{ "start": "2027-05-13", "end": "2027-05-19" }]
+        "2026": [
+          {
+            "start": "2026-05-24",
+            "end": "2026-05-30"
+          }
+        ],
+        "2027": [
+          {
+            "start": "2027-05-13",
+            "end": "2027-05-19"
+          }
+        ]
       },
       "effect": "emerald_motes",
       "decor": "eid_kurban",
-      "hero_asset": "/seasonal/assets/ramazan-hero.webp",
+      "hero_asset": "/seasonal/assets/kurban-bayrami-hero.webp",
       "palette": {
         "accent": "#10b981",
         "accent2": "#fbbf24",
@@ -176,7 +209,7 @@
       "end_mmdd": "03-18",
       "effect": "none",
       "decor": "memorial_flag",
-      "hero_asset": "/seasonal/assets/cumhuriyet-hero.webp",
+      "hero_asset": "/seasonal/assets/18-mart-hero.webp",
       "palette": {
         "accent": "#dc2626",
         "accent2": "#e2e8f0",
@@ -210,7 +243,7 @@
       "end_mmdd": "04-23",
       "effect": "balloons_confetti",
       "decor": "national_23nisan",
-      "hero_asset": "/seasonal/assets/cumhuriyet-hero.webp",
+      "hero_asset": "/seasonal/assets/23-nisan-hero.webp",
       "palette": {
         "accent": "#ef4444",
         "accent2": "#38bdf8",
@@ -244,7 +277,7 @@
       "end_mmdd": "05-01",
       "effect": "subtle_sparks",
       "decor": "labor_solidarity",
-      "hero_asset": null,
+      "hero_asset": "/seasonal/assets/1-mayis-hero.webp",
       "palette": {
         "accent": "#f97316",
         "accent2": "#fbbf24",
@@ -278,7 +311,7 @@
       "end_mmdd": "05-19",
       "effect": "crimson_motes",
       "decor": "national_19mayis",
-      "hero_asset": "/seasonal/assets/cumhuriyet-hero.webp",
+      "hero_asset": "/seasonal/assets/19-mayis-hero.webp",
       "palette": {
         "accent": "#ef4444",
         "accent2": "#f8fafc",
@@ -312,7 +345,7 @@
       "end_mmdd": "07-15",
       "effect": "none",
       "decor": "memorial_flag",
-      "hero_asset": "/seasonal/assets/cumhuriyet-hero.webp",
+      "hero_asset": "/seasonal/assets/15-temmuz-hero.webp",
       "palette": {
         "accent": "#dc2626",
         "accent2": "#e2e8f0",
@@ -346,7 +379,7 @@
       "end_mmdd": "08-30",
       "effect": "crimson_motes",
       "decor": "national_30agustos",
-      "hero_asset": "/seasonal/assets/cumhuriyet-hero.webp",
+      "hero_asset": "/seasonal/assets/30-agustos-hero.webp",
       "palette": {
         "accent": "#dc2626",
         "accent2": "#fbbf24",
@@ -414,7 +447,7 @@
       "end_mmdd": "11-10",
       "effect": "none",
       "decor": "memorial_10kasim",
-      "hero_asset": null,
+      "hero_asset": "/seasonal/assets/10-kasim-hero.webp",
       "palette": {
         "accent": "#d4d4d8",
         "accent2": "#94a3b8",
@@ -448,7 +481,7 @@
       "end_mmdd": "11-24",
       "effect": "subtle_sparks",
       "decor": "teachers_day",
-      "hero_asset": null,
+      "hero_asset": "/seasonal/assets/24-kasim-hero.webp",
       "palette": {
         "accent": "#f59e0b",
         "accent2": "#38bdf8",
@@ -479,12 +512,22 @@
       "priority": 50,
       "recurrence": "diyanet_verified",
       "windows": {
-        "2026": [{ "start": "2026-12-10", "end": "2026-12-10" }],
-        "2027": [{ "start": "2027-12-02", "end": "2027-12-02" }]
+        "2026": [
+          {
+            "start": "2026-12-10",
+            "end": "2026-12-10"
+          }
+        ],
+        "2027": [
+          {
+            "start": "2027-12-02",
+            "end": "2027-12-02"
+          }
+        ]
       },
       "effect": "lanterns",
       "decor": "kandil_night",
-      "hero_asset": "/seasonal/assets/ramazan-hero.webp",
+      "hero_asset": "/seasonal/assets/regaip-kandili-hero.webp",
       "palette": {
         "accent": "#fbbf24",
         "accent2": "#a78bfa",
@@ -515,15 +558,26 @@
       "priority": 50,
       "recurrence": "diyanet_verified",
       "windows": {
-        "2026": [{ "start": "2026-01-15", "end": "2026-01-15" }],
+        "2026": [
+          {
+            "start": "2026-01-15",
+            "end": "2026-01-15"
+          }
+        ],
         "2027": [
-          { "start": "2027-01-04", "end": "2027-01-04" },
-          { "start": "2027-12-24", "end": "2027-12-24" }
+          {
+            "start": "2027-01-04",
+            "end": "2027-01-04"
+          },
+          {
+            "start": "2027-12-24",
+            "end": "2027-12-24"
+          }
         ]
       },
       "effect": "lanterns",
       "decor": "kandil_night",
-      "hero_asset": "/seasonal/assets/ramazan-hero.webp",
+      "hero_asset": "/seasonal/assets/mirac-kandili-hero.webp",
       "palette": {
         "accent": "#60a5fa",
         "accent2": "#fbbf24",
@@ -554,12 +608,22 @@
       "priority": 50,
       "recurrence": "diyanet_verified",
       "windows": {
-        "2026": [{ "start": "2026-02-02", "end": "2026-02-02" }],
-        "2027": [{ "start": "2027-01-22", "end": "2027-01-22" }]
+        "2026": [
+          {
+            "start": "2026-02-02",
+            "end": "2026-02-02"
+          }
+        ],
+        "2027": [
+          {
+            "start": "2027-01-22",
+            "end": "2027-01-22"
+          }
+        ]
       },
       "effect": "lanterns",
       "decor": "kandil_night",
-      "hero_asset": "/seasonal/assets/ramazan-hero.webp",
+      "hero_asset": "/seasonal/assets/berat-kandili-hero.webp",
       "palette": {
         "accent": "#fbbf24",
         "accent2": "#93c5fd",
@@ -590,12 +654,22 @@
       "priority": 55,
       "recurrence": "diyanet_verified",
       "windows": {
-        "2026": [{ "start": "2026-03-16", "end": "2026-03-16" }],
-        "2027": [{ "start": "2027-03-05", "end": "2027-03-05" }]
+        "2026": [
+          {
+            "start": "2026-03-16",
+            "end": "2026-03-16"
+          }
+        ],
+        "2027": [
+          {
+            "start": "2027-03-05",
+            "end": "2027-03-05"
+          }
+        ]
       },
       "effect": "lanterns",
       "decor": "kadir_night",
-      "hero_asset": "/seasonal/assets/ramazan-hero.webp",
+      "hero_asset": "/seasonal/assets/kadir-gecesi-hero.webp",
       "palette": {
         "accent": "#fde047",
         "accent2": "#818cf8",
@@ -626,12 +700,22 @@
       "priority": 50,
       "recurrence": "diyanet_verified",
       "windows": {
-        "2026": [{ "start": "2026-08-24", "end": "2026-08-24" }],
-        "2027": [{ "start": "2027-08-13", "end": "2027-08-13" }]
+        "2026": [
+          {
+            "start": "2026-08-24",
+            "end": "2026-08-24"
+          }
+        ],
+        "2027": [
+          {
+            "start": "2027-08-13",
+            "end": "2027-08-13"
+          }
+        ]
       },
       "effect": "lanterns",
       "decor": "kandil_night",
-      "hero_asset": "/seasonal/assets/ramazan-hero.webp",
+      "hero_asset": "/seasonal/assets/mevlid-kandili-hero.webp",
       "palette": {
         "accent": "#34d399",
         "accent2": "#fbbf24",
@@ -662,12 +746,22 @@
       "priority": 50,
       "recurrence": "diyanet_verified",
       "windows": {
-        "2026": [{ "start": "2026-06-16", "end": "2026-06-16" }],
-        "2027": [{ "start": "2027-06-06", "end": "2027-06-06" }]
+        "2026": [
+          {
+            "start": "2026-06-16",
+            "end": "2026-06-16"
+          }
+        ],
+        "2027": [
+          {
+            "start": "2027-06-06",
+            "end": "2027-06-06"
+          }
+        ]
       },
       "effect": "gold_motes",
       "decor": "ramazan_crescent",
-      "hero_asset": "/seasonal/assets/ramazan-hero.webp",
+      "hero_asset": "/seasonal/assets/hicri-yilbasi-hero.webp",
       "palette": {
         "accent": "#f59e0b",
         "accent2": "#38bdf8",
@@ -698,12 +792,22 @@
       "priority": 50,
       "recurrence": "diyanet_verified",
       "windows": {
-        "2026": [{ "start": "2026-06-25", "end": "2026-06-25" }],
-        "2027": [{ "start": "2027-06-15", "end": "2027-06-15" }]
+        "2026": [
+          {
+            "start": "2026-06-25",
+            "end": "2026-06-25"
+          }
+        ],
+        "2027": [
+          {
+            "start": "2027-06-15",
+            "end": "2027-06-15"
+          }
+        ]
       },
       "effect": "gold_motes",
       "decor": "eid_ramazan",
-      "hero_asset": null,
+      "hero_asset": "/seasonal/assets/asure-gunu-hero.webp",
       "palette": {
         "accent": "#fb923c",
         "accent2": "#fbbf24",
@@ -725,6 +829,57 @@
         "headline": "Blessed Day of Ashura",
         "message": "Wishing unity, abundance, and peace on the Day of Ashura."
       }
+    }
+  ],
+  "diyanet_verified_years": [
+    2026,
+    2027,
+    2028,
+    2029,
+    2030
+  ],
+  "diyanet_source_url": "https://vakithesaplama.diyanet.gov.tr/dinigunler.php",
+  "diyanet_last_sync_utc": "2026-12-31T15:39:11Z",
+  "diyanet_last_sync_report": [
+    {
+      "year": 2026,
+      "url": "https://vakithesaplama.diyanet.gov.tr/dinigunler.php?yil=2026",
+      "http_status": 200,
+      "status": "verified_complete",
+      "parsed_count": 10,
+      "complete": true
+    },
+    {
+      "year": 2027,
+      "url": "https://vakithesaplama.diyanet.gov.tr/icerik.php?icerik=154",
+      "http_status": 200,
+      "status": "verified_complete",
+      "parsed_count": 10,
+      "complete": true
+    },
+    {
+      "year": 2028,
+      "url": "https://vakithesaplama.diyanet.gov.tr/icerik.php?icerik=185",
+      "http_status": 200,
+      "status": "verified_complete",
+      "parsed_count": 10,
+      "complete": true
+    },
+    {
+      "year": 2029,
+      "url": "https://vakithesaplama.diyanet.gov.tr/icerik.php?icerik=186",
+      "http_status": 200,
+      "status": "verified_complete",
+      "parsed_count": 10,
+      "complete": true
+    },
+    {
+      "year": 2030,
+      "url": "https://vakithesaplama.diyanet.gov.tr/icerik.php?icerik=187",
+      "http_status": 200,
+      "status": "verified_complete",
+      "parsed_count": 9,
+      "complete": true
     }
   ]
 }
