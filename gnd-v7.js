@@ -4,9 +4,9 @@
   document.querySelectorAll('[data-top]').forEach(e=>e.onclick=()=>window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));
   document.querySelectorAll('[data-copy]').forEach(e=>e.onclick=async()=>{try{await navigator.clipboard.writeText(e.dataset.copy);e.textContent=tr?'Kopyalandı':'Copied'}catch{e.textContent=e.dataset.copy}});
   const showcase=document.querySelector('.v7-showcase');
-  const slides=[...document.querySelectorAll('.show-slide')];
-  const buttons=[...document.querySelectorAll('[data-slide]')];
-  if(showcase&&slides.length){
+  const buttons=[...(showcase?.querySelectorAll('[data-slide]') ?? [])];
+  const slides=buttons.map(button=>document.getElementById(button.getAttribute('aria-controls')));
+  if(slides.length&&slides.every(slide=>showcase.contains(slide))){
     let i=0,userPausedUntil=0,kbPaused=false;
     const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
     function show(n){
