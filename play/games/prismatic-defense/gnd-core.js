@@ -9,11 +9,12 @@
   const profileKey = storageKey("onlineProfile");
   const runStatusKey = storageKey("runStatuses");
   const periods = ["day", "week", "month", "all"];
+  const rankedRule = 6;
   const metrics = Array.isArray(config.metrics) && config.metrics.length ? [...config.metrics] : ["score", "wave"];
 
   let serviceState = config.apiBase ? "offline" : "unconfigured";
   let supportedMetrics = [];
-  const seasonMetric = metric => metric.replace("_general","") + (metric.endsWith("_general") ? "_v5_general" : "_v5");
+  const seasonMetric = metric => metric.replace("_general","") + (`_v${rankedRule}` + (metric.endsWith("_general") ? "_general" : ""));
   let syncTask;
   let retryTimer;
   let retryDelay = 30000;
@@ -262,19 +263,19 @@
     clearTimeout(supportTimer);if(!document.hidden)void flushSupport();
   });
   function openRun(spec) {
-    return {id:spec?.runId||id(),ticks:0,rule:5,seed:spec?.seed,equip:[...(spec?.equip||[])],
+    return {id:spec?.runId||id(),ticks:0,rule:rankedRule,seed:spec?.seed,equip:[...(spec?.equip||[])],
       width:spec?.width,height:spec?.height,tutorial:Boolean(spec?.tutorial),actions:[],events:[]};
   }
   function mark(run,kind,details) {
     if(run && run.events.length<449)run.events.push([run.ticks,kind,details]);
   }
   function input(run,kind,args=[]) {
-    if(!run || ![3,4,5].includes(run.rule))return;
-    if(run.actions.length >= (run.rule === 5 ? 700 : 220)){run.overflow=true;return;}
+    if(!run || ![3,4,5,6].includes(run.rule))return;
+    if(run.actions.length >= (run.rule >= 5 ? 700 : 220)){run.overflow=true;return;}
     run.actions.push([run.ticks,kind,args]);
   }
   function enqueue(run,score,wave,bestCombo) {
-    if(!run?.id || ![3,4,5].includes(run.rule) || run.tutorial || run.overflow || !profile() ||
+    if(!run?.id || ![3,4,5,6].includes(run.rule) || run.tutorial || run.overflow || !profile() ||
       run.equip.some(id=>!["refract","split"].includes(id)) ||
       !Number.isSafeInteger(score)||score<=0||!Number.isSafeInteger(wave)||wave<1||wave>100||
       run.ticks>108000 || !Array.isArray(run.actions)){
@@ -284,7 +285,7 @@
     if(entries.some(entry=>entry.event_id===run.id))return getRunStatus(run.id);
     const item={rule:run.rule,event_id:run.id,ticks:run.ticks,seed:run.seed,equip:run.equip,width:run.width,height:run.height,
       score,wave,combo:bestCombo,actions:run.actions};
-    if(JSON.stringify(item).length > (run.rule === 5 ? 28000 : 7800)){setRunStatus(run.id,"local_only");return "local_only";}
+    if(JSON.stringify(item).length > (run.rule >= 5 ? 28000 : 7800)){setRunStatus(run.id,"local_only");return "local_only";}
     entries.push(item);
     write(queueKey, entries);
     if (!read(queueKey, []).some(entry => entry.event_id === run.id)) {

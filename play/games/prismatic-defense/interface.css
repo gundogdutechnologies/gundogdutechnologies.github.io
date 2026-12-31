@@ -141,7 +141,8 @@ body { position: fixed; inset: 0; }
 
 /* --- Top & Bottom HUD --- */
 body[data-mode=start] .hud-top,
-body[data-mode=start] .hud-bottom { display: none; }
+body[data-mode=start] .hud-bottom,
+body[data-mode=gameover] .hud-bottom { display: none; }
 
 .hud-top, .hud-bottom {
   flex: none;

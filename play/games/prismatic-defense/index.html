@@ -7,7 +7,7 @@
   <title>GND Prismatic Defense</title>
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" href="prism.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="interface.css">
+  <link rel="stylesheet" href="interface.css?v=phase3-results">
 </head>
 <body data-mode="start">
   <!-- Seamless GND Prismatic Evolution Opening Signature -->
@@ -263,7 +263,7 @@
             </div>
 
             <div class="shop-balance" id="finalCrystals"></div>
-            <div id="submitStatusPill" class="submit-pill">Yerel kayıt (çevrimdışı)</div>
+            <div id="submitStatusPill" class="submit-pill">Yerel kayıt</div>
 
             <div id="finalPersonalBest" class="shop-balance"></div>
             <div class="reward-actions"><button id="reviveAd" class="command" data-label="adRevive"></button><button id="doubleAd" class="command" data-label="adDouble"></button><p id="rewardStatus" role="status"></p></div>
@@ -327,9 +327,9 @@
   <script src="balance.js"></script>
   <script src="cosmetics.js"></script>
   <script src="gnd-services.js"></script>
-  <script src="systems.js"></script>
+  <script src="systems.js?v=phase3-support"></script>
   <script src="economy.js"></script>
-  <script src="gnd-core.js"></script>
+  <script src="gnd-core.js?v=web-replay-6"></script>
   <script src="audio.js"></script>
   <script src="atmosphere.js"></script>
   <script src="renderer.js"></script>
@@ -598,7 +598,7 @@
         if (!run) return;
         lab?.stop();
         elapsed = Number.isFinite(run.elapsed) ? Math.max(0, run.elapsed) : 0;
-        rankedRun = [3,4,5].includes(run.rankedRun?.rule) && Array.isArray(run.rankedRun.actions) && run.rankedRun.actions.length <= (run.rankedRun.rule === 5 ? 700 : 220) && Number.isSafeInteger(run.rankedRun.ticks) ? run.rankedRun : null;
+        rankedRun = [3,4,5,6].includes(run.rankedRun?.rule) && Array.isArray(run.rankedRun.actions) && run.rankedRun.actions.length <= (run.rankedRun.rule >= 5 ? 700 : 220) && Number.isSafeInteger(run.rankedRun.ticks) ? run.rankedRun : null;
         runBestCombo = Number.isInteger(run.runBestCombo) ? run.runBestCombo : 1;
         runDestroyed = Number.isInteger(run.runDestroyed) ? run.runDestroyed : 0;
         runPlaced = Number.isInteger(run.runPlaced) ? run.runPlaced : 0;
@@ -1054,6 +1054,11 @@
 
       function showGameOverScreen() {
         state.mode = "gameover";
+        lastFinishedRunId = rankedRun?.id || null;
+        if (!adBridge && !state.settled) {
+          settleRun();
+          saveRun();
+        }
         tutorialCard.classList.add("hidden");
         rewardStatus.textContent="";updateRewardButtons();
         if(qaRewards&&!state.tutorialRun)adBridge.preloadReward().catch(()=>{});
@@ -1162,7 +1167,6 @@
         state.mode = "dying";
         state.drawing.active = false;
         saveBestScore();
-        lastFinishedRunId=rankedRun?.id||null;
         saveRun();
 
         coreShatterTimer = 0.78;
@@ -2213,6 +2217,6 @@
       }
     })();
   </script>
-  <script src="gnd-support.js" data-game-id="prismatic_defense" data-game-name="GND Prismatic Defense" data-game-version="3.2.2" defer></script>
+  <script src="gnd-support.js?v=phase3-support" data-game-id="prismatic_defense" data-game-name="GND Prismatic Defense" data-game-version="3.2.2" defer></script>
 </body>
 </html>

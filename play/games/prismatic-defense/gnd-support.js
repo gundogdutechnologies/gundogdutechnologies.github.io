@@ -316,7 +316,20 @@
     if (t === "list") refreshTickets();
   }
 
+  function openPlatformSupport() {
+    if (window.parent === window) return false;
+    try {
+      const platform = window.parent.GNDPlatform;
+      if (typeof platform?.openSupport !== "function") return false;
+      platform.openSupport();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   function open() {
+    if (openPlatformSupport()) return;
     const st = loadStore();
     catEl.value = st.draft.category || "bug";
     subjEl.value = st.draft.subject || "";
@@ -355,5 +368,5 @@
     }
   });
 
-  window.GNDSupportUI = { open, close, refreshTickets, flushQueue };
+  window.GNDSupportUI = { open, close, openPlatformSupport, refreshTickets, flushQueue };
 })();

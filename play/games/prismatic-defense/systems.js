@@ -184,7 +184,7 @@
     tutSkip: ["Geç", "Skip"],
     tutNext: ["İleri", "Next"],
     tutDone: ["Tamamla", "Done"],
-    sub_local_only: ["Yerel kayıt (çevrimdışı)", "Local score (offline)"],
+    sub_local_only: ["Yerel kayıt", "Saved locally"],
     sub_queued: ["Skor gönderim kuyruğunda", "Score queued for sync"],
     sub_review: ["Skor sunucu incelemesinde", "Score in server review"],
     sub_sent: ["Skor sunucuya gönderildi", "Score submitted to server"],
@@ -348,6 +348,7 @@
 
     // --- Support Dialog ---
     function showSupport() {
+      if (window.GNDSupportUI?.openPlatformSupport()) return;
       const draft = read("supportDraft", {});
       const form = document.createElement("form");
       form.className = "support-form";
