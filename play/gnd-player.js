@@ -116,6 +116,15 @@
     }
   };
 
+  let artworkRequest;
+  function loadArtwork() {
+    artworkRequest ??= fetch("/play/games-manifest.json")
+      .then(response => response.ok ? response.json() : { games: [] })
+      .then(manifest => new Map(manifest.games.map(game => [game.game_id, game])))
+      .catch(() => new Map());
+    return artworkRequest;
+  }
+
   function initPlayer(lang) {
     const isEn = lang === "en";
     const params = new URLSearchParams(global.location.search);
@@ -140,6 +149,26 @@
     const loader = document.getElementById("v8Loader");
     const fill = document.getElementById("v8ProgressFill");
     const pct = document.getElementById("v8ProgressPct");
+
+    loadArtwork().then(artwork => {
+      const cover = artwork.get(slug)?.cover;
+      if (cover) {
+        const image = loader.querySelector("img");
+        image.src = cover;
+        image.alt = g.name;
+        image.classList.add("gnd-game-cover");
+      }
+    });
+
+    if (slug === "polarity") {
+      loader.classList.add("hidden");
+      frameBox.hidden = true;
+      document.querySelector(".v8-controls").hidden = true;
+      document.getElementById("v8Desc").textContent = isEn
+        ? "Play is unavailable pending verification of the original source."
+        : "Özgün kaynak doğrulanana kadar oynatma kapalı.";
+      return;
+    }
 
     let prog = 18;
     const timer = setInterval(() => {
@@ -193,5 +222,5 @@
     loadGame();
   }
 
-  global.GNDWebPlayer = { CATALOG, initPlayer };
+  global.GNDWebPlayer = { CATALOG, initPlayer, loadArtwork };
 })(window);

@@ -411,6 +411,12 @@
     });
 
     async function showProfile() {
+      const artwork = await window.GNDWebPlayer?.loadArtwork();
+      function gameChip(slug) {
+        const game = artwork?.get(slug);
+        const icon = game?.icon ? `<img alt="" src="${esc(game.icon)}" width="28" height="28">` : "";
+        return `<span class="gnd-chip">${icon}${esc(game?.name || slug)}</span>`;
+      }
       const p = getProfile();
       document.getElementById("gndEcoTitle").textContent = p.username ? `👤 ${p.username}` : `${T.profileTitle}${p.id ? " (" + p.id.slice(0, 8) + ")" : ""}`;
       const authBlock = p.username
@@ -434,8 +440,8 @@
       document.getElementById("gndEcoBody").innerHTML = `
         ${authBlock}
         ${cloudBlock}
-        <div><strong>${T.favs}:</strong> ${p.favorites.length ? p.favorites.map(f => `<span class="gnd-chip">★ ${esc(f)}</span>`).join(" ") : "-"}</div>
-        <div><strong>${T.recent}:</strong> ${p.recent.length ? p.recent.map(r => `<span class="gnd-chip">${esc(r)}</span>`).join(" ") : "-"}</div>
+        <div><strong>${T.favs}:</strong> ${p.favorites.length ? p.favorites.map(gameChip).join(" ") : "-"}</div>
+        <div><strong>${T.recent}:</strong> ${p.recent.length ? p.recent.map(gameChip).join(" ") : "-"}</div>
         <div id="gndAchBox"><strong>${T.ach}:</strong> ${p.achievements.map(a => `<span class="gnd-chip">🏆 ${esc(a)}</span>`).join(" ")}</div>
         <div id="gndLbBox"><strong>${T.leaderboard}:</strong> <small style="color:#8da0bd">...</small></div>
       `;

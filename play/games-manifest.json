@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "V12-Rev9",
+  "revision": "V12-Phase3A-Art",
   "games": [
     {
       "game_id": "ballstorm",
@@ -8,8 +8,10 @@
       "version": "v16.0",
       "orient": "portrait",
       "playable": true,
-      "cover": "/assets/ballstorm/cover.png",
-      "cover_sha256": "34feb08990a95622"
+      "cover": "/assets/ballstorm/cover-2bcfbfede8e8260c.webp",
+      "cover_sha256": "2bcfbfede8e8260c",
+      "icon": "/assets/ballstorm/icon-490ae1955c1cfb81.webp",
+      "icon_sha256": "490ae1955c1cfb81"
     },
     {
       "game_id": "breaker",
@@ -17,8 +19,10 @@
       "version": "v1.2.0",
       "orient": "portrait",
       "playable": true,
-      "cover": "/assets/breaker/cover.png",
-      "cover_sha256": "db30deb05016ec98"
+      "cover": "/assets/breaker/cover-3aa428615bd49f48.webp",
+      "cover_sha256": "3aa428615bd49f48",
+      "icon": "/assets/breaker/icon-68867a6ba28db476.webp",
+      "icon_sha256": "68867a6ba28db476"
     },
     {
       "game_id": "emergency",
@@ -26,8 +30,10 @@
       "version": "v3.0.0",
       "orient": "landscape",
       "playable": true,
-      "cover": "/assets/emergency/cover.png",
-      "cover_sha256": "51884780fa0ceff4"
+      "cover": "/assets/emergency/cover-583b1c8363528705.webp",
+      "cover_sha256": "583b1c8363528705",
+      "icon": "/assets/emergency/icon-b12362ff94188fc3.webp",
+      "icon_sha256": "b12362ff94188fc3"
     },
     {
       "game_id": "kafe-telasi",
@@ -35,8 +41,10 @@
       "version": "v0.6 Beta",
       "orient": "portrait",
       "playable": true,
-      "cover": "/assets/kafe-telasi/cover.webp",
-      "cover_sha256": "887539c8a04a992d"
+      "cover": "/assets/kafe-telasi/cover-83302b79dd46e397.webp",
+      "cover_sha256": "83302b79dd46e397",
+      "icon": "/assets/kafe-telasi/icon-89aaff77aa53bc58.webp",
+      "icon_sha256": "89aaff77aa53bc58"
     },
     {
       "game_id": "kelime-arenasi",
@@ -44,8 +52,10 @@
       "version": "v0.20.5",
       "orient": "portrait",
       "playable": true,
-      "cover": "/assets/kelime-arenasi/cover.png",
-      "cover_sha256": "8ea76d8e229f954c"
+      "cover": "/assets/kelime-arenasi/cover-316b40f91c892076.webp",
+      "cover_sha256": "316b40f91c892076",
+      "icon": "/assets/kelime-arenasi/icon-af4a263187d6f852.webp",
+      "icon_sha256": "af4a263187d6f852"
     },
     {
       "game_id": "orbit",
@@ -53,8 +63,10 @@
       "version": "v1.0.3",
       "orient": "portrait",
       "playable": true,
-      "cover": "/assets/orbit/cover.png",
-      "cover_sha256": "7e09d157e8f80d15"
+      "cover": "/assets/orbit/cover-967a9bff8d363b3c.webp",
+      "cover_sha256": "967a9bff8d363b3c",
+      "icon": "/assets/orbit/icon-2a92bf360119ef20.webp",
+      "icon_sha256": "2a92bf360119ef20"
     },
     {
       "game_id": "override",
@@ -62,8 +74,10 @@
       "version": "v1.0 Beta",
       "orient": "landscape",
       "playable": true,
-      "cover": "/assets/override/cover.webp",
-      "cover_sha256": "061df93a07ae661e"
+      "cover": "/assets/override/cover-e9ef8786cfcb1658.webp",
+      "cover_sha256": "e9ef8786cfcb1658",
+      "icon": "/assets/override/icon-1592f53bb8e6f333.webp",
+      "icon_sha256": "1592f53bb8e6f333"
     },
     {
       "game_id": "polarity",
@@ -71,8 +85,10 @@
       "version": "v0.6 (Kaynak Bekleniyor)",
       "orient": "portrait",
       "playable": false,
-      "cover": "/assets/polarity/cover.webp",
-      "cover_sha256": "1668b1468b85783c"
+      "cover": "/assets/polarity/cover-66a954cfa0672751.webp",
+      "cover_sha256": "66a954cfa0672751",
+      "icon": "/assets/polarity/icon-599e4677aed67e07.webp",
+      "icon_sha256": "599e4677aed67e07"
     },
     {
       "game_id": "pong",
@@ -80,8 +96,10 @@
       "version": "v0.8 Beta",
       "orient": "landscape",
       "playable": true,
-      "cover": "/assets/pong/cover.png",
-      "cover_sha256": "73985068943c51a1"
+      "cover": "/assets/pong/cover-f52170b42e7f0e1b.webp",
+      "cover_sha256": "f52170b42e7f0e1b",
+      "icon": "/assets/pong/icon-bce6aa313024f228.webp",
+      "icon_sha256": "bce6aa313024f228"
     },
     {
       "game_id": "prismatic-defense",
@@ -89,8 +107,10 @@
       "version": "v3.2.4",
       "orient": "portrait",
       "playable": true,
-      "cover": "/assets/prismatic-defense/cover.png",
-      "cover_sha256": "f29b73530b0c78ac"
+      "cover": "/assets/prismatic-defense/cover-581c553fca299382.webp",
+      "cover_sha256": "581c553fca299382",
+      "icon": "/assets/prismatic-defense/icon-c8c569f70e333a7b.webp",
+      "icon_sha256": "c8c569f70e333a7b"
     },
     {
       "game_id": "resonance",
@@ -98,8 +118,10 @@
       "version": "v0.8",
       "orient": "portrait",
       "playable": true,
-      "cover": "/assets/resonance/cover.png",
-      "cover_sha256": "56869f7b248afd14"
+      "cover": "/assets/resonance/cover-c2347fcc485a9376.webp",
+      "cover_sha256": "c2347fcc485a9376",
+      "icon": "/assets/resonance/icon-39db70f98b0e6bec.webp",
+      "icon_sha256": "39db70f98b0e6bec"
     },
     {
       "game_id": "route",
@@ -107,8 +129,10 @@
       "version": "v0.18.0",
       "orient": "landscape",
       "playable": true,
-      "cover": "/assets/route/cover.png",
-      "cover_sha256": "f5b0e3b5cc8935ef"
+      "cover": "/assets/route/cover-f40462a024789358.webp",
+      "cover_sha256": "f40462a024789358",
+      "icon": "/assets/route/icon-8dbccb906aaf8259.webp",
+      "icon_sha256": "8dbccb906aaf8259"
     }
   ]
 }
