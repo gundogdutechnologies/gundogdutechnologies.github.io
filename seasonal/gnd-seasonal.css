@@ -1,14 +1,17 @@
-/* Gündoğdu Technologies — GND Dynamic Seasonal Theme System V1.0 Stylesheet */
-/* Preserves brand identity, 12 approved game covers, AdSense slots, and GDPR/CMP overlays */
+/* Gündoğdu Technologies — GND Dynamic Seasonal Theme System V1.1 Stylesheet */
+/* Flagship visual depth, integrated hero celebration, zero visitor controls, AdSense/GDPR/12-cover safe */
 
 :root {
   --gnd-s-accent: #ff8a2b;
   --gnd-s-accent2: #ffb36b;
-  --gnd-s-glow: rgba(255, 138, 43, 0.16);
-  --gnd-s-border: rgba(255, 255, 255, 0.14);
-  --gnd-s-surface: rgba(16, 18, 24, 0.86);
-  --gnd-s-badge-bg: rgba(255, 138, 43, 0.16);
-  --gnd-s-badge-fg: #ffedd5;
+  --gnd-s-glow: rgba(255, 138, 43, 0.20);
+  --gnd-s-border: rgba(255, 255, 255, 0.16);
+  --gnd-s-header-bg: rgba(10, 14, 24, 0.90);
+  --gnd-s-hero-grad: linear-gradient(110deg, #ff8a2b, #ffb36b);
+  --gnd-s-cta-bg: linear-gradient(135deg, #ff8a2b, #f97316);
+  --gnd-s-cta-fg: #0b0e14;
+  --gnd-s-badge-bg: rgba(255, 255, 255, 0.10);
+  --gnd-s-badge-fg: #ffffff;
   --gnd-s-hero-bg: none;
 }
 
@@ -19,30 +22,64 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
-  z-index: 1;
+  z-index: 2;
 }
 
 html[data-gnd-season="standard"] #gndSeasonalCanvas,
-html[data-gnd-fx="off"] #gndSeasonalCanvas,
+html[data-gnd-motion="reduced"] #gndSeasonalCanvas,
 html[data-gnd-season-cat="memorial"] #gndSeasonalCanvas {
   display: none !important;
 }
 
-/* Keep interactive layers, ads, headers, and modals cleanly above decorative canvas */
+/* Layering hierarchy: interactive UI & AdSense always above decorative canvas */
 header, main, footer, .v8-ad-slot, .gnd-chat-fab, .gnd-chat-box, .gnd-eco-modal {
   position: relative;
-  z-index: 2;
+  z-index: 3;
 }
 header { z-index: 40; }
 .v8-ad-slot { z-index: 15; }
 .gnd-chat-fab, .gnd-chat-box, .gnd-eco-modal { z-index: 1200; }
 
-/* Subtle seasonal header framing (never breaks GND logo geometry) */
-html[data-gnd-season]:not([data-gnd-season="standard"]) header {
-  border-bottom: 1px solid var(--gnd-s-border);
-  box-shadow: 0 4px 24px var(--gnd-s-glow);
+/* Smooth showcase transitions (replaces abrupt show/hide) */
+.v7-showcase .show-slide {
+  animation: gndSlideFade 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes gndSlideFade {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
+/* ==========================================================================
+   PAGE ATMOSPHERE & PALETTE TRANSFORMATION (overrides default orange cleanly)
+   ========================================================================== */
+html[data-gnd-season]:not([data-gnd-season="standard"]) body {
+  background-image:
+    radial-gradient(ellipse 90% 45% at 50% -5%, var(--gnd-s-glow), transparent 65%),
+    radial-gradient(circle at 12% 35%, rgba(15, 23, 42, 0.65), transparent 50%),
+    radial-gradient(circle at 88% 25%, var(--gnd-s-glow), transparent 45%);
+}
+
+html[data-gnd-season="yilbasi"] body {
+  background-color: #060d1f;
+  background-image:
+    radial-gradient(ellipse 100% 50% at 50% -8%, rgba(56, 189, 248, 0.22), transparent 64%),
+    radial-gradient(circle at 8% 20%, rgba(251, 191, 36, 0.10), transparent 42%),
+    radial-gradient(circle at 92% 22%, rgba(125, 211, 252, 0.14), transparent 44%),
+    linear-gradient(180deg, #07122a 0%, #060d1f 48%, #071022 100%);
+}
+
+/* ==========================================================================
+   HEADER & BRAND FRAMING (Preserves original GND SVG logo geometry)
+   ========================================================================== */
+html[data-gnd-season]:not([data-gnd-season="standard"]) header {
+  background: var(--gnd-s-header-bg) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--gnd-s-border);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.42), 0 1px 18px var(--gnd-s-glow);
+}
+
+/* Delicate glowing fairy-light garland along header bottom for Yılbaşı & festive nights */
 html[data-gnd-season]:not([data-gnd-season="standard"]) header::after {
   content: "";
   position: absolute;
@@ -51,82 +88,253 @@ html[data-gnd-season]:not([data-gnd-season="standard"]) header::after {
   bottom: -1px;
   height: 2px;
   pointer-events: none;
-  background: linear-gradient(90deg, transparent, var(--gnd-s-accent), var(--gnd-s-accent2), var(--gnd-s-accent), transparent);
-  opacity: 0.78;
+  background: linear-gradient(90deg, transparent 0%, var(--gnd-s-accent) 25%, var(--gnd-s-accent2) 50%, var(--gnd-s-accent) 75%, transparent 100%);
+  opacity: 0.9;
 }
 
-/* Delicate brand-adjacent seasonal emblem (never mutates original SVG logo) */
+html[data-gnd-season="yilbasi"] header::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 5px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 12px 2.5px, #fde68a 0 2px, transparent 3px) 0 0 / 54px 5px repeat-x,
+    radial-gradient(circle at 39px 2.5px, #93c5fd 0 1.8px, transparent 2.8px) 0 0 / 54px 5px repeat-x,
+    linear-gradient(90deg, rgba(125,211,252,0.18), rgba(251,191,36,0.30), rgba(125,211,252,0.18));
+  filter: drop-shadow(0 2px 6px rgba(251, 191, 36, 0.55));
+}
+
 html[data-gnd-season]:not([data-gnd-season="standard"]) header .brand {
   display: inline-flex !important;
   flex-direction: row !important;
   flex-wrap: nowrap !important;
   align-items: center !important;
+  position: relative;
 }
+
+html[data-gnd-season="yilbasi"] header .brand::after {
+  content: "";
+  position: absolute;
+  inset: -6px -10px;
+  border-radius: 12px;
+  background: radial-gradient(circle at 20% 50%, rgba(125, 211, 252, 0.14), transparent 70%);
+  pointer-events: none;
+  z-index: -1;
+}
+
 .gnd-brand-emblem {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   margin-left: 8px;
-  font-size: 13px;
-  line-height: 1;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
   color: var(--gnd-s-accent2);
-  filter: drop-shadow(0 0 6px var(--gnd-s-glow));
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--gnd-s-border);
+  box-shadow: 0 0 12px var(--gnd-s-glow);
   pointer-events: none;
   user-select: none;
 }
 
-/* Seasonal Banner / Hero Greeting Strip (compact, zero layout jump, responsive) */
-.gnd-season-ribbon {
-  max-width: 1200px;
-  margin: 14px auto 0;
-  padding: 14px 18px;
-  border-radius: 16px;
+html[data-gnd-season]:not([data-gnd-season="standard"]) header nav a:hover,
+html[data-gnd-season]:not([data-gnd-season="standard"]) header nav a[aria-current="page"] {
+  color: var(--gnd-s-accent2) !important;
+}
+
+/* ==========================================================================
+   HOME HERO — FULL INTEGRATED CINEMATIC COMPOSITION (NO DETACHED BOX!)
+   ========================================================================== */
+html[data-gnd-season]:not([data-gnd-season="standard"]) .hero {
+  position: relative;
+  margin-top: 22px;
+  padding: 48px 56px !important;
+  border-radius: 26px;
   border: 1px solid var(--gnd-s-border);
   background:
-    linear-gradient(125deg, rgba(10, 14, 24, 0.88) 0%, rgba(12, 18, 32, 0.78) 55%, rgba(10, 14, 24, 0.88) 100%),
+    radial-gradient(ellipse 68% 82% at 32% 52%, rgba(6, 12, 28, 0.72) 0%, rgba(6, 12, 28, 0.38) 60%, rgba(6, 12, 28, 0.14) 100%),
+    var(--gnd-s-hero-bg) center / cover no-repeat !important;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.52),
+    0 0 42px var(--gnd-s-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+/* Yılbaşı frosted crystal top rim & golden winter ambiance inside hero */
+html[data-gnd-season="yilbasi"]:not([data-gnd-season="standard"]) .hero {
+  background:
+    radial-gradient(ellipse 62% 80% at 34% 52%, rgba(6, 14, 34, 0.68) 0%, rgba(7, 17, 38, 0.32) 62%, rgba(6, 14, 34, 0.08) 100%),
+    var(--gnd-s-hero-bg) center / cover no-repeat !important;
+  border-color: rgba(186, 230, 253, 0.42);
+  box-shadow:
+    0 28px 70px rgba(0, 0, 0, 0.56),
+    0 0 54px rgba(56, 189, 248, 0.22),
+    inset 0 1px 0 rgba(224, 242, 254, 0.32),
+    inset 0 -1px 0 rgba(251, 191, 36, 0.26);
+}
+
+html[data-gnd-season="yilbasi"] .hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(253, 224, 71, 0.15), transparent 34%),
+    radial-gradient(circle at 84% 16%, rgba(125, 211, 252, 0.16), transparent 36%),
+    linear-gradient(180deg, rgba(224, 242, 254, 0.08) 0%, transparent 18%);
+  z-index: 0;
+}
+
+html[data-gnd-season]:not([data-gnd-season="standard"]) .hero > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Integrated Seasonal Greeting inside .hero-copy (replaces detached notification box!) */
+.gnd-hero-greeting {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 8px 14px 8px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--gnd-s-border);
+  background: rgba(7, 15, 34, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28), 0 0 18px var(--gnd-s-glow);
+  max-width: 100%;
+}
+
+.gnd-hero-greeting-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--gnd-s-border);
+}
+
+.gnd-hero-greeting-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.gnd-hero-greeting-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.gnd-hero-greeting-title {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: #ffffff;
+  line-height: 1.2;
+}
+
+.gnd-hero-greeting-sub {
+  font-size: 12px;
+  color: rgba(226, 232, 240, 0.88);
+  line-height: 1.3;
+}
+
+.gnd-hero-greeting-secondary {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--gnd-s-accent2);
+  margin-top: 2px;
+}
+
+/* Override default orange typography & CTA buttons inside Hero */
+html[data-gnd-season]:not([data-gnd-season="standard"]) .hero .eyebrow {
+  color: var(--gnd-s-accent) !important;
+  letter-spacing: 0.14em;
+}
+
+html[data-gnd-season]:not([data-gnd-season="standard"]) .hero h1 em {
+  background: var(--gnd-s-hero-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  font-style: normal;
+}
+
+html[data-gnd-season]:not([data-gnd-season="standard"]) .hero .actions a.primary {
+  background: var(--gnd-s-cta-bg) !important;
+  color: var(--gnd-s-cta-fg) !important;
+  border-color: transparent !important;
+  box-shadow: 0 10px 28px var(--gnd-s-glow), 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+html[data-gnd-season]:not([data-gnd-season="standard"]) .hero .actions a.secondary {
+  background: rgba(8, 16, 36, 0.68) !important;
+  border-color: var(--gnd-s-border) !important;
+  color: #f8fafc !important;
+  backdrop-filter: blur(8px);
+}
+
+/* Showcase integration with winter/seasonal glass framing */
+html[data-gnd-season]:not([data-gnd-season="standard"]) .v7-showcase .show-label {
+  color: var(--gnd-s-accent2) !important;
+}
+
+html[data-gnd-season]:not([data-gnd-season="standard"]) .v7-showcase .show-controls button {
+  background: rgba(8, 16, 34, 0.72);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: rgba(241, 245, 249, 0.88);
+  backdrop-filter: blur(8px);
+}
+
+html[data-gnd-season]:not([data-gnd-season="standard"]) .v7-showcase .show-controls button[aria-pressed="true"] {
+  border-color: var(--gnd-s-accent2) !important;
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 0 16px var(--gnd-s-glow);
+}
+
+/* ==========================================================================
+   SUBPAGES INTEGRATED SEASONAL BAR (Catalog, Web, Apps, Corporate, Support)
+   ========================================================================== */
+.gnd-subpage-banner {
+  max-width: 1200px;
+  margin: 18px auto 0;
+  padding: 16px 24px;
+  border-radius: 18px;
+  border: 1px solid var(--gnd-s-border);
+  background:
+    linear-gradient(112deg, rgba(7, 14, 30, 0.88) 0%, rgba(10, 20, 42, 0.72) 55%, rgba(7, 14, 30, 0.88) 100%),
     var(--gnd-s-hero-bg) center / cover no-repeat;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.36), 0 0 24px var(--gnd-s-glow);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
   flex-wrap: wrap;
-  color: #f8fafc;
 }
 
-.gnd-season-ribbon-left {
+.gnd-subpage-banner-left {
   display: flex;
   align-items: center;
   gap: 14px;
   min-width: 0;
-  flex: 1 1 320px;
+  flex: 1 1 280px;
 }
 
-.gnd-season-icon-wrap {
-  width: 46px;
-  height: 46px;
-  border-radius: 12px;
-  background: var(--gnd-s-badge-bg);
-  border: 1px solid var(--gnd-s-border);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  box-shadow: 0 0 18px var(--gnd-s-glow);
-}
-
-.gnd-season-icon-wrap svg {
-  width: 26px;
-  height: 26px;
-  display: block;
-}
-
-.gnd-season-text {
-  min-width: 0;
-}
-
-.gnd-season-badge {
+.gnd-subpage-badge {
   display: inline-block;
   font-size: 11px;
   font-weight: 800;
@@ -135,205 +343,113 @@ html[data-gnd-season]:not([data-gnd-season="standard"]) header .brand {
   padding: 3px 9px;
   border-radius: 999px;
   background: var(--gnd-s-badge-bg);
-  color: var(--gnd-s-badge-fg);
+  color: var(--gnd-s-accent2);
   border: 1px solid var(--gnd-s-border);
-  margin-bottom: 5px;
+  margin-bottom: 4px;
 }
 
-.gnd-season-headline {
+.gnd-subpage-title {
   margin: 0;
-  font-size: clamp(16px, 2vw, 20px);
+  font-size: 17px;
   font-weight: 800;
   color: #ffffff;
   line-height: 1.25;
 }
 
-.gnd-season-msg {
-  margin: 4px 0 0;
-  font-size: 13.5px;
-  color: #cbd5e1;
-  line-height: 1.45;
+.gnd-subpage-msg {
+  margin: 3px 0 0;
+  font-size: 13px;
+  color: rgba(226, 232, 240, 0.88);
+  line-height: 1.4;
 }
 
-.gnd-season-secondary {
-  margin: 6px 0 0;
-  font-size: 12px;
-  color: var(--gnd-s-accent2);
-  font-weight: 600;
-}
-
-.gnd-season-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.gnd-season-fx-btn {
-  background: rgba(15, 23, 42, 0.72);
-  color: #e2e8f0;
-  border: 1px solid var(--gnd-s-border);
-  border-radius: 999px;
-  padding: 7px 12px;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: border-color 0.2s, color 0.2s;
-}
-.gnd-season-fx-btn:hover {
-  border-color: var(--gnd-s-accent);
-  color: #ffffff;
-}
-
-.gnd-season-preview-pill {
+.gnd-preview-chip {
   font-size: 11px;
   font-weight: 700;
-  padding: 5px 10px;
+  padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(245, 158, 11, 0.20);
-  color: #fde68a;
-  border: 1px solid rgba(251, 191, 36, 0.45);
+  background: rgba(251, 191, 36, 0.16);
+  color: #fef08a;
+  border: 1px solid rgba(251, 191, 36, 0.42);
 }
 
-/* Home Hero & Corporate Showcase Atmospheric Layer */
-html[data-gnd-season]:not([data-gnd-season="standard"]) .hero {
-  position: relative;
-  border-radius: 20px;
-  padding-top: 26px;
-  padding-bottom: 26px;
-  background:
-    linear-gradient(110deg, rgba(10, 12, 18, 0.88) 0%, rgba(10, 12, 18, 0.68) 52%, rgba(10, 12, 18, 0.56) 100%),
-    var(--gnd-s-hero-bg) center / cover no-repeat;
-  border: 1px solid var(--gnd-s-border);
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  overflow: hidden;
-}
-
-/* Game Catalog Cards — Decorative framing AROUND the 12 approved covers (covers untouched!) */
-html[data-gnd-season]:not([data-gnd-season="standard"]) .games .game {
+/* ==========================================================================
+   CARDS, 12 APPROVED COVERS (FRAMING ONLY!), PLAYER & FOOTER
+   ========================================================================== */
+html[data-gnd-season]:not([data-gnd-season="standard"]) .pillar,
+html[data-gnd-season]:not([data-gnd-season="standard"]) .card,
+html[data-gnd-season]:not([data-gnd-season="standard"]) #catalog .game {
   border-color: var(--gnd-s-border);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(255, 255, 255, 0.03);
-  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
-}
-html[data-gnd-season]:not([data-gnd-season="standard"]) .games .game:hover {
-  border-color: var(--gnd-s-accent);
-  box-shadow: 0 12px 30px var(--gnd-s-glow);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
 }
 
-/* Web Game Player Outer Frame (game canvas & controls untouched!) */
-html[data-gnd-season]:not([data-gnd-season="standard"]) .v8-stage-shell {
-  border-color: var(--gnd-s-border);
-  box-shadow: 0 0 28px var(--gnd-s-glow);
-}
-html[data-gnd-season]:not([data-gnd-season="standard"]) .v8-info-card {
-  border-color: var(--gnd-s-border);
+html[data-gnd-season]:not([data-gnd-season="standard"]) .pillar:hover,
+html[data-gnd-season]:not([data-gnd-season="standard"]) #catalog .game:hover {
+  border-color: var(--gnd-s-accent2);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34), 0 0 22px var(--gnd-s-glow);
 }
 
-/* Footer Seasonal Accent */
+html[data-gnd-season="yilbasi"] #catalog .game {
+  background: linear-gradient(180deg, rgba(12, 23, 48, 0.82), rgba(7, 14, 30, 0.92));
+}
+
+html[data-gnd-season]:not([data-gnd-season="standard"]) .player-frame,
+html[data-gnd-season]:not([data-gnd-season="standard"]) .player-shell {
+  border-color: var(--gnd-s-border);
+  box-shadow: 0 12px 38px rgba(0, 0, 0, 0.42), 0 0 20px var(--gnd-s-glow);
+}
+
 html[data-gnd-season]:not([data-gnd-season="standard"]) footer {
   border-top: 1px solid var(--gnd-s-border);
-  background: linear-gradient(180deg, rgba(10, 12, 18, 0.92), rgba(8, 10, 16, 0.98));
+  box-shadow: 0 -10px 34px var(--gnd-s-glow);
 }
 
-/* =====================================================================
-   BESPOKE THEME PERSONALITIES (Distinct visual craft per event!)
-   ===================================================================== */
-
-/* 1. YILBAŞI — Frosted winter glass, golden/ice lights, decorative pine footer horizon */
-html[data-gnd-season="yilbasi"] .gnd-season-ribbon,
-html[data-gnd-season="yilbasi"] .v8-stage-shell {
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-}
-html[data-gnd-season="yilbasi"] header::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 3px;
-  pointer-events: none;
-  background: repeating-linear-gradient(90deg, #60a5fa 0 18px, #fbbf24 18px 36px, #e0f2fe 36px 54px, transparent 54px 72px);
-  opacity: 0.75;
-}
-html[data-gnd-season="yilbasi"] .games .game::after {
-  content: "❄";
-  position: absolute;
-  top: 8px;
-  right: 10px;
-  font-size: 13px;
-  color: rgba(186, 230, 253, 0.8);
-  text-shadow: 0 0 8px rgba(96, 165, 250, 0.75);
-  pointer-events: none;
-}
-html[data-gnd-season="yilbasi"] .games .game { position: relative; }
-
-/* 2. 10 KASIM — Dignified monochrome remembrance, 09:05 emphasis, ZERO celebratory motion */
-html[data-gnd-season="10-kasim"] .gnd-season-ribbon {
-  background: linear-gradient(135deg, #0b0b0d 0%, #17171b 60%, #0b0b0d 100%);
-  border-color: rgba(212, 212, 216, 0.34);
+/* ==========================================================================
+   10 KASIM — DIGNIFIED MONOCHROME REMEMBRANCE (ZERO FESTIVE ACCENTS)
+   ========================================================================== */
+html[data-gnd-season="10-kasim"] {
+  filter: grayscale(88%) contrast(1.03);
 }
 html[data-gnd-season="10-kasim"] .hero {
-  background: linear-gradient(135deg, #0b0b0d 0%, #16161a 100%);
-  filter: grayscale(0.45);
-}
-html[data-gnd-season="10-kasim"] header {
-  filter: grayscale(0.35);
-}
-html[data-gnd-season="10-kasim"] .gnd-season-badge {
-  letter-spacing: 0.14em;
-  background: #18181b;
-  color: #f4f4f5;
-  border-color: rgba(244, 244, 245, 0.35);
+  background:
+    linear-gradient(110deg, rgba(10, 11, 14, 0.88) 0%, rgba(16, 18, 22, 0.72) 55%, rgba(10, 11, 14, 0.90) 100%),
+    var(--gnd-s-hero-bg) center / cover no-repeat !important;
 }
 
-/* 3. NATIONAL HOLIDAYS (29 Ekim, 30 Ağustos, 19 Mayıs, 23 Nisan) — Crisp Crimson & White/Gold */
-html[data-gnd-season="29-ekim"] header::before,
-html[data-gnd-season="30-agustos"] header::before,
-html[data-gnd-season="19-mayis"] header::before,
-html[data-gnd-season="23-nisan"] header::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 3px;
-  pointer-events: none;
-  background: linear-gradient(90deg, #b91c1c, #ef4444, #ffffff, #ef4444, #b91c1c);
+/* ==========================================================================
+   RESPONSIVE OPTIMIZATION (1920, 1440, 1280, 768, 390, 360)
+   ========================================================================== */
+@media (max-width: 1100px) {
+  html[data-gnd-season]:not([data-gnd-season="standard"]) .hero {
+    padding: 36px 34px !important;
+  }
 }
 
-/* 4. RAMAZAN / RAMAZAN BAYRAMI / KURBAN BAYRAMI / KANDİLLER — Warm Gold / Emerald Geometric Glow */
-html[data-gnd-season="ramazan"] header::before,
-html[data-gnd-season="ramazan-bayrami"] header::before,
-html[data-gnd-season="kurban-bayrami"] header::before,
-html[data-gnd-season$="-kandili"] header::before,
-html[data-gnd-season="kadir-gecesi"] header::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 2px;
-  pointer-events: none;
-  background: linear-gradient(90deg, transparent, var(--gnd-s-accent), var(--gnd-s-accent2), var(--gnd-s-accent), transparent);
-}
-
-/* Responsive safety — zero horizontal overflow on 360px-390px mobile */
-@media (max-width: 680px) {
-  .gnd-season-ribbon {
-    margin: 10px 12px 0;
-    padding: 12px 14px;
+@media (max-width: 768px) {
+  html[data-gnd-season]:not([data-gnd-season="standard"]) .hero {
+    margin-top: 14px;
+    padding: 28px 22px !important;
+    border-radius: 20px;
+    background-position: center top !important;
+  }
+  .gnd-hero-greeting {
+    border-radius: 16px;
+    padding: 8px 12px;
+  }
+  .gnd-hero-greeting-title {
+    font-size: 13.5px;
+  }
+  .gnd-subpage-banner {
+    margin: 12px 14px 0;
+    padding: 14px 16px;
     border-radius: 14px;
   }
-  .gnd-season-icon-wrap {
-    width: 38px;
-    height: 38px;
-  }
-  .gnd-season-msg {
-    font-size: 12.5px;
+}
+
+@media (max-width: 400px) {
+  html[data-gnd-season]:not([data-gnd-season="standard"]) .hero {
+    padding: 24px 18px !important;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  #gndSeasonalCanvas { display: none !important; }
-}
+html[data-gnd-season="yilbasi"] .eyebrow, html[data-gnd-season="yilbasi"] .pillar small { color: #7dd3fc !important; }
