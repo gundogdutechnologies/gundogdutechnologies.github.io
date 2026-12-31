@@ -1,7 +1,7 @@
 // Gündoğdu Technologies — GND Platform V12 Safe Service Worker
 // Network-first for HTML & manifests so automatic Web updates always take effect.
 // Never force-caches large game bundles (.pck/.wasm/.part*).
-const CACHE = "gnd-platform-phase3a-art";
+const CACHE = "gnd-platform-phase3a-final";
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => {
   e.waitUntil(
