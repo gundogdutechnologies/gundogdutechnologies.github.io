@@ -33,6 +33,22 @@
   Cache-Control: no-cache, must-revalidate
   X-Content-Type-Options: nosniff
 
+/seasonal/*.json
+  Cache-Control: no-cache, must-revalidate
+  X-Content-Type-Options: nosniff
+
+/seasonal/*.js
+  Cache-Control: no-cache, must-revalidate
+  X-Content-Type-Options: nosniff
+
+/seasonal/*.css
+  Cache-Control: no-cache, must-revalidate
+  X-Content-Type-Options: nosniff
+
+/seasonal/assets/*
+  Cache-Control: public, max-age=86400, must-revalidate
+  X-Content-Type-Options: nosniff
+
 /play/runtime/*
   Cache-Control: public, max-age=86400, must-revalidate
   X-Content-Type-Options: nosniff

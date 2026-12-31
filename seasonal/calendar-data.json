@@ -1,0 +1,730 @@
+{
+  "schema_version": 1,
+  "system": "GND Dynamic Seasonal Theme System",
+  "version": "1.0.0",
+  "timezone": "Europe/Istanbul",
+  "mode": "auto",
+  "manual_override": null,
+  "animation_intensity": 1.0,
+  "calendar_source": {
+    "authority": "Diyanet İşleri Başkanlığı (Resmi Dini Günler Takvimi)",
+    "verified_years": [2026, 2027],
+    "last_synced_utc": "2026-12-31T14:40:00Z",
+    "official_url": "https://vakithesaplama.diyanet.gov.tr/dinigunler.php"
+  },
+  "priority_order": {
+    "memorial": 100,
+    "national_holiday": 80,
+    "religious_holiday": 70,
+    "special_day": 50,
+    "seasonal": 30,
+    "standard": 0
+  },
+  "events": [
+    {
+      "id": "yilbasi",
+      "category": "seasonal",
+      "is_official_holiday": false,
+      "enabled": true,
+      "priority": 30,
+      "recurrence": "fixed_annual",
+      "start_mmdd": "12-25",
+      "end_mmdd": "01-02",
+      "effect": "snow",
+      "decor": "winter_pines_lights",
+      "hero_asset": "/seasonal/assets/yilbasi-hero.webp",
+      "palette": {
+        "accent": "#60a5fa",
+        "accent2": "#fbbf24",
+        "glow": "rgba(96, 165, 250, 0.24)",
+        "border": "rgba(147, 197, 253, 0.34)",
+        "surface": "rgba(15, 23, 42, 0.82)",
+        "badge_bg": "rgba(30, 58, 138, 0.55)",
+        "badge_fg": "#e0f2fe"
+      },
+      "tr": {
+        "name": "Yılbaşı",
+        "badge": "✦ {nextYear} YILBAŞI",
+        "headline": "Mutlu Yıllar {nextYear}!",
+        "message": "Yeni yılda da özgün oyunlar, modern web deneyimleri ve güçlü teknolojilerle yanınızdayız."
+      },
+      "en": {
+        "name": "New Year",
+        "badge": "✦ HAPPY NEW YEAR {nextYear}",
+        "headline": "Happy New Year {nextYear}!",
+        "message": "Stepping into {nextYear} with original games, modern web platforms, and resilient technology."
+      }
+    },
+    {
+      "id": "ramazan",
+      "category": "seasonal",
+      "is_official_holiday": false,
+      "enabled": true,
+      "priority": 30,
+      "recurrence": "diyanet_verified",
+      "windows": {
+        "2026": [{ "start": "2026-02-19", "end": "2026-03-16" }],
+        "2027": [{ "start": "2027-02-08", "end": "2027-03-05" }]
+      },
+      "effect": "lanterns",
+      "decor": "ramazan_crescent",
+      "hero_asset": "/seasonal/assets/ramazan-hero.webp",
+      "palette": {
+        "accent": "#f59e0b",
+        "accent2": "#fde68a",
+        "glow": "rgba(245, 158, 11, 0.22)",
+        "border": "rgba(251, 191, 36, 0.32)",
+        "surface": "rgba(16, 18, 34, 0.86)",
+        "badge_bg": "rgba(120, 53, 15, 0.55)",
+        "badge_fg": "#fef3c7"
+      },
+      "tr": {
+        "name": "Ramazan Ayı",
+        "badge": "☪ HOŞ GELDİN RAMAZAN",
+        "headline": "Hayırlı Ramazanlar",
+        "message": "Bereket, huzur ve paylaşma ayı Ramazan'ın tüm kullanıcılarımıza sağlık ve mutluluk getirmesini dileriz."
+      },
+      "en": {
+        "name": "Ramadan",
+        "badge": "☪ RAMADAN MUBARAK",
+        "headline": "Ramadan Mubarak",
+        "message": "Wishing all our players and partners a peaceful, joyful, and blessed month of Ramadan."
+      }
+    },
+    {
+      "id": "ramazan-bayrami",
+      "category": "religious_holiday",
+      "is_official_holiday": true,
+      "enabled": true,
+      "priority": 70,
+      "recurrence": "diyanet_verified",
+      "lead_days": 3,
+      "windows": {
+        "2026": [{ "start": "2026-03-17", "end": "2026-03-22" }],
+        "2027": [{ "start": "2027-03-06", "end": "2027-03-11" }]
+      },
+      "effect": "gold_motes",
+      "decor": "eid_ramazan",
+      "hero_asset": "/seasonal/assets/ramazan-hero.webp",
+      "palette": {
+        "accent": "#fbbf24",
+        "accent2": "#fb923c",
+        "glow": "rgba(251, 191, 36, 0.26)",
+        "border": "rgba(253, 224, 71, 0.36)",
+        "surface": "rgba(24, 18, 14, 0.86)",
+        "badge_bg": "rgba(146, 64, 14, 0.62)",
+        "badge_fg": "#fef9c3"
+      },
+      "tr": {
+        "name": "Ramazan Bayramı",
+        "badge": "✦ RAMAZAN BAYRAMI",
+        "headline": "Ramazan Bayramınız Kutlu Olsun",
+        "message": "Sevdiklerinizle birlikte sağlık, neşe ve bereket dolu bir bayram geçirmenizi dileriz."
+      },
+      "en": {
+        "name": "Eid al-Fitr",
+        "badge": "✦ EID AL-FITR",
+        "headline": "Eid Mubarak!",
+        "message": "Warmest wishes for joy, peace, and celebration with your loved ones this Eid al-Fitr."
+      }
+    },
+    {
+      "id": "kurban-bayrami",
+      "category": "religious_holiday",
+      "is_official_holiday": true,
+      "enabled": true,
+      "priority": 70,
+      "recurrence": "diyanet_verified",
+      "lead_days": 3,
+      "windows": {
+        "2026": [{ "start": "2026-05-24", "end": "2026-05-30" }],
+        "2027": [{ "start": "2027-05-13", "end": "2027-05-19" }]
+      },
+      "effect": "emerald_motes",
+      "decor": "eid_kurban",
+      "hero_asset": "/seasonal/assets/ramazan-hero.webp",
+      "palette": {
+        "accent": "#10b981",
+        "accent2": "#fbbf24",
+        "glow": "rgba(16, 185, 129, 0.24)",
+        "border": "rgba(52, 211, 153, 0.34)",
+        "surface": "rgba(10, 26, 22, 0.88)",
+        "badge_bg": "rgba(6, 78, 59, 0.65)",
+        "badge_fg": "#d1fae5"
+      },
+      "tr": {
+        "name": "Kurban Bayramı",
+        "badge": "✦ KURBAN BAYRAMI",
+        "headline": "Kurban Bayramınız Kutlu Olsun",
+        "message": "Dayanışma, paylaşma ve sevgiyle dolu huzurlu bir Kurban Bayramı dileriz."
+      },
+      "en": {
+        "name": "Eid al-Adha",
+        "badge": "✦ EID AL-ADHA",
+        "headline": "Eid al-Adha Mubarak",
+        "message": "Wishing peace, generosity, and happiness to you and your family on Eid al-Adha."
+      }
+    },
+    {
+      "id": "18-mart",
+      "category": "memorial",
+      "is_official_holiday": false,
+      "enabled": true,
+      "priority": 100,
+      "recurrence": "fixed_annual",
+      "start_mmdd": "03-18",
+      "end_mmdd": "03-18",
+      "effect": "none",
+      "decor": "memorial_flag",
+      "hero_asset": "/seasonal/assets/cumhuriyet-hero.webp",
+      "palette": {
+        "accent": "#dc2626",
+        "accent2": "#e2e8f0",
+        "glow": "rgba(220, 38, 38, 0.16)",
+        "border": "rgba(226, 232, 240, 0.28)",
+        "surface": "rgba(15, 16, 20, 0.90)",
+        "badge_bg": "rgba(127, 29, 29, 0.62)",
+        "badge_fg": "#f8fafc"
+      },
+      "tr": {
+        "name": "18 Mart Çanakkale Zaferi ve Şehitleri Anma Günü",
+        "badge": "☾ 18 MART ÇANAKKALE",
+        "headline": "18 Mart Çanakkale Zaferi ve Şehitleri Anma Günü",
+        "message": "Çanakkale Destanı'nın kahramanlarını ve aziz şehitlerimizi saygı, rahmet ve minnetle anıyoruz."
+      },
+      "en": {
+        "name": "March 18 Çanakkale Victory & Martyrs' Day",
+        "badge": "☾ MARCH 18 ÇANAKKALE",
+        "headline": "Çanakkale Victory & Martyrs' Remembrance Day",
+        "message": "Remembering the heroes of Çanakkale with deep respect and gratitude."
+      }
+    },
+    {
+      "id": "23-nisan",
+      "category": "national_holiday",
+      "is_official_holiday": true,
+      "enabled": true,
+      "priority": 80,
+      "recurrence": "fixed_annual",
+      "start_mmdd": "04-20",
+      "end_mmdd": "04-23",
+      "effect": "balloons_confetti",
+      "decor": "national_23nisan",
+      "hero_asset": "/seasonal/assets/cumhuriyet-hero.webp",
+      "palette": {
+        "accent": "#ef4444",
+        "accent2": "#38bdf8",
+        "glow": "rgba(239, 68, 68, 0.22)",
+        "border": "rgba(248, 113, 113, 0.36)",
+        "surface": "rgba(17, 19, 30, 0.86)",
+        "badge_bg": "rgba(185, 28, 28, 0.65)",
+        "badge_fg": "#ffffff"
+      },
+      "tr": {
+        "name": "23 Nisan Ulusal Egemenlik ve Çocuk Bayramı",
+        "badge": "☾ 23 NİSAN ULUSAL EGEMENLİK",
+        "headline": "23 Nisan Ulusal Egemenlik ve Çocuk Bayramı Kutlu Olsun!",
+        "message": "Geleceğimizin teminatı tüm çocukların 23 Nisan Bayramı'nı coşku ve sevgiyle kutluyoruz."
+      },
+      "en": {
+        "name": "April 23 National Sovereignty & Children's Day",
+        "badge": "☾ APRIL 23 CHILDREN'S DAY",
+        "headline": "Happy April 23 National Sovereignty & Children's Day!",
+        "message": "Celebrating the joy, curiosity, and bright future of children everywhere."
+      }
+    },
+    {
+      "id": "1-mayis",
+      "category": "special_day",
+      "is_official_holiday": true,
+      "enabled": true,
+      "priority": 50,
+      "recurrence": "fixed_annual",
+      "start_mmdd": "05-01",
+      "end_mmdd": "05-01",
+      "effect": "subtle_sparks",
+      "decor": "labor_solidarity",
+      "hero_asset": null,
+      "palette": {
+        "accent": "#f97316",
+        "accent2": "#fbbf24",
+        "glow": "rgba(249, 115, 22, 0.20)",
+        "border": "rgba(251, 146, 60, 0.34)",
+        "surface": "rgba(18, 19, 24, 0.88)",
+        "badge_bg": "rgba(154, 52, 18, 0.58)",
+        "badge_fg": "#ffedd5"
+      },
+      "tr": {
+        "name": "1 Mayıs Emek ve Dayanışma Günü",
+        "badge": "✦ 1 MAYIS",
+        "headline": "1 Mayıs Emek ve Dayanışma Günü Kutlu Olsun",
+        "message": "Üreten, geliştiren ve değer katan tüm emekçilerin 1 Mayıs Emek ve Dayanışma Günü'nü kutluyoruz."
+      },
+      "en": {
+        "name": "May 1 Labor & Solidarity Day",
+        "badge": "✦ MAY 1 LABOR DAY",
+        "headline": "Happy Labor & Solidarity Day",
+        "message": "Honoring dedication, craftsmanship, and solidarity across every creator and worker."
+      }
+    },
+    {
+      "id": "19-mayis",
+      "category": "national_holiday",
+      "is_official_holiday": true,
+      "enabled": true,
+      "priority": 80,
+      "recurrence": "fixed_annual",
+      "start_mmdd": "05-16",
+      "end_mmdd": "05-19",
+      "effect": "crimson_motes",
+      "decor": "national_19mayis",
+      "hero_asset": "/seasonal/assets/cumhuriyet-hero.webp",
+      "palette": {
+        "accent": "#ef4444",
+        "accent2": "#f8fafc",
+        "glow": "rgba(239, 68, 68, 0.24)",
+        "border": "rgba(248, 113, 113, 0.38)",
+        "surface": "rgba(18, 14, 18, 0.88)",
+        "badge_bg": "rgba(185, 28, 28, 0.68)",
+        "badge_fg": "#ffffff"
+      },
+      "tr": {
+        "name": "19 Mayıs Atatürk'ü Anma, Gençlik ve Spor Bayramı",
+        "badge": "☾ 19 MAYIS GENÇLİK VE SPOR",
+        "headline": "19 Mayıs Atatürk'ü Anma, Gençlik ve Spor Bayramı Kutlu Olsun!",
+        "message": "Gazi Mustafa Kemal Atatürk'ü saygıyla anıyor, tüm gençlerimizin 19 Mayıs Bayramı'nı kutluyoruz."
+      },
+      "en": {
+        "name": "May 19 Youth & Sports Day",
+        "badge": "☾ MAY 19 YOUTH & SPORTS DAY",
+        "headline": "Happy Commemoration of Atatürk, Youth & Sports Day!",
+        "message": "Celebrating the energy, vision, and spirit of youth on May 19."
+      }
+    },
+    {
+      "id": "15-temmuz",
+      "category": "memorial",
+      "is_official_holiday": true,
+      "enabled": true,
+      "priority": 100,
+      "recurrence": "fixed_annual",
+      "start_mmdd": "07-15",
+      "end_mmdd": "07-15",
+      "effect": "none",
+      "decor": "memorial_flag",
+      "hero_asset": "/seasonal/assets/cumhuriyet-hero.webp",
+      "palette": {
+        "accent": "#dc2626",
+        "accent2": "#e2e8f0",
+        "glow": "rgba(220, 38, 38, 0.16)",
+        "border": "rgba(226, 232, 240, 0.28)",
+        "surface": "rgba(14, 15, 19, 0.90)",
+        "badge_bg": "rgba(127, 29, 29, 0.64)",
+        "badge_fg": "#f8fafc"
+      },
+      "tr": {
+        "name": "15 Temmuz Demokrasi ve Milli Birlik Günü",
+        "badge": "☾ 15 TEMMUZ MİLLİ BİRLİK",
+        "headline": "15 Temmuz Demokrasi ve Milli Birlik Günü",
+        "message": "Demokrasi ve milli birlik uğruna can veren şehitlerimizi rahmetle, gazilerimizi minnetle anıyoruz."
+      },
+      "en": {
+        "name": "July 15 Democracy & National Unity Day",
+        "badge": "☾ JULY 15 NATIONAL UNITY DAY",
+        "headline": "Democracy and National Unity Day",
+        "message": "Remembering all martyrs and veterans with respect on July 15."
+      }
+    },
+    {
+      "id": "30-agustos",
+      "category": "national_holiday",
+      "is_official_holiday": true,
+      "enabled": true,
+      "priority": 80,
+      "recurrence": "fixed_annual",
+      "start_mmdd": "08-27",
+      "end_mmdd": "08-30",
+      "effect": "crimson_motes",
+      "decor": "national_30agustos",
+      "hero_asset": "/seasonal/assets/cumhuriyet-hero.webp",
+      "palette": {
+        "accent": "#dc2626",
+        "accent2": "#fbbf24",
+        "glow": "rgba(220, 38, 38, 0.24)",
+        "border": "rgba(248, 113, 113, 0.38)",
+        "surface": "rgba(18, 13, 16, 0.88)",
+        "badge_bg": "rgba(185, 28, 28, 0.70)",
+        "badge_fg": "#ffffff"
+      },
+      "tr": {
+        "name": "30 Ağustos Zafer Bayramı",
+        "badge": "☾ 30 AĞUSTOS ZAFER BAYRAMI",
+        "headline": "30 Ağustos Zafer Bayramı Kutlu Olsun!",
+        "message": "Büyük Zafer'in yıl dönümünde Gazi Mustafa Kemal Atatürk ve silah arkadaşlarını saygıyla anıyoruz."
+      },
+      "en": {
+        "name": "August 30 Victory Day",
+        "badge": "☾ AUGUST 30 VICTORY DAY",
+        "headline": "Happy August 30 Victory Day!",
+        "message": "Commemorating Turkey's Victory Day with pride and respect."
+      }
+    },
+    {
+      "id": "29-ekim",
+      "category": "national_holiday",
+      "is_official_holiday": true,
+      "enabled": true,
+      "priority": 80,
+      "recurrence": "fixed_annual",
+      "start_mmdd": "10-26",
+      "end_mmdd": "10-29",
+      "effect": "crimson_motes",
+      "decor": "national_29ekim",
+      "hero_asset": "/seasonal/assets/cumhuriyet-hero.webp",
+      "palette": {
+        "accent": "#e11d48",
+        "accent2": "#fbbf24",
+        "glow": "rgba(225, 29, 72, 0.26)",
+        "border": "rgba(251, 113, 133, 0.40)",
+        "surface": "rgba(20, 12, 16, 0.88)",
+        "badge_bg": "rgba(190, 18, 60, 0.72)",
+        "badge_fg": "#ffffff"
+      },
+      "tr": {
+        "name": "29 Ekim Cumhuriyet Bayramı",
+        "badge": "☾ CUMHURİYETİMİZİN {republicAge}. YILI",
+        "headline": "29 Ekim Cumhuriyet Bayramı Kutlu Olsun!",
+        "message": "Cumhuriyetimizin {republicAge}. kuruluş yıl dönümünü gurur ve coşkuyla kutluyoruz."
+      },
+      "en": {
+        "name": "October 29 Republic Day",
+        "badge": "☾ {republicAge}TH ANNIVERSARY OF THE REPUBLIC",
+        "headline": "Happy Republic Day!",
+        "message": "Celebrating the {republicAge}th anniversary of the Republic of Türkiye with pride."
+      }
+    },
+    {
+      "id": "10-kasim",
+      "category": "memorial",
+      "is_official_holiday": false,
+      "enabled": true,
+      "priority": 100,
+      "recurrence": "fixed_annual",
+      "start_mmdd": "11-10",
+      "end_mmdd": "11-10",
+      "effect": "none",
+      "decor": "memorial_10kasim",
+      "hero_asset": null,
+      "palette": {
+        "accent": "#d4d4d8",
+        "accent2": "#94a3b8",
+        "glow": "rgba(212, 212, 216, 0.10)",
+        "border": "rgba(212, 212, 216, 0.26)",
+        "surface": "rgba(12, 12, 14, 0.94)",
+        "badge_bg": "rgba(39, 39, 42, 0.88)",
+        "badge_fg": "#f4f4f5"
+      },
+      "tr": {
+        "name": "10 Kasım Atatürk'ü Anma Günü",
+        "badge": "09:05 · 10 KASIM",
+        "headline": "Saygı, Özlem ve Minnetle Anıyoruz",
+        "message": "Cumhuriyetimizin kurucusu Gazi Mustafa Kemal Atatürk'ü ebediyete intikalinin yıl dönümünde derin saygıyla anıyoruz."
+      },
+      "en": {
+        "name": "November 10 Atatürk Memorial Day",
+        "badge": "09:05 · NOVEMBER 10",
+        "headline": "Remembering Mustafa Kemal Atatürk",
+        "message": "Commemorating the founder of the Republic of Türkiye with eternal respect and gratitude."
+      }
+    },
+    {
+      "id": "24-kasim",
+      "category": "special_day",
+      "is_official_holiday": false,
+      "enabled": true,
+      "priority": 50,
+      "recurrence": "fixed_annual",
+      "start_mmdd": "11-24",
+      "end_mmdd": "11-24",
+      "effect": "subtle_sparks",
+      "decor": "teachers_day",
+      "hero_asset": null,
+      "palette": {
+        "accent": "#f59e0b",
+        "accent2": "#38bdf8",
+        "glow": "rgba(245, 158, 11, 0.20)",
+        "border": "rgba(251, 191, 36, 0.34)",
+        "surface": "rgba(16, 20, 30, 0.88)",
+        "badge_bg": "rgba(146, 64, 14, 0.58)",
+        "badge_fg": "#fef3c7"
+      },
+      "tr": {
+        "name": "24 Kasım Öğretmenler Günü",
+        "badge": "✦ 24 KASIM ÖĞRETMENLER GÜNÜ",
+        "headline": "Öğretmenler Gününüz Kutlu Olsun",
+        "message": "Geleceğe ışık tutan tüm öğretmenlerimizin 24 Kasım Öğretmenler Günü'nü saygı ve sevgiyle kutluyoruz."
+      },
+      "en": {
+        "name": "November 24 Teachers' Day",
+        "badge": "✦ NOVEMBER 24 TEACHERS' DAY",
+        "headline": "Happy Teachers' Day",
+        "message": "Thanking all educators who inspire curiosity, knowledge, and the future."
+      }
+    },
+    {
+      "id": "regaip-kandili",
+      "category": "special_day",
+      "is_official_holiday": false,
+      "enabled": true,
+      "priority": 50,
+      "recurrence": "diyanet_verified",
+      "windows": {
+        "2026": [{ "start": "2026-12-10", "end": "2026-12-10" }],
+        "2027": [{ "start": "2027-12-02", "end": "2027-12-02" }]
+      },
+      "effect": "lanterns",
+      "decor": "kandil_night",
+      "hero_asset": "/seasonal/assets/ramazan-hero.webp",
+      "palette": {
+        "accent": "#fbbf24",
+        "accent2": "#a78bfa",
+        "glow": "rgba(251, 191, 36, 0.20)",
+        "border": "rgba(251, 191, 36, 0.30)",
+        "surface": "rgba(16, 16, 30, 0.88)",
+        "badge_bg": "rgba(91, 33, 182, 0.50)",
+        "badge_fg": "#fef3c7"
+      },
+      "tr": {
+        "name": "Regaip Kandili",
+        "badge": "☪ REGAİP KANDİLİ",
+        "headline": "Regaip Kandiliniz Mübarek Olsun",
+        "message": "Üç ayların müjdecisi Regaip Kandili'nin tüm insanlığa huzur ve hayırlar getirmesini dileriz."
+      },
+      "en": {
+        "name": "Regaip Kandili",
+        "badge": "☪ REGAIP KANDILI",
+        "headline": "Blessed Regaip Kandili",
+        "message": "Wishing peace, warmth, and blessings on the night of Regaip Kandili."
+      }
+    },
+    {
+      "id": "mirac-kandili",
+      "category": "special_day",
+      "is_official_holiday": false,
+      "enabled": true,
+      "priority": 50,
+      "recurrence": "diyanet_verified",
+      "windows": {
+        "2026": [{ "start": "2026-01-15", "end": "2026-01-15" }],
+        "2027": [
+          { "start": "2027-01-04", "end": "2027-01-04" },
+          { "start": "2027-12-24", "end": "2027-12-24" }
+        ]
+      },
+      "effect": "lanterns",
+      "decor": "kandil_night",
+      "hero_asset": "/seasonal/assets/ramazan-hero.webp",
+      "palette": {
+        "accent": "#60a5fa",
+        "accent2": "#fbbf24",
+        "glow": "rgba(96, 165, 250, 0.22)",
+        "border": "rgba(147, 197, 253, 0.30)",
+        "surface": "rgba(14, 18, 34, 0.88)",
+        "badge_bg": "rgba(30, 58, 138, 0.56)",
+        "badge_fg": "#fef3c7"
+      },
+      "tr": {
+        "name": "Miraç Kandili",
+        "badge": "☪ MİRAÇ KANDİLİ",
+        "headline": "Miraç Kandiliniz Mübarek Olsun",
+        "message": "Miraç Kandili'nin gönüllere huzur, sağlık ve bereket getirmesini dileriz."
+      },
+      "en": {
+        "name": "Miraj Kandili",
+        "badge": "☪ MIRAJ KANDILI",
+        "headline": "Blessed Miraj Kandili",
+        "message": "Wishing serenity and blessings on the night of Miraj Kandili."
+      }
+    },
+    {
+      "id": "berat-kandili",
+      "category": "special_day",
+      "is_official_holiday": false,
+      "enabled": true,
+      "priority": 50,
+      "recurrence": "diyanet_verified",
+      "windows": {
+        "2026": [{ "start": "2026-02-02", "end": "2026-02-02" }],
+        "2027": [{ "start": "2027-01-22", "end": "2027-01-22" }]
+      },
+      "effect": "lanterns",
+      "decor": "kandil_night",
+      "hero_asset": "/seasonal/assets/ramazan-hero.webp",
+      "palette": {
+        "accent": "#fbbf24",
+        "accent2": "#93c5fd",
+        "glow": "rgba(251, 191, 36, 0.20)",
+        "border": "rgba(253, 224, 71, 0.30)",
+        "surface": "rgba(15, 19, 34, 0.88)",
+        "badge_bg": "rgba(113, 63, 18, 0.56)",
+        "badge_fg": "#fef9c3"
+      },
+      "tr": {
+        "name": "Berat Kandili",
+        "badge": "☪ BERAT KANDİLİ",
+        "headline": "Berat Kandiliniz Mübarek Olsun",
+        "message": "Berat Kandili'nin barış, sağlık ve huzur getirmesini temenni ederiz."
+      },
+      "en": {
+        "name": "Berat Kandili",
+        "badge": "☪ BERAT KANDILI",
+        "headline": "Blessed Berat Kandili",
+        "message": "Wishing peace and goodwill on the night of Berat Kandili."
+      }
+    },
+    {
+      "id": "kadir-gecesi",
+      "category": "special_day",
+      "is_official_holiday": false,
+      "enabled": true,
+      "priority": 55,
+      "recurrence": "diyanet_verified",
+      "windows": {
+        "2026": [{ "start": "2026-03-16", "end": "2026-03-16" }],
+        "2027": [{ "start": "2027-03-05", "end": "2027-03-05" }]
+      },
+      "effect": "lanterns",
+      "decor": "kadir_night",
+      "hero_asset": "/seasonal/assets/ramazan-hero.webp",
+      "palette": {
+        "accent": "#fde047",
+        "accent2": "#818cf8",
+        "glow": "rgba(253, 224, 71, 0.24)",
+        "border": "rgba(253, 224, 71, 0.36)",
+        "surface": "rgba(12, 14, 32, 0.90)",
+        "badge_bg": "rgba(67, 56, 202, 0.56)",
+        "badge_fg": "#fef9c3"
+      },
+      "tr": {
+        "name": "Kadir Gecesi",
+        "badge": "☪ KADİR GECESİ",
+        "headline": "Kadir Geceniz Mübarek Olsun",
+        "message": "Bin aydan daha hayırlı Kadir Gecesi'nin tüm dünyaya barış, sağlık ve esenlik getirmesini dileriz."
+      },
+      "en": {
+        "name": "Laylat al-Qadr",
+        "badge": "☪ LAYLAT AL-QADR",
+        "headline": "Blessed Laylat al-Qadr",
+        "message": "Wishing peace, light, and blessings on the Night of Power."
+      }
+    },
+    {
+      "id": "mevlid-kandili",
+      "category": "special_day",
+      "is_official_holiday": false,
+      "enabled": true,
+      "priority": 50,
+      "recurrence": "diyanet_verified",
+      "windows": {
+        "2026": [{ "start": "2026-08-24", "end": "2026-08-24" }],
+        "2027": [{ "start": "2027-08-13", "end": "2027-08-13" }]
+      },
+      "effect": "lanterns",
+      "decor": "kandil_night",
+      "hero_asset": "/seasonal/assets/ramazan-hero.webp",
+      "palette": {
+        "accent": "#34d399",
+        "accent2": "#fbbf24",
+        "glow": "rgba(52, 211, 153, 0.20)",
+        "border": "rgba(52, 211, 153, 0.32)",
+        "surface": "rgba(12, 24, 22, 0.88)",
+        "badge_bg": "rgba(6, 95, 70, 0.56)",
+        "badge_fg": "#ecfdf5"
+      },
+      "tr": {
+        "name": "Mevlid Kandili",
+        "badge": "☪ MEVLİD KANDİLİ",
+        "headline": "Mevlid Kandiliniz Mübarek Olsun",
+        "message": "Mevlid Kandili'nin sevgi, merhamet ve huzur getirmesini dileriz."
+      },
+      "en": {
+        "name": "Mawlid Kandili",
+        "badge": "☪ MAWLID KANDILI",
+        "headline": "Blessed Mawlid Kandili",
+        "message": "Wishing compassion, peace, and blessings on Mawlid Kandili."
+      }
+    },
+    {
+      "id": "hicri-yilbasi",
+      "category": "special_day",
+      "is_official_holiday": false,
+      "enabled": true,
+      "priority": 50,
+      "recurrence": "diyanet_verified",
+      "windows": {
+        "2026": [{ "start": "2026-06-16", "end": "2026-06-16" }],
+        "2027": [{ "start": "2027-06-06", "end": "2027-06-06" }]
+      },
+      "effect": "gold_motes",
+      "decor": "ramazan_crescent",
+      "hero_asset": "/seasonal/assets/ramazan-hero.webp",
+      "palette": {
+        "accent": "#f59e0b",
+        "accent2": "#38bdf8",
+        "glow": "rgba(245, 158, 11, 0.20)",
+        "border": "rgba(251, 191, 36, 0.30)",
+        "surface": "rgba(14, 18, 30, 0.88)",
+        "badge_bg": "rgba(120, 53, 15, 0.55)",
+        "badge_fg": "#fef3c7"
+      },
+      "tr": {
+        "name": "Hicri Yılbaşı",
+        "badge": "☪ HİCRİ YILBAŞI",
+        "headline": "Hicri Yeni Yılınız Hayırlı Olsun",
+        "message": "Yeni Hicri yılın sağlık, huzur ve bereket getirmesini dileriz."
+      },
+      "en": {
+        "name": "Islamic New Year",
+        "badge": "☪ ISLAMIC NEW YEAR",
+        "headline": "Happy Hijri New Year",
+        "message": "Wishing a peaceful and prosperous Islamic New Year."
+      }
+    },
+    {
+      "id": "asure-gunu",
+      "category": "special_day",
+      "is_official_holiday": false,
+      "enabled": true,
+      "priority": 50,
+      "recurrence": "diyanet_verified",
+      "windows": {
+        "2026": [{ "start": "2026-06-25", "end": "2026-06-25" }],
+        "2027": [{ "start": "2027-06-15", "end": "2027-06-15" }]
+      },
+      "effect": "gold_motes",
+      "decor": "eid_ramazan",
+      "hero_asset": null,
+      "palette": {
+        "accent": "#fb923c",
+        "accent2": "#fbbf24",
+        "glow": "rgba(251, 146, 60, 0.20)",
+        "border": "rgba(251, 146, 60, 0.32)",
+        "surface": "rgba(22, 16, 14, 0.88)",
+        "badge_bg": "rgba(154, 52, 18, 0.56)",
+        "badge_fg": "#ffedd5"
+      },
+      "tr": {
+        "name": "Aşure Günü",
+        "badge": "✦ AŞURE GÜNÜ",
+        "headline": "Aşure Gününüz Mübarek Olsun",
+        "message": "Paylaşma ve bereketin simgesi Aşure Günü'nün birlik ve huzur getirmesini dileriz."
+      },
+      "en": {
+        "name": "Day of Ashura",
+        "badge": "✦ DAY OF ASHURA",
+        "headline": "Blessed Day of Ashura",
+        "message": "Wishing unity, abundance, and peace on the Day of Ashura."
+      }
+    }
+  ]
+}
