@@ -1,8 +1,2923 @@
-<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GND Polarity — Kaynak Doğrulama</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#08090d;color:#f3f4f6;font-family:system-ui,sans-serif;text-align:center;padding:24px}.box{max-width:440px;padding:24px;border:1px solid rgba(255,138,43,.4);border-radius:14px;background:#101218}h1{color:#ffb36b;font-size:20px;margin:0 0 10px}p{color:#cbd5e1;font-size:14px;line-height:1.5;margin:0}</style><meta property="og:title" content="GND Polarity">
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#060b14">
+<title>GND Polarity — Gündoğdu Technologies</title>
+<style>
+  :root {
+    --bg: #050912;
+    --bg2: #0a1222;
+    --panel: rgba(12, 20, 36, 0.92);
+    --surface: #111d33;
+    --border: rgba(84, 130, 178, 0.28);
+    --border-bright: rgba(0, 229, 255, 0.55);
+    --pos: #ff3b7f;
+    --neg: #00e5ff;
+    --gold: #ffd166;
+    --orange: #ff9b35;
+    --green: #00ff9d;
+    --purple: #c084fc;
+    --red: #ff4769;
+    --text: #edf4fc;
+    --muted: #8ea4be;
+    --radius: 14px;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 0%, #101f38 0%, #050912 72%);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+
+  [hidden] { display: none !important; }
+
+  /* ==================== OVERLAYS & SPLASH ==================== */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: radial-gradient(circle at 50% 25%, #12243e 0%, #050912 75%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+    overflow-y: auto;
+  }
+
+  #splash {
+    z-index: 50;
+    gap: 18px;
+    transition: opacity 0.45s ease;
+  }
+  #splash.fade-out { opacity: 0; pointer-events: none; }
+
+  .gnd-logo-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: none;
+    padding: 6px;
+    cursor: pointer;
+    transition: transform 0.2s ease;
+  }
+  .gnd-logo-wrap:active { transform: scale(0.95); }
+  .gnd-logo-svg {
+    width: 170px;
+    height: 92px;
+    overflow: visible;
+    filter: drop-shadow(0 0 18px rgba(255, 155, 53, 0.35));
+  }
+  .gnd-orbit {
+    transform-origin: 110px 56px;
+    animation: orbitPulse 4.2s ease-in-out infinite;
+  }
+  .gnd-logo-wrap.energized .gnd-orbit {
+    stroke: #00e5ff;
+    animation: orbitSpin 0.7s ease-in-out infinite;
+    filter: drop-shadow(0 0 12px #00e5ff);
+  }
+  @keyframes orbitPulse {
+    0%, 100% { transform: rotate(-16deg) scale(1); }
+    50% { transform: rotate(-10deg) scale(1.04); }
+  }
+  @keyframes orbitSpin {
+    0% { transform: rotate(-16deg) scale(1); }
+    50% { transform: rotate(18deg) scale(1.08); }
+    100% { transform: rotate(-16deg) scale(1); }
+  }
+
+  .brand-sub {
+    font-size: 0.78rem;
+    letter-spacing: 0.26em;
+    color: var(--orange);
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .splash-bar-wrap {
+    width: min(240px, 75vw);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    align-items: center;
+  }
+  .splash-bar {
+    width: 100%;
+    height: 5px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .splash-bar i {
+    display: block;
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #0ea5e9, #5ef2ff, #b8fbff);
+    border-radius: 99px;
+    transition: width 0.12s linear;
+  }
+  .splash-pct {
+    font-size: 0.72rem;
+    font-family: monospace;
+    color: var(--muted);
+  }
+
+  /* ==================== MAIN MENU ==================== */
+  .menu-card {
+    width: min(410px, 100%);
+    background: linear-gradient(160deg, rgba(16, 28, 48, 0.96), rgba(8, 13, 24, 0.98));
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--orange);
+    border-radius: 22px;
+    padding: 22px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    text-align: center;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+    max-height: 94dvh;
+    overflow-y: auto;
+  }
+  .menu-title {
+    margin: 0;
+    font-size: clamp(28px, 8vw, 40px);
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    background: linear-gradient(180deg, #ffffff 10%, #a9d6ff 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .menu-tagline {
+    margin: -4px 0 4px;
+    font-size: 0.84rem;
+    color: var(--muted);
+  }
+  .menu-sig {
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    color: var(--muted);
+    padding: 6px 10px;
+    border-radius: 99px;
+    background: rgba(255, 155, 53, 0.08);
+    border: 1px solid rgba(255, 155, 53, 0.22);
+    cursor: pointer;
+    transition: 0.2s;
+    align-self: center;
+  }
+  .menu-sig:active, .menu-sig.pulse {
+    color: var(--gold);
+    border-color: var(--gold);
+    box-shadow: 0 0 18px rgba(255, 209, 102, 0.35);
+    transform: scale(1.03);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 11px 14px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: transform 0.12s, border-color 0.15s, background 0.15s;
+  }
+  .btn:hover { border-color: var(--neg); background: #172742; }
+  .btn:active { transform: scale(0.97); }
+  .btn.primary {
+    background: linear-gradient(135deg, #ff9b35, #ffd166);
+    color: #130e06;
+    border: none;
+    box-shadow: 0 6px 22px rgba(255, 155, 53, 0.28);
+  }
+  .btn.cyan {
+    background: linear-gradient(135deg, #0099cc, #00e5ff);
+    color: #04101c;
+    border: none;
+  }
+  .btn.ghost {
+    background: rgba(255, 255, 255, 0.04);
+    font-size: 0.82rem;
+    padding: 8px 10px;
+  }
+  .btn.danger { border-color: rgba(255, 71, 105, 0.5); color: #ff859d; }
+  .btn-row { display: flex; gap: 8px; width: 100%; }
+  .btn-row > .btn { flex: 1; }
+
+  /* ==================== VERTICAL FULLSCREEN GAME LAYOUT ==================== */
+  .app {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 500px;
+    height: 100dvh;
+    margin: 0 auto;
+    padding: max(6px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom));
+    gap: 6px;
+  }
+
+  .hud-top {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px 10px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    flex: none;
+  }
+  .hud-lv {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .hud-lv-num {
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    color: var(--orange);
+    text-transform: uppercase;
+  }
+  .hud-lv-name {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hud-actions {
+    display: flex;
+    gap: 5px;
+    flex: none;
+  }
+  .icon-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: #0d172a;
+    color: var(--text);
+    font-size: 0.95rem;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+  .icon-btn:hover { border-color: var(--neg); }
+
+  /* Stage fits remaining vertical space cleanly with 450:720 aspect ratio */
+  .stage-shell {
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .stage-wrap {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    background: #040710;
+    border: 1.5px solid rgba(72, 128, 178, 0.45);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 12px 45px rgba(0, 0, 0, 0.7), inset 0 0 24px rgba(0, 229, 255, 0.06);
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: crosshair;
+  }
+
+  /* Floating contextual hint & telemetry inside stage */
+  .stage-toast {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 6px 13px;
+    border-radius: 99px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    background: rgba(6, 12, 24, 0.92);
+    border: 1px solid var(--neg);
+    color: var(--neg);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.22s;
+    white-space: nowrap;
+    max-width: 92%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    z-index: 8;
+  }
+  .stage-toast.show { opacity: 1; }
+
+  .tut-pill {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    background: rgba(9, 17, 32, 0.94);
+    border: 1px solid rgba(255, 209, 102, 0.5);
+    border-left: 3px solid var(--gold);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 0.75rem;
+    line-height: 1.38;
+    color: #e6effa;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    z-index: 7;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+  }
+  .tut-close {
+    background: rgba(255, 255, 255, 0.08);
+    border: none;
+    color: var(--gold);
+    border-radius: 6px;
+    width: 24px;
+    height: 24px;
+    font-weight: 900;
+    cursor: pointer;
+    flex: none;
+  }
+
+  .tele-overlay {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    background: rgba(5, 10, 20, 0.84);
+    border: 1px solid rgba(0, 229, 255, 0.3);
+    border-radius: 8px;
+    padding: 6px 8px;
+    font: 10.5px/1.45 monospace;
+    color: #a9d4f5;
+    pointer-events: none;
+    z-index: 6;
+  }
+
+  .victory-layer {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at center, rgba(6, 26, 30, 0.92), rgba(4, 9, 18, 0.95));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    z-index: 12;
+    animation: fadeIn 0.25s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .victory-ring {
+    width: 78px;
+    height: 78px;
+    border-radius: 50%;
+    border: 3px solid var(--green);
+    box-shadow: 0 0 28px rgba(0, 255, 157, 0.45);
+    display: grid;
+    place-items: center;
+    font-size: 38px;
+    color: var(--green);
+    animation: popIn 0.35s cubic-bezier(0.2, 1.3, 0.4, 1);
+  }
+  @keyframes popIn { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  /* ==================== BOTTOM COMPACT CONTROL DOCK ==================== */
+  .dock {
+    width: 100%;
+    flex: none;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 7px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .dock-poles {
+    display: grid;
+    grid-template-columns: 1fr 1fr 0.75fr 0.65fr;
+    gap: 6px;
+  }
+  .pole-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 6px;
+    min-height: 46px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: #091121;
+    color: var(--text);
+    font-weight: 700;
+    font-size: 0.78rem;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .pole-btn i { font-style: normal; font-size: 1.25rem; line-height: 1; }
+  .pole-btn .cnt {
+    font-size: 0.7rem;
+    font-family: monospace;
+    padding: 2px 5px;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.07);
+  }
+  .pole-btn.active {
+    border-color: currentColor;
+    background: rgba(255, 255, 255, 0.08);
+    box-shadow: 0 0 14px currentColor, inset 0 0 12px rgba(255, 255, 255, 0.06);
+  }
+
+  .dock-hint {
+    font-size: 0.72rem;
+    line-height: 1.3;
+    color: #b7cae0;
+    padding: 2px 3px 4px;
+    white-space: normal;
+    word-break: break-word;
+  }
+
+  /* ==================== MODALS (LEVELS, SETTINGS, CORE, FINAL) ==================== */
+  dialog {
+    width: min(430px, 94vw);
+    max-height: 88dvh;
+    background: linear-gradient(160deg, #101d34, #080f1d);
+    color: var(--text);
+    border: 1px solid rgba(100, 150, 200, 0.35);
+    border-top: 3px solid var(--orange);
+    border-radius: 18px;
+    padding: 18px;
+    overflow-y: auto;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.75);
+  }
+  dialog::backdrop { background: rgba(2, 5, 12, 0.78); backdrop-filter: blur(4px); }
+  .dlg-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .dlg-head h2 {
+    margin: 0;
+    font-size: 1.05rem;
+    letter-spacing: 0.06em;
+    color: #fff;
+  }
+  .tier-group { margin-bottom: 12px; }
+  .tier-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--orange);
+    margin-bottom: 5px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .level-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+  .lv-cell {
+    min-height: 38px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #0c1629;
+    color: #cbd5e1;
+    font-weight: 700;
+    font-size: 0.82rem;
+    cursor: pointer;
+  }
+  .lv-cell.active { border-color: var(--neg); color: #fff; background: #143252; }
+  .lv-cell.done { border-color: var(--green); color: var(--green); background: rgba(0, 255, 157, 0.12); }
+
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    font-size: 0.84rem;
+  }
+  .seg-group {
+    display: flex;
+    gap: 4px;
+    background: #080f1d;
+    padding: 3px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  .seg-btn {
+    padding: 5px 9px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .seg-btn.active { background: var(--neg); color: #04101c; }
+
+  .input-field {
+    width: 100%;
+    padding: 9px 10px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: #070d19;
+    color: #fff;
+    font-size: 0.82rem;
+    font-family: inherit;
+  }
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+    margin-bottom: 12px;
+  }
+  .tab-btn {
+    padding: 8px 6px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #0a1324;
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 0.76rem;
+    cursor: pointer;
+  }
+  .tab-btn.active { border-color: var(--orange); color: var(--orange); background: rgba(255, 155, 53, 0.1); }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: 10px 0;
+  }
+  .stat-box {
+    background: #08101f;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    text-align: center;
+  }
+  .stat-box strong {
+    display: block;
+    font-size: 1.25rem;
+    color: var(--gold);
+  }
+  .stat-box span { font-size: 0.72rem; color: var(--muted); }
+
+  .ticket-card {
+    background: #08101f;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 10px;
+    margin-bottom: 8px;
+    font-size: 0.78rem;
+  }
+  .ticket-status {
+    font-size: 0.68rem;
+    padding: 2px 6px;
+    border-radius: 99px;
+    background: rgba(0, 229, 255, 0.14);
+    color: var(--neg);
+    font-weight: 700;
+  }
+  .lb-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 7px 9px;
+    border-radius: 8px;
+    background: #08101f;
+    margin-bottom: 5px;
+    font-size: 0.8rem;
+  }
+  .badge-pill {
+    font-size: 0.7rem;
+    padding: 2px 7px;
+    border-radius: 99px;
+    background: rgba(0, 255, 157, 0.12);
+    color: var(--green);
+    border: 1px solid rgba(0, 255, 157, 0.3);
+  }
+
+  /* ==================== V1.5 UI/UX UPGRADES ==================== */
+  #menuBgCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.72;
+  }
+  .menu-shell {
+    position: relative;
+    z-index: 2;
+    width: min(410px, 100%);
+    height: 100%;
+    max-height: 760px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 8px 4px;
+    gap: 12px;
+  }
+  .menu-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    background: rgba(10, 18, 34, 0.78);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+  }
+  .menu-user {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: left;
+  }
+  .menu-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #1b3254, #0d182b);
+    border: 1.5px solid var(--orange);
+    display: grid;
+    place-items: center;
+    font-size: 0.85rem;
+    color: var(--gold);
+    font-weight: 800;
+  }
+  .menu-prog-wrap {
+    text-align: right;
+    min-width: 100px;
+  }
+  .menu-prog-bar {
+    height: 4px;
+    background: rgba(255,255,255,0.12);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-top: 4px;
+  }
+  .menu-prog-bar i {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, var(--neg), var(--green));
+  }
+  .menu-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: auto 0;
+  }
+  .menu-bottom-thumb {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: rgba(9, 16, 30, 0.82);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border);
+    border-top: 2px solid rgba(255, 155, 53, 0.55);
+    border-radius: 20px;
+    padding: 14px;
+    box-shadow: 0 18px 50px rgba(0,0,0,0.65);
+  }
+  .btn-continue-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 16px;
+    border-radius: 14px;
+    border: 1px solid rgba(0, 229, 255, 0.45);
+    background: linear-gradient(135deg, rgba(0, 153, 204, 0.25), rgba(0, 229, 255, 0.12));
+    color: #fff;
+    cursor: pointer;
+    text-align: left;
+    transition: 0.15s;
+    box-shadow: 0 0 22px rgba(0, 229, 255, 0.16);
+  }
+  .btn-continue-hero:active { transform: scale(0.98); }
+  .btn-continue-hero .hero-ring {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 2.5px solid var(--neg);
+    display: grid;
+    place-items: center;
+    font-size: 0.9rem;
+    color: var(--neg);
+    flex: none;
+    margin-right: 12px;
+  }
+  .menu-quick-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    padding-top: 4px;
+    border-top: 1px solid rgba(255,255,255,0.07);
+  }
+  .quick-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 4px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: rgba(255,255,255,0.03);
+    color: var(--muted);
+    font-size: 0.66rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .quick-btn i { font-style: normal; font-size: 1.1rem; color: var(--neg); }
+  .quick-btn:hover { color: #fff; border-color: var(--border); background: rgba(255,255,255,0.07); }
+
+  /* Smart Dock (Round ergonomic buttons + Drag-to-Delete Trash Zone) */
+  .dock-smart {
+    width: 100%;
+    flex: none;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 8px 10px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .smart-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 6px 4px;
+    border-radius: 12px;
+    border: 1.5px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.68rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .smart-btn .orb {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    background: #081020;
+    display: grid;
+    place-items: center;
+    font-size: 1.25rem;
+    font-style: normal;
+    line-height: 1;
+    transition: 0.15s;
+  }
+  .smart-btn.active { color: #fff; }
+  .smart-btn.active .orb {
+    border-color: currentColor;
+    box-shadow: 0 0 16px currentColor, inset 0 0 10px rgba(255,255,255,0.12);
+    background: rgba(255,255,255,0.08);
+    transform: scale(1.06);
+  }
+  .smart-btn .sub-cnt {
+    font-family: monospace;
+    font-size: 0.68rem;
+    opacity: 0.9;
+  }
+
+  /* Drag-to-Delete Trash Zone inside Stage */
+  .trash-zone {
+    position: absolute;
+    bottom: 12px;
+    left: 12px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: rgba(25, 8, 16, 0.88);
+    border: 1.5px dashed rgba(255, 71, 105, 0.65);
+    color: #ff859d;
+    font-size: 0.7rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    z-index: 9;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: 0.18s ease;
+  }
+  .trash-zone.visible { opacity: 1; transform: translateY(0); }
+  .trash-zone.hot {
+    background: rgba(255, 59, 92, 0.32);
+    border-style: solid;
+    border-color: #ff3b5c;
+    color: #fff;
+    box-shadow: 0 0 20px rgba(255, 59, 92, 0.55);
+    transform: scale(1.06);
+  }
+
+  /* Vertical Energy Circuit Map in Level Select */
+  .circuit-map {
+    position: relative;
+    padding-left: 16px;
+    border-left: 2px solid rgba(0, 229, 255, 0.25);
+    margin-left: 8px;
+  }
+  .circuit-tier {
+    position: relative;
+    margin-bottom: 14px;
+  }
+  .circuit-tier::before {
+    content: '';
+    position: absolute;
+    left: -22px;
+    top: 2px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--orange);
+    box-shadow: 0 0 10px var(--orange);
+  }
+
+
+  /* ==================== V1.6 GÜNDOĞDU TECHNOLOGIES SIGNATURE ==================== */
+  .gnd-sig-btn {
+    position: relative;
+    width: 148px;
+    height: 148px;
+    padding: 0;
+    margin: 0 auto;
+    border: none;
+    background: none;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: transform 0.18s ease;
+  }
+  .gnd-sig-btn:active { transform: scale(0.94); }
+  .gnd-sig-canvas {
+    width: 148px;
+    height: 148px;
+    display: block;
+    pointer-events: none;
+  }
+  .gnd-sig-title {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.28em;
+    color: #8cb8d8;
+    text-transform: uppercase;
+    margin-top: -6px;
+    text-shadow: 0 0 10px rgba(0, 229, 255, 0.25);
+    cursor: pointer;
+    transition: color 0.2s, text-shadow 0.2s;
+  }
+  .gnd-sig-title.pulse {
+    color: #ffffff;
+    text-shadow: 0 0 16px rgba(0, 229, 255, 0.85);
+  }
+  .menu-title-v16 {
+    margin: 2px 0 0;
+    font-size: clamp(28px, 8vw, 38px);
+    font-weight: 900;
+    font-style: italic;
+    letter-spacing: 0.05em;
+    color: #ffffff;
+    text-shadow: 0 4px 24px rgba(0, 229, 255, 0.22);
+    line-height: 1.05;
+  }
+  .menu-subtitle-v16 {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin: 2px 0 0;
+  }
+
+</style>
+<meta property="og:title" content="GND Polarity">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://gundogdutechnologies.com/assets/polarity/cover-66a954cfa0672751.webp">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="720">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://gundogdutechnologies.com/assets/polarity/cover-66a954cfa0672751.webp">
-</head><body><div class="box"><h1>GND Polarity — Geçici Olarak Devre Dışı</h1><p>Doğru GND Polarity (elektron akışı / kutuplar / kapasitör) kaynak dosyası doğrulanana kadar oynatma güvenli şekilde kapatılmıştır.</p></div></body></html>
+</head>
+<body>
+
+<!-- ==================== 1. SPLASH SCREEN ==================== -->
+<div id="splash" class="overlay">
+  <div class="gnd-sig-btn" style="cursor:default;">
+    <canvas id="splashSigCanvas" class="gnd-sig-canvas" width="296" height="296"></canvas>
+  </div>
+  <div class="gnd-sig-title" style="margin-top:0;">GÜNDOĞDU TECHNOLOGIES</div>
+  <div class="splash-bar-wrap">
+    <div class="splash-bar"><i id="splashFill"></i></div>
+    <div class="splash-pct" id="splashPct">Laboratuvar hazırlanıyor... 0%</div>
+  </div>
+</div>
+
+<!-- ==================== 2. MAIN MENU ==================== -->
+<section id="menu" class="overlay" hidden>
+  <canvas id="menuBgCanvas"></canvas>
+  <div class="menu-shell">
+    <div class="menu-topbar">
+      <div class="menu-user">
+        <div class="menu-avatar" id="menuAvatar">A</div>
+        <div>
+          <div style="font-size:0.8rem;font-weight:700;color:#fff;" id="menuPlayerName">Araştırmacı</div>
+          <div style="font-size:0.65rem;color:var(--gold);letter-spacing:0.08em;" id="menuBestTag">REKOR: 0</div>
+        </div>
+      </div>
+      <div class="menu-prog-wrap">
+        <div style="font-size:0.72rem;font-weight:800;color:var(--neg);" id="menuProgText">BÖLÜM 1 / 50</div>
+        <div class="menu-prog-bar"><i id="menuProgFill" style="width:2%"></i></div>
+      </div>
+    </div>
+
+    <div class="menu-hero">
+      <button class="gnd-sig-btn" id="menuLogoBtn" onclick="pulseBrand()" aria-label="Gündoğdu Technologies İmzası">
+        <canvas id="menuSigCanvas" class="gnd-sig-canvas" width="296" height="296"></canvas>
+      </button>
+      <div class="gnd-sig-title" id="menuSig" onclick="pulseBrand()">GÜNDOĞDU TECHNOLOGIES</div>
+      <h1 class="menu-title-v16">GND Polarity</h1>
+      <p class="menu-subtitle-v16">Kuvvetleri yönet, enerji devrelerini tamamla.</p>
+    </div>
+
+    <div class="menu-bottom-thumb">
+      <button class="btn-continue-hero" id="btnHeroPlay" onclick="startGame(true)">
+        <div style="display:flex;align-items:center;">
+          <div class="hero-ring">▶</div>
+          <div>
+            <div style="font-size:0.95rem;font-weight:800;letter-spacing:0.04em;" id="heroPlayTitle">OYNA — BÖLÜM 1</div>
+            <div style="font-size:0.72rem;color:var(--muted);" id="heroPlaySub">İlk Akım · %0 tamamlandı</div>
+          </div>
+        </div>
+        <span style="color:var(--neg);font-size:1.1rem;">›</span>
+      </button>
+
+      <button class="btn" style="justify-content:space-between;padding:11px 14px;" onclick="openLevelsModal()">
+        <span>⊞ BÖLÜM HARİTASI (1 – 50)</span>
+        <span style="font-size:0.74rem;color:var(--orange);" id="menuSyncBadge">V1.7 · Yerel</span>
+      </button>
+
+      <div class="menu-quick-grid">
+        <button class="quick-btn" onclick="openLevelsModal()"><i>⊞</i><span>BÖLÜMLER</span></button>
+        <button class="quick-btn" onclick="openCoreModal('profile')"><i>◈</i><span>GND CORE</span></button>
+        <button class="quick-btn" onclick="openSettingsModal()"><i>⚙</i><span>AYARLAR</span></button>
+        <button class="quick-btn" onclick="openCoreModal('support')"><i>🎧</i><span>DESTEK</span></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 3. VERTICAL GAMEPLAY SHELL ==================== -->
+<div class="app" id="gameApp" hidden>
+  <header class="hud-top">
+    <div class="hud-lv">
+      <span class="hud-lv-num" id="hudTier">BÖLÜM 01 / 50 · ÇOK KOLAY</span>
+      <span class="hud-lv-name" id="hudName">İlk Akım</span>
+    </div>
+    <div class="hud-actions">
+      <button class="icon-btn" title="İpucu" style="color:var(--gold)" onclick="showLevelHint()">?</button>
+      <button class="icon-btn" title="Bölümler" onclick="openLevelsModal()">⊞</button>
+      <button class="icon-btn" title="Ayarlar" onclick="openSettingsModal()">⚙</button>
+      <button class="icon-btn" title="Ana Menü" onclick="openMenu()">⌂</button>
+    </div>
+  </header>
+
+  <div class="stage-shell">
+    <div class="stage-wrap">
+      <canvas id="cv" width="450" height="720"></canvas>
+      <div id="teleBox" class="tele-overlay" hidden></div>
+      <div id="toast" class="stage-toast"></div>
+      <div id="tutPill" class="tut-pill" hidden>
+        <span id="tutText"></span>
+        <button class="tut-close" onclick="dismissTutorial()" aria-label="Kapat">×</button>
+      </div>
+      <div id="trashZone" class="trash-zone">🗑 SÜRÜKLE – SİL</div>
+      <div id="victoryLayer" class="victory-layer" hidden>
+        <div class="victory-ring">✓</div>
+        <strong style="letter-spacing:0.16em;color:var(--green);font-size:1.1rem;">DEVRE TAMAMLANDI</strong>
+        <small id="victorySub" style="color:#cfe2f5;"></small>
+      </div>
+    </div>
+  </div>
+
+  <footer class="dock-smart">
+    <button class="smart-btn active" id="btnPos" style="color:var(--pos)" onclick="selectTool(1)">
+      <i class="orb">+</i>
+      <span>POZİTİF</span>
+      <span class="sub-cnt" id="cntPos">0/2</span>
+    </button>
+    <button class="smart-btn" id="btnNeg" style="color:var(--neg)" onclick="selectTool(-1)">
+      <i class="orb">−</i>
+      <span>NEGATİF</span>
+      <span class="sub-cnt" id="cntNeg">0/2</span>
+    </button>
+    <button class="smart-btn" style="color:var(--gold)" onclick="clearPoles()">
+      <i class="orb">↺</i>
+      <span>SIFIRLA</span>
+      <span class="sub-cnt">Temizle</span>
+    </button>
+    <button class="smart-btn" id="btnPause" style="color:#cbd5e1" onclick="togglePause()">
+      <i class="orb" id="pauseIcon">⏸</i>
+      <span id="pauseLabel">DURAKLAT</span>
+      <span class="sub-cnt" id="pauseSub">Akış</span>
+    </button>
+  </footer>
+</div>
+
+<!-- ==================== 4. LEVEL SELECT MODAL ==================== -->
+<dialog id="levelsModal">
+  <div class="dlg-head">
+    <h2>BÖLÜM SEÇİMİ (50 BÖLÜM)</h2>
+    <button class="icon-btn" onclick="this.closest('dialog').close()">×</button>
+  </div>
+  <div id="levelsList"></div>
+</dialog>
+
+<!-- ==================== 5. SETTINGS MODAL ==================== -->
+<dialog id="settingsModal">
+  <div class="dlg-head">
+    <h2>AYARLAR</h2>
+    <button class="icon-btn" onclick="this.closest('dialog').close()">×</button>
+  </div>
+
+  <div class="setting-row">
+    <span>Grafik Seviyesi</span>
+    <div class="seg-group" id="gfxSeg">
+      <button class="seg-btn" data-v="low" onclick="setQuality('low')">Düşük</button>
+      <button class="seg-btn" data-v="med" onclick="setQuality('med')">Orta</button>
+      <button class="seg-btn" data-v="high" onclick="setQuality('high')">Yüksek</button>
+    </div>
+  </div>
+
+  <div class="setting-row">
+    <span>Ses Efektleri</span>
+    <input type="range" id="sfxSlider" min="0" max="100" value="75" oninput="setAudioVol('sfx', this.value)">
+  </div>
+
+  <div class="setting-row">
+    <span>Ana Menü Müziği</span>
+    <input type="range" id="bgmSlider" min="0" max="100" value="45" oninput="setAudioVol('bgm', this.value)">
+  </div>
+
+  <div class="setting-row">
+    <span>Canlı Telemetri (FPS/Fizik)</span>
+    <input type="checkbox" id="teleCheck" onchange="toggleTelemetry(this.checked)">
+  </div>
+
+  <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:6px;">
+    <span>GND Games Server URL (Mevcut Sunucu)</span>
+    <input class="input-field" id="serverUrlInput" placeholder="https://api.gundogdutechnologies.com" onchange="saveServerUrl(this.value)">
+    <small style="color:var(--muted);font-size:0.7rem;">Boş bırakılırsa çevrimdışı kuyruk ve yerel kayıt kullanılır.</small>
+  </div>
+
+  <div class="btn-row" style="margin-top:14px;">
+    <button class="btn danger" onclick="resetProgressConfirm()">İlerlemeyi Sıfırla</button>
+    <button class="btn primary" onclick="this.closest('dialog').close()">Tamam</button>
+  </div>
+</dialog>
+
+<!-- ==================== 6. GND CORE MODAL (PROFILE / LEADERBOARD / SUPPORT) ==================== -->
+<dialog id="coreModal">
+  <div class="dlg-head">
+    <h2>GND CORE MERKEZİ</h2>
+    <button class="icon-btn" onclick="this.closest('dialog').close()">×</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" id="tabProfile" onclick="switchCoreTab('profile')">Profil & Rekor</button>
+    <button class="tab-btn" id="tabBoard" onclick="switchCoreTab('board')">Sıralama</button>
+    <button class="tab-btn" id="tabSupport" onclick="switchCoreTab('support')">GND Destek</button>
+  </div>
+
+  <div id="corePaneProfile">
+    <div class="setting-row" style="border:none;padding-top:0;">
+      <span>Oyuncu Adı</span>
+      <input class="input-field" style="width:180px;" id="playerNameInput" onchange="GNDCore.setName(this.value)">
+    </div>
+    <div class="stat-grid">
+      <div class="stat-box"><strong id="cProg">0 / 50</strong><span>Tamamlanan</span></div>
+      <div class="stat-box"><strong id="cBest">0</strong><span>Kişisel Rekor</span></div>
+      <div class="stat-box"><strong id="cArr">0</strong><span>Ulaşan Elektron</span></div>
+      <div class="stat-box"><strong id="cQueue">0</strong><span>Senkron Kuyruğu</span></div>
+    </div>
+    <div id="coreConnStatus" style="font-size:0.76rem;color:var(--muted);margin-bottom:10px;"></div>
+    <div class="btn-row">
+      <button class="btn cyan" onclick="verifyCoreConnection()">Bağlantıyı Doğrula & Senkronla</button>
+    </div>
+  </div>
+
+  <div id="corePaneBoard" hidden>
+    <div style="font-size:0.75rem;color:var(--muted);margin-bottom:8px;">Küresel Sıralama (GND Games Server):</div>
+    <div id="leaderboardList"></div>
+    <button class="btn ghost" style="width:100%;margin-top:8px;" onclick="refreshLeaderboard()">↻ Sıralamayı Yenile</button>
+  </div>
+
+  <div id="corePaneSupport" hidden>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
+      <input class="input-field" id="supSubject" placeholder="Konu (örn. Bölüm 32 geri bildirimi)">
+      <textarea class="input-field" id="supBody" rows="2" placeholder="Mesajınız..."></textarea>
+      <button class="btn primary" onclick="submitSupportTicket()">Destek Talebi Gönder</button>
+    </div>
+    <div style="font-size:0.76rem;font-weight:700;color:var(--orange);margin-bottom:6px;">TALEPLERİM</div>
+    <div id="ticketsList"></div>
+  </div>
+</dialog>
+
+<!-- ==================== 7. END OF GAME (LEVEL 50) MODAL ==================== -->
+<dialog id="finalModal">
+  <div style="text-align:center;">
+    <div class="victory-ring" style="margin:0 auto 10px;">★</div>
+    <h2 style="margin:0;color:var(--gold);letter-spacing:0.08em;">50 BÖLÜM TAMAMLANDI!</h2>
+    <p style="font-size:0.82rem;color:var(--muted);margin:6px 0 12px;">GND Polarity laboratuvarının tüm enerji devrelerini başarıyla çözdünüz.</p>
+    <div class="stat-grid">
+      <div class="stat-box"><strong id="fScore">0</strong><span>Toplam Skor</span></div>
+      <div class="stat-box"><strong id="fTime">0 sn</strong><span>Oynama Süresi</span></div>
+      <div class="stat-box"><strong id="fArrived">0</strong><span>Ulaşan Elektron</span></div>
+      <div class="stat-box"><strong id="fEff">%0</strong><span>Verimlilik</span></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">
+      <button class="btn primary" onclick="closeFinalAndReplay()">↻ Tekrar Oyna</button>
+      <button class="btn cyan" onclick="closeFinalAndLevels()">⊞ Bölüm Seç</button>
+      <button class="btn" onclick="closeFinalAndMenu()">⌂ Ana Menü</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+// ============================================================================
+// 1. LEVEL DATA (50 VERIFIED LEVELS)
+// ============================================================================
+const LEVELS = [{"id": 1, "tier": "Temel Çekim ve İtme", "difficulty": "Çok Kolay", "name": "İlk Akım", "emitter": {"x": 225, "y": 640, "vx": 0, "vy": -215, "q": -1}, "exits": [{"x": 225, "y": 115, "r": 28}], "walls": [], "movers": [], "capacitors": [], "gates": [], "chambers": [], "fixedPoles": [], "maxPos": 1, "maxNeg": 1, "target": 45, "duration": 3.5, "hint": "Elektron akışı kendiliğinden başlar. Çıkış halkası dolana kadar izle.", "tutorial": "Elektronlar (e⁻) negatif yüklüdür. Akış kesintisizdir; deneme yapmaktan çekinme."}, {"id": 2, "tier": "Temel Çekim ve İtme", "difficulty": "Çok Kolay", "name": "Pozitif Çekim", "emitter": {"x": 225, "y": 640, "vx": 0, "vy": -215, "q": -1}, "exits": [{"x": 335, "y": 120, "r": 28}], "walls": [], "movers": [], "capacitors": [], "gates": [], "chambers": [], "fixedPoles": [], "maxPos": 2, "maxNeg": 1, "target": 48, "duration": 3.5, "hint": "Pozitif (+) kutbu seç ve akışın sağına dokunarak elektronları çıkışa çek.", "tutorial": "Zıt yükler birbirini çeker (Coulomb Yasası). Kutupları akış sırasında sürükleyebilirsin."}, {"id": 3, "tier": "Temel Çekim ve İtme", "difficulty": "Çok Kolay", "name": "Negatif İtme", "emitter": {"x": 225, "y": 640, "vx": 0, "vy": -215, "q": -1}, "exits": [{"x": 115, "y": 120, "r": 28}], "walls": [], "movers": [], "capacitors": [], "gates": [], "chambers": [], "fixedPoles": [], "maxPos": 1, "maxNeg": 2, "target": 50, "duration": 3.5, "hint": "Negatif (−) kutbu akışın sağına koyarak elektronları sola doğru it.", "tutorial": "Aynı yükler birbirini iter. Yanlış kutbu Sil (×) veya çift dokunuşla kaldırabilirsin."}, {"id": 4, "tier": "Temel Çekim ve İtme", "difficulty": "Çok Kolay", "name": "İlk Engel", "emitter": {"x": 225, "y": 645, "vx": 0, "vy": -220, "q": -1}, "exits": [{"x": 225, "y": 115, "r": 27}], "walls": [{"x": 165, "y": 355, "w": 120, "h": 22}], "movers": [], "capacitors": [], "gates": [], "chambers": [], "fixedPoles": [], "maxPos": 2, "maxNeg": 2, "target": 52, "duration": 3.6, "hint": "Ortadaki bariyerin etrafından dolaşmak için itme ve çekmeyi birlikte kullan.", "tutorial": null}, {"id": 5, "tier": "Temel Çekim ve İtme", "difficulty": "Çok Kolay", "name": "Geniş Kavis", "emitter": {"x": 100, "y": 640, "vx": 15, "vy": -220, "q": -1}, "exits": [{"x": 350, "y": 120, "r": 27}], "walls": [{"x": 45, "y": 360, "w": 215, "h": 22}], "movers": [], "capacitors": [], "gates": [], "chambers": [], "fixedPoles": [], "maxPos": 2, "maxNeg": 2, "target": 55, "duration": 3.8, "hint": "Bariyerin sağ boşluğundan geçecek yumuşak bir kavis oluştur.", "tutorial": null}, {"id": 6, "tier": "Akış Kontrolü ve Engeller", "difficulty": "Kolay", "name": "Ters Koridor", "emitter": {"x": 350, "y": 640, "vx": -15, "vy": -220, "q": -1}, "exits": [{"x": 100, "y": 115, "r": 26}], "walls": [{"x": 190, "y": 360, "w": 215, "h": 22}], "movers": [], "capacitors": [], "gates": [], "chambers": [], "fixedPoles": [], "maxPos": 2, "maxNeg": 2, "target": 55, "duration": 3.8, "hint": "Sağdan başlayan akışı sol açıklıktan geçirip çıkışa yönlendir.", "tutorial": null}, {"id": 7, "tier": "Akış Kontrolü ve Engeller", "difficulty": "Kolay", "name": "Çift Baraj", "emitter": {"x": 110, "y": 645, "vx": 0, "vy": -225, "q": -1}, "exits": [{"x": 110, "y": 115, "r": 26}], "walls": [{"x": 40, "y": 445, "w": 225, "h": 20}, {"x": 185, "y": 255, "w": 225, "h": 20}], "movers": [], "capacitors": [], "gates": [], "chambers": [], "fixedPoles": [], "maxPos": 3, "maxNeg": 2, "target": 58, "duration": 4.0, "hint": "Önce sağa, sonra tekrar sola kıvrılan bir S-eğrisi kur.", "tutorial": null}, {"id": 8, "tier": "Akış Kontrolü ve Engeller", "difficulty": "Kolay", "name": "Yatay Enjeksiyon", "emitter": {"x": 65, "y": 545, "vx": 220, "vy": -30, "q": -1}, "exits": [{"x": 375, "y": 150, "r": 26}], "walls": [{"x": 145, "y": 420, "w": 170, "h": 20}, {"x": 145, "y": 240, "w": 170, "h": 20}], "movers": [], "capacitors": [], "gates": [], "chambers": [], "fixedPoles": [], "maxPos": 3, "maxNeg": 2, "target": 58, "duration": 4.0, "hint": "Yatay giren elektronları yukarı büküp iki duvarın arasından veya dışından geçir.", "tutorial": null}, {"id": 9, "tier": "Akış Kontrolü ve Engeller", "difficulty": "Kolay", "name": "Dar Boğaz", "emitter": {"x": 225, "y": 650, "vx": 0, "vy": -225, "q": -1}, "exits": [{"x": 225, "y": 110, "r": 25}], "walls": [{"x": 35, "y": 360, "w": 145, "h": 22}, {"x": 270, "y": 360, "w": 145, "h": 22}, {"x": 165, "y": 215, "w": 120, "h": 18}], "movers": [], "capacitors": [], "gates": [], "chambers": [], "fixedPoles": [], "maxPos": 3, "maxNeg": 3, "target": 60, "duration": 4.0, "hint": "Merkez geçitten geçtikten sonra üst bariyerin etrafından dolaş.", "tutorial": null}, {"id": 10, "tier": "Akış Kontrolü ve Engeller", "difficulty": "Kolay", "name": "Laboratuvar Geçidi", "emitter": {"x": 95, "y": 645, "vx": 25, "vy": -225, "q": -1}, "exits": [{"x": 355, "y": 110, "r": 25}], "walls": [{"x": 40, "y": 465, "w": 190, "h": 20}, {"x": 215, "y": 315, "w": 195, "h": 20}, {"x": 45, "y": 195, "w": 185, "h": 20}], "movers": [], "capacitors": [], "gates": [], "chambers": [], "fixedPoles": [], "maxPos": 3, "maxNeg": 3, "target": 62, "duration": 4.0, "hint": "Üç kademeli engeli yumuşak alan dengesiyle aş.", "tutorial": null}, {"id": 11, "tier": "Kapasitörler ve Enerji Kapıları", "difficulty": "Kolay–Orta", "name": "İlk Kapasitör", "emitter": {"x": 225, "y": 645, "vx": 0, "vy": -220, "q": -1}, "exits": [{"x": 225, "y": 110, "r": 25}], "walls": [{"x": 35, "y": 225, "w": 140, "h": 18}, {"x": 275, "y": 225, "w": 140, "h": 18}], "movers": [], "capacitors": [{"id": "c1", "x": 335, "y": 420, "r": 22, "need": 18, "kind": "gate", "drain": 0}], "gates": [{"id": "g1", "x": 175, "y": 225, "w": 100, "h": 14, "reqCaps": ["c1"]}], "chambers": [], "fixedPoles": [], "maxPos": 3, "maxNeg": 2, "target": 60, "duration": 4.0, "hint": "Önce sağdaki kapasitörü %100 doldur; bağlı enerji kapısı açılınca akışı çıkışa yönlendir.", "tutorial": "Kapasitörler yalnızca elektron fiziksel olarak temas ettiğinde dolar. %100 dolunca bağlı kapı açılır."}, {"id": 12, "tier": "Kapasitörler ve Enerji Kapıları", "difficulty": "Kolay–Orta", "name": "Sol Kilit", "emitter": {"x": 340, "y": 645, "vx": 0, "vy": -225, "q": -1}, "exits": [{"x": 340, "y": 110, "r": 25}], "walls": [{"x": 40, "y": 220, "w": 240, "h": 18}, {"x": 395, "y": 220, "w": 30, "h": 18}], "movers": [], "capacitors": [{"id": "c1", "x": 115, "y": 430, "r": 22, "need": 20, "kind": "gate", "drain": 0}], "gates": [{"id": "g1", "x": 280, "y": 220, "w": 115, "h": 14, "reqCaps": ["c1"]}], "chambers": [], "fixedPoles": [], "maxPos": 3, "maxNeg": 3, "target": 62, "duration": 4.0, "hint": "Akışı önce sol kapasitöre bükerek kapıyı aç, ardından sağdaki çıkışa taşı.", "tutorial": null}, {"id": 13, "tier": "Kapasitörler ve Enerji Kapıları", "difficulty": "Kolay–Orta", "name": "Çift Kilitli Kapı", "emitter": {"x": 225, "y": 650, "vx": 0, "vy": -225, "q": -1}, "exits": [{"x": 225, "y": 105, "r": 25}], "walls": [{"x": 35, "y": 210, "w": 145, "h": 18}, {"x": 270, "y": 210, "w": 145, "h": 18}], "movers": [], "capacitors": [{"id": "c1", "x": 105, "y": 455, "r": 21, "need": 18, "kind": "gate", "drain": 0}, {"id": "c2", "x": 345, "y": 355, "r": 21, "need": 18, "kind": "gate", "drain": 0}], "gates": [{"id": "g1", "x": 180, "y": 210, "w": 90, "h": 14, "reqCaps": ["c1", "c2"]}], "chambers": [], "fixedPoles": [], "maxPos": 3, "maxNeg": 3, "target": 64, "duration": 4.2, "hint": "Bu kapı iki kapasitöre bağlı! İkisi de %100 dolmadan kapı açılmaz.", "tutorial": null}, {"id": 14, "tier": "Kapasitörler ve Enerji Kapıları", "difficulty": "Kolay–Orta", "name": "Sıralı Aktarım", "emitter": {"x": 105, "y": 650, "vx": 0, "vy": -225, "q": -1}, "exits": [{"x": 345, "y": 105, "r": 24}], "walls": [{"x": 35, "y": 405, "w": 245, "h": 18}, {"x": 385, "y": 405, "w": 35, "h": 18}, {"x": 35, "y": 215, "w": 245, "h": 18}, {"x": 385, "y": 215, "w": 35, "h": 18}], "movers": [], "capacitors": [{"id": "c1", "x": 335, "y": 515, "r": 21, "need": 18, "kind": "gate", "drain": 0}, {"id": "c2", "x": 115, "y": 310, "r": 21, "need": 18, "kind": "gate", "drain": 0}], "gates": [{"id": "g1", "x": 280, "y": 405, "w": 105, "h": 14, "reqCaps": ["c1"]}, {"id": "g2", "x": 280, "y": 215, "w": 105, "h": 14, "reqCaps": ["c2"]}], "chambers": [], "fixedPoles": [], "maxPos": 3, "maxNeg": 3, "target": 65, "duration": 4.2, "hint": "Önce 1. kapıyı açıp üst odaya çık, sonra 2. kapasitörü doldurup çıkış kapısını aç.", "tutorial": null}, {"id": 15, "tier": "Kapasitörler ve Enerji Kapıları", "difficulty": "Kolay–Orta", "name": "Hızlandırıcı Devre", "emitter": {"x": 165, "y": 650, "vx": 0, "vy": -200, "q": -1}, "exits": [{"x": 350, "y": 110, "r": 24}], "walls": [{"x": 175, "y": 360, "w": 120, "h": 20}, {"x": 35, "y": 205, "w": 245, "h": 18}], "movers": [], "capacitors": [{"id": "c1", "x": 335, "y": 485, "r": 21, "need": 16, "kind": "boost", "drain": 0}, {"id": "c2", "x": 105, "y": 295, "r": 21, "need": 20, "kind": "gate", "drain": 0}], "gates": [{"id": "g1", "x": 280, "y": 205, "w": 135, "h": 14, "reqCaps": ["c2"]}], "chambers": [], "fixedPoles": [], "maxPos": 3, "maxNeg": 3, "target": 65, "duration": 4.2, "hint": "Hızlandırıcı (») kapasitör dolduğunda elektron akışına ivme kazandırır.", "tutorial": null}, {"id": 16, "tier": "Hassas Yörüngeler", "difficulty": "Orta", "name": "İnce Kavis", "emitter": {"x": 85, "y": 650, "vx": 20, "vy": -230, "q": -1}, "exits": [{"x": 360, "y": 105, "r": 23}], "walls": [{"x": 35, "y": 500, "w": 185, "h": 18}, {"x": 205, "y": 355, "w": 210, "h": 18}, {"x": 35, "y": 225, "w": 205, "h": 18}], "movers": [], "capacitors": [{"id": "c1", "x": 345, "y": 440, "r": 20, "need": 22, "kind": "gate", "drain": 0}], "gates": [{"id": "g1", "x": 240, "y": 225, "w": 175, "h": 14, "reqCaps": ["c1"]}], "chambers": [], "fixedPoles": [], "maxPos": 3, "maxNeg": 3, "target": 68, "duration": 4.3, "hint": "Kutupları milimetrik kaydırarak elektronları dar S-koridorundan geçir.", "tutorial": null}, {"id": 17, "tier": "Hassas Yörüngeler", "difficulty": "Orta", "name": "Sapan Yörüngesi", "emitter": {"x": 365, "y": 645, "vx": -30, "vy": -230, "q": -1}, "exits": [{"x": 95, "y": 105, "r": 23}], "walls": [{"x": 165, "y": 465, "w": 120, "h": 18}, {"x": 165, "y": 270, "w": 120, "h": 18}], "movers": [], "capacitors": [{"id": "c1", "x": 95, "y": 370, "r": 20, "need": 20, "kind": "gate", "drain": 0}, {"id": "c2", "x": 355, "y": 200, "r": 20, "need": 20, "kind": "gate", "drain": 0}], "gates": [{"id": "g1", "x": 35, "y": 185, "w": 125, "h": 14, "reqCaps": ["c1", "c2"]}], "chambers": [], "fixedPoles": [], "maxPos": 4, "maxNeg": 3, "target": 70, "duration": 4.4, "hint": "İki yandaki kapasitörleri sırayla besleyip sol üst kapıyı aç.", "tutorial": null}, {"id": 18, "tier": "Hassas Yörüngeler", "difficulty": "Orta", "name": "Nefes Arası", "emitter": {"x": 225, "y": 650, "vx": 0, "vy": -220, "q": -1}, "exits": [{"x": 225, "y": 110, "r": 25}], "walls": [{"x": 185, "y": 360, "w": 80, "h": 80}], "movers": [], "capacitors": [{"id": "c1", "x": 100, "y": 395, "r": 22, "need": 18, "kind": "boost", "drain": 0}], "gates": [], "chambers": [], "fixedPoles": [], "maxPos": 3, "maxNeg": 3, "target": 60, "duration": 4.0, "hint": "Rahatlatıcı bölüm: Merkez bloğun etrafından temiz bir yay çiz.", "tutorial": null}, {"id": 19, "tier": "Hassas Yörüngeler", "difficulty": "Orta", "name": "İkincil Kaynak", "emitter": {"x": 95, "y": 650, "vx": 0, "vy": -230, "q": -1}, "exits": [{"x": 355, "y": 105, "r": 23}], "walls": [{"x": 165, "y": 430, "w": 250, "h": 18}, {"x": 35, "y": 240, "w": 240, "h": 18}], "movers": [], "capacitors": [{"id": "c1", "x": 160, "y": 345, "r": 21, "need": 20, "kind": "source", "drain": 0}, {"id": "c2", "x": 345, "y": 325, "r": 20, "need": 22, "kind": "gate", "drain": 0}], "gates": [{"id": "g1", "x": 275, "y": 240, "w": 140, "h": 14, "reqCaps": ["c2"]}], "chambers": [], "fixedPoles": [], "maxPos": 4, "maxNeg": 3, "target": 72, "duration": 4.5, "hint": "Kaynak (◎) kapasitör dolunca ikincil bir elektron kaynağı devreye girer!", "tutorial": "İkincil Kaynak (◎) kapasitörü %100 dolduğunda kendi elektron akışını üretir."}, {"id": 20, "tier": "Hassas Yörüngeler", "difficulty": "Orta", "name": "Yörünge Sınavı", "emitter": {"x": 355, "y": 650, "vx": 0, "vy": -235, "q": -1}, "exits": [{"x": 100, "y": 105, "r": 22}], "walls": [{"x": 195, "y": 510, "w": 220, "h": 18}, {"x": 35, "y": 365, "w": 220, "h": 18}, {"x": 195, "y": 215, "w": 220, "h": 18}], "movers": [], "capacitors": [{"id": "c1", "x": 110, "y": 445, "r": 20, "need": 22, "kind": "gate", "drain": 0}, {"id": "c2", "x": 340, "y": 295, "r": 20, "need": 22, "kind": "gate", "drain": 0}], "gates": [{"id": "g1", "x": 35, "y": 215, "w": 160, "h": 14, "reqCaps": ["c1", "c2"]}], "chambers": [], "fixedPoles": [], "maxPos": 4, "maxNeg": 3, "target": 75, "duration": 4.5, "hint": "Çift kapasitörlü S-koridorunda elektron kaybını azaltarak çıkışı doldur.", "tutorial": null}, {"id": 21, "tier": "Kimyasal Ortamlar", "difficulty": "Orta", "name": "Yük Dönüştürücü", "emitter": {"x": 225, "y": 650, "vx": 0, "vy": -230, "q": -1}, "exits": [{"x": 345, "y": 110, "r": 24}], "walls": [{"x": 150, "y": 265, "w": 150, "h": 18}], "movers": [], "capacitors": [], "gates": [], "chambers": [{"x": 55, "y": 385, "w": 340, "h": 58, "type": "ionize"}], "fixedPoles": [], "maxPos": 3, "maxNeg": 3, "target": 68, "duration": 4.2, "hint": "Mor bölge (kurgusal yük dönüştürücü) elektronun yükünü + yapar; üstte tepki tersine döner!", "tutorial": "Kurgusal Mekanik: Mor Dönüştürücü alandan geçen parçacığın yükü tersine döner (e⁻ → e⁺). Üst bölgede − kutup çeker, + kutup iter."}, {"id": 22, "tier": "Kimyasal Ortamlar", "difficulty": "Orta", "name": "Soy Gaz Freni", "emitter": {"x": 100, "y": 650, "vx": 0, "vy": -240, "q": -1}, "exits": [{"x": 350, "y": 110, "r": 23}], "walls": [{"x": 40, "y": 340, "w": 220, "h": 18}], "movers": [], "capacitors": [{"id": "c1", "x": 345, "y": 300, "r": 21, "need": 20, "kind": "gate", "drain": 0}], "gates": [{"id": "g1", "x": 260, "y": 215, "w": 155, "h": 14, "reqCaps": ["c1"]}], "chambers": [{"x": 70, "y": 420, "w": 310, "h": 70, "type": "noble"}], "fixedPoles": [], "maxPos": 3, "maxNeg": 3, "target": 70, "duration": 4.4, "hint": "Yeşil Soy Gaz bölgesi elektronları yavaşlatır; böylece daha keskin dönüşler yapabilirsin.", "tutorial": null}, {"id": 23, "tier": "Kimyasal Ortamlar", "difficulty": "Orta", "name": "Plazma Hızlanması", "emitter": {"x": 310, "y": 650, "vx": 0, "vy": -220, "q": -1}, "exits": [{"x": 130, "y": 110, "r": 24}], "walls": [{"x": 230, "y": 440, "w": 180, "h": 18}, {"x": 35, "y": 235, "w": 165, "h": 18}], "movers": [], "capacitors": [{"id": "c1", "x": 110, "y": 510, "r": 20, "need": 20, "kind": "gate", "drain": 0}], "gates": [{"id": "g1", "x": 200, "y": 235, "w": 210, "h": 14, "reqCaps": ["c1"]}], "chambers": [{"x": 120, "y": 300, "w": 270, "h": 62, "type": "plasma"}], "fixedPoles": [], "maxPos": 3, "maxNeg": 3, "target": 72, "duration": 4.5, "hint": "Sarı Plazma bölgesi akımı hızlandırır; hızlı elektronu bükmek için kutbu yaklaştır.", "tutorial": null}, {"id": 24, "tier": "Kimyasal Ortamlar", "difficulty": "Orta", "name": "Çift Dönüşüm", "emitter": {"x": 225, "y": 650, "vx": 0, "vy": -230, "q": -1}, "exits": [{"x": 100, "y": 105, "r": 23}], "walls": [{"x": 160, "y": 360, "w": 130, "h": 18}], "movers": [], "capacitors": [{"id": "c1", "x": 345, "y": 355, "r": 20, "need": 22, "kind": "gate", "drain": 0}], "gates": [{"id": "g1", "x": 35, "y": 180, "w": 140, "h": 14, "reqCaps": ["c1"]}], "chambers": [{"x": 55, "y": 465, "w": 340, "h": 48, "type": "ionize"}, {"x": 55, "y": 235, "w": 340, "h": 48, "type": "ionize"}], "fixedPoles": [], "maxPos": 4, "maxNeg": 3, "target": 74, "duration": 4.5, "hint": "İkinci mor bölgeden geçince yük tekrar negatife döner.", "tutorial": null}, {"id": 25, "tier": "Kimyasal Ortamlar", "difficulty": "Orta", "name": "Kimya Laboratuvarı", "emitter": {"x": 100, "y": 650, "vx": 15, "vy": -230, "q": -1}, "exits": [{"x": 355, "y": 105, "r": 22}], "walls": [{"x": 40, "y": 450, "w": 195, "h": 18}, {"x": 215, "y": 265, "w": 200, "h": 18}], "movers": [], "capacitors": [{"id": "c1", "x": 115, "y": 290, "r": 20, "need": 22, "kind": "gate", "drain": 0}], "gates": [{"id": "g1", "x": 265, "y": 165, "w": 150, "h": 14, "reqCaps": ["c1"]}], "chambers": [{"x": 65, "y": 510, "w": 320, "h": 45, "type": "plasma"}, {"x": 65, "y": 340, "w": 320, "h": 50, "type": "ionize"}, {"x": 65, "y": 195, "w": 320, "h": 44, "type": "noble"}], "fixedPoles": [], "maxPos": 4, "maxNeg": 4, "target": 75, "duration": 4.6, "hint": "Plazma, Dönüştürücü ve Soy Gaz katmanlarını tek devrede yönet.", "tutorial": null}, {"id": 26, "tier": "Elektromanyetizma", "difficulty": "Orta–Zor", "name": "Lorentz Sapması", "emitter": {"x": 225, "y": 650, "vx": 0, "vy": -235, "q": -1}, "exits": [{"x": 115, "y": 110, "r": 23}], "walls": [{"x": 175, "y": 235, "w": 110, "h": 18}], "movers": [], "capacitors": [], "gates": [], "chambers": [{"x": 75, "y": 310, "w": 300, "h": 135, "type": "magnetic", "b": 0.95}], "fixedPoles": [], "maxPos": 3, "maxNeg": 3, "target": 72, "duration": 4.5, "hint": "Mavi Manyetik Alan (B⊗) Lorentz kuvvetiyle elektronları hızına dik yönde büker.", "tutorial": "Gerçek Fizik (Lorentz Kuvveti): F = q(v × B). Manyetik alan elektronun hızını değiştirmez, dairesel sapma oluşturur."}, {"id": 27, "tier": "Elektromanyetizma", "difficulty": "Orta–Zor", "name": "Ters Manyetik Alan", "emitter": {"x": 105, "y": 650, "vx": 0, "vy": -235, "q": -1}, "exits": [{"x": 345, "y": 105, "r": 23}], "walls": [{"x": 40, "y": 335, "w": 180, "h": 18}], "movers": [], "capacitors": [{"id": "c1", "x": 345, "y": 300, "r": 20, "need": 24, "kind": "gate", "drain": 0}], "gates": [{"id": "g1", "x": 265, "y": 195, "w": 150, "h": 14, "reqCaps": ["c1"]}], "chambers": [{"x": 70, "y": 385, "w": 310, "h": 110, "type": "magnetic", "b": -1.1}], "fixedPoles": [], "maxPos": 3, "maxNeg": 3, "target": 75, "duration": 4.6, "hint": "Ters yönlü manyetik alan (B⊙) akışı karşı tarafa büker.", "tutorial": null}, {"id": 28, "tier": "Elektromanyetizma", "difficulty": "Orta–Zor", "name": "Elektromıknatıs", "emitter": {"x": 350, "y": 650, "vx": 0, "vy": -235, "q": -1}, "exits": [{"x": 105, "y": 105, "r": 22}], "walls": [{"x": 190, "y": 430, "w": 225, "h": 18}, {"x": 35, "y": 240, "w": 175, "h": 18}], "movers": [], "capacitors": [{"id": "c1", "x": 110, "y": 510, "r": 20, "need": 20, "kind": "magnet", "drain": 0}, {"id": "c2", "x": 345, "y": 325, "r": 20, "need": 24, "kind": "gate", "drain": 0}], "gates": [{"id": "g1", "x": 210, "y": 240, "w": 205, "h": 14, "reqCaps": ["c2"]}], "chambers": [], "fixedPoles": [], "maxPos": 4, "maxNeg": 3, "target": 75, "duration": 4.6, "hint": "Elektromıknatıs (∿) kapasitörü dolunca tüm odaya kalıcı manyetik alan yayar.", "tutorial": null}, {"id": 29, "tier": "Elektromanyetizma", "difficulty": "Orta–Zor", "name": "Sabit Parazit", "emitter": {"x": 95, "y": 650, "vx": 0, "vy": -235, "q": -1}, "exits": [{"x": 350, "y": 105, "r": 22}], "walls": [{"x": 40, "y": 355, "w": 175, "h": 18}], "movers": [], "capacitors": [{"id": "c1", "x": 345, "y": 475, "r": 20, "need": 24, "kind": "gate", "drain": 0}], "gates": [{"id": "g1", "x": 270, "y": 175, "w": 145, "h": 14, "reqCaps": ["c1"]}], "chambers": [{"x": 90, "y": 205, "w": 270, "h": 75, "type": "magnetic", "b": 0.9}], "fixedPoles": [{"x": 235, "y": 345, "q": 1, "strength": 1.25}], "maxPos": 3, "maxNeg": 3, "target": 78, "duration": 4.8, "hint": "Kilitli parazit kutbu silemezsin; onun çekim alanını kendi yörüngene kat!", "tutorial": null}, {"id": 30, "tier": "Elektromanyetizma", "difficulty": "Orta–Zor", "name": "Lorentz Sınavı", "emitter": {"x": 225, "y": 650, "vx": 0, "vy": -240, "q": -1}, "exits": [{"x": 225, "y": 100, "r": 22}], "walls": [{"x": 35, "y": 210, "w": 145, "h": 18}, {"x": 270, "y": 210, "w": 145, "h": 18}], "movers": [], "capacitors": [{"id": "c1", "x": 95, "y": 310, "r": 20, "need": 22, "kind": "gate", "drain": 0}, {"id": "c2", "x": 355, "y": 310, "r": 20, "need": 22, "kind": "gate", "drain": 0}], "gates": [{"id": "g1", "x": 180, "y": 210, "w": 90, "h": 14, "reqCaps": ["c1", "c2"]}], "chambers": [{"x": 45, "y": 430, "w": 150, "h": 110, "type": "magnetic", "b": 1.15}, {"x": 255, "y": 430, "w": 150, "h": 110, "type": "magnetic", "b": -1.15}], "fixedPoles": [{"x": 225, "y": 370, "q": -1, "strength": 1.3}], "maxPos": 4, "maxNeg": 4, "target": 80, "duration": 4.8, "hint": "İki zıt manyetik alan ve merkez parazit arasında her iki kapasitörü doldur.", "tutorial": null}, {"id": 31, "tier": "Dinamik Enerji Sistemleri", "difficulty": "Zor", "name": "Sürekli Besleme", "emitter": {"x": 110, "y": 650, "vx": 0, "vy": -235, "q": -1}, "exits": [{"x": 225, "y": 105, "r": 23}], "walls": [{"x": 35, "y": 215, "w": 145, "h": 18}, {"x": 270, "y": 215, "w": 145, "h": 18}], "movers": [], "capacitors": [{"id": "c1", "x": 330, "y": 385, "r": 22, "need": 22, "kind": "gate", "drain": 2.0}], "gates": [{"id": "g1", "x": 180, "y": 215, "w": 90, "h": 14, "reqCaps": ["c1"]}], "chambers": [], "fixedPoles": [], "maxPos": 3, "maxNeg": 3, "target": 75, "duration": 4.8, "hint": "Bu kapasitör zamanla boşalır! Akışın kapasitörden geçerek çıkışa ulaşması gerekir.", "tutorial": "Dinamik Kapasitör: Sürekli besleme gerektirir. Elektron akışı kesilirse şarj düşer ve kapı tekrar kapanır!"}, {"id": 32, "tier": "Dinamik Enerji Sistemleri", "difficulty": "Zor", "name": "Hareketli Bariyer", "emitter": {"x": 100, "y": 650, "vx": 0, "vy": -240, "q": -1}, "exits": [{"x": 350, "y": 105, "r": 22}], "walls": [{"x": 40, "y": 465, "w": 185, "h": 18}], "movers": [{"x": 165, "y": 325, "w": 110, "h": 16, "ax": 95, "ay": 0, "speed": 1.6}], "capacitors": [{"id": "c1", "x": 340, "y": 415, "r": 20, "need": 24, "kind": "gate", "drain": 1.8}], "gates": [{"id": "g1", "x": 265, "y": 195, "w": 150, "h": 14, "reqCaps": ["c1"]}], "chambers": [], "fixedPoles": [], "maxPos": 4, "maxNeg": 3, "target": 78, "duration": 4.8, "hint": "Hareketli bariyerin geçiş penceresini kollayarak kapasitörü canlı tut.", "tutorial": null}, {"id": 33, "tier": "Dinamik Enerji Sistemleri", "difficulty": "Zor", "name": "Çift Kaynaklı Akış", "emitter": {"x": 225, "y": 650, "vx": 0, "vy": -240, "q": -1}, "exits": [{"x": 355, "y": 105, "r": 22}], "walls": [{"x": 175, "y": 385, "w": 240, "h": 18}, {"x": 35, "y": 215, "w": 235, "h": 18}], "movers": [], "capacitors": [{"id": "c1", "x": 105, "y": 475, "r": 21, "need": 22, "kind": "source", "drain": 0}, {"id": "c2", "x": 115, "y": 300, "r": 21, "need": 22, "kind": "gate", "drain": 2.0}], "gates": [{"id": "g1", "x": 270, "y": 215, "w": 145, "h": 14, "reqCaps": ["c2"]}], "chambers": [], "fixedPoles": [], "maxPos": 4, "maxNeg": 4, "target": 82, "duration": 5.0, "hint": "İkincil kaynağı açıp iki akışı birlikte kullanarak dinamik kapıyı açık tut.", "tutorial": null}, {"id": 34, "tier": "Dinamik Enerji Sistemleri", "difficulty": "Zor", "name": "Rahatlama Odası", "emitter": {"x": 355, "y": 650, "vx": -15, "vy": -230, "q": -1}, "exits": [{"x": 100, "y": 110, "r": 24}], "walls": [], "movers": [{"x": 175, "y": 350, "w": 95, "h": 16, "ax": 0, "ay": 48, "speed": 1.4}], "capacitors": [{"id": "c1", "x": 225, "y": 230, "r": 21, "need": 20, "kind": "boost", "drain": 0}], "gates": [], "chambers": [{"x": 65, "y": 455, "w": 320, "h": 55, "type": "noble"}], "fixedPoles": [], "maxPos": 4, "maxNeg": 3, "target": 70, "duration": 4.4, "hint": "Dikey hareket eden bariyerin etrafından sakin bir yörünge kur.", "tutorial": null}, {"id": 35, "tier": "Dinamik Enerji Sistemleri", "difficulty": "Zor", "name": "Dinamik Kilit", "emitter": {"x": 95, "y": 650, "vx": 0, "vy": -240, "q": -1}, "exits": [{"x": 225, "y": 100, "r": 22}], "walls": [{"x": 35, "y": 205, "w": 145, "h": 18}, {"x": 270, "y": 205, "w": 145, "h": 18}], "movers": [{"x": 160, "y": 465, "w": 115, "h": 14, "ax": 95, "ay": 0, "speed": 1.8}, {"x": 160, "y": 300, "w": 115, "h": 14, "ax": -95, "ay": 0, "speed": 1.8}], "capacitors": [{"id": "c1", "x": 335, "y": 385, "r": 21, "need": 24, "kind": "gate", "drain": 2.0}], "gates": [{"id": "g1", "x": 180, "y": 205, "w": 90, "h": 14, "reqCaps": ["c1"]}], "chambers": [], "fixedPoles": [], "maxPos": 4, "maxNeg": 4, "target": 82, "duration": 5.0, "hint": "Ters fazlı iki hareketli bariyer arasında merkez kapasitörü sürekli besle.", "tutorial": null}, {"id": 36, "tier": "Rezonans ve Zamanlama", "difficulty": "Çok Zor", "name": "Periyodik Alan", "emitter": {"x": 105, "y": 650, "vx": 0, "vy": -240, "q": -1}, "exits": [{"x": 345, "y": 105, "r": 22}], "walls": [{"x": 145, "y": 270, "w": 230, "h": 18}], "movers": [], "capacitors": [], "gates": [], "chambers": [{"x": 60, "y": 360, "w": 330, "h": 95, "type": "pulse", "b": 1.4, "freq": 2.2}], "fixedPoles": [], "maxPos": 4, "maxNeg": 3, "target": 80, "duration": 5.0, "hint": "Periyodik alan yönünü ritmik olarak değiştirir; akışı ortalama eksende dengele.", "tutorial": "Periyodik Alan: Sinüzoidal olarak yön değiştiren elektrik/manyetik alan. Rezonans ritmini yakala!"}, {"id": 37, "tier": "Rezonans ve Zamanlama", "difficulty": "Çok Zor", "name": "Frekans Kapısı", "emitter": {"x": 225, "y": 650, "vx": 0, "vy": -245, "q": -1}, "exits": [{"x": 350, "y": 105, "r": 21}], "walls": [{"x": 35, "y": 220, "w": 220, "h": 18}, {"x": 370, "y": 220, "w": 45, "h": 18}], "movers": [], "capacitors": [{"id": "c1", "x": 115, "y": 310, "r": 20, "need": 24, "kind": "gate", "drain": 1.5}], "gates": [{"id": "g1", "x": 255, "y": 220, "w": 115, "h": 14, "reqCaps": ["c1"]}], "chambers": [{"x": 65, "y": 420, "w": 320, "h": 75, "type": "pulse", "b": 1.35, "freq": 2.6}, {"x": 170, "y": 260, "w": 160, "h": 85, "type": "resonance", "freq": 2.0}], "fixedPoles": [], "maxPos": 4, "maxNeg": 4, "target": 85, "duration": 5.2, "hint": "Rezonans odası ritmik enerji yükseltmesi sağlar; zamanlamayı kapasitörle eşleştir.", "tutorial": null}, {"id": 38, "tier": "Rezonans ve Zamanlama", "difficulty": "Çok Zor", "name": "Harmonik Sarkaç", "emitter": {"x": 355, "y": 650, "vx": 0, "vy": -245, "q": -1}, "exits": [{"x": 100, "y": 105, "r": 21}], "walls": [{"x": 185, "y": 470, "w": 230, "h": 16}, {"x": 35, "y": 195, "w": 185, "h": 16}], "movers": [{"x": 175, "y": 392, "w": 95, "h": 14, "ax": 100, "ay": 0, "speed": 2.2}], "capacitors": [{"id": "c1", "x": 105, "y": 530, "r": 20, "need": 24, "kind": "gate", "drain": 0}, {"id": "c2", "x": 345, "y": 252, "r": 20, "need": 24, "kind": "gate", "drain": 1.6}], "gates": [{"id": "g1", "x": 220, "y": 195, "w": 195, "h": 14, "reqCaps": ["c1", "c2"]}], "chambers": [{"x": 65, "y": 308, "w": 320, "h": 46, "type": "pulse", "b": 1.4, "freq": 2.6}], "fixedPoles": [], "maxPos": 4, "maxNeg": 4, "target": 85, "duration": 5.2, "hint": "Periyodik sapma ve hareketli bariyerin faz farkını kullanarak iki kapasitörü besle.", "tutorial": null}, {"id": 39, "tier": "Rezonans ve Zamanlama", "difficulty": "Çok Zor", "name": "İyon Rezonansı", "emitter": {"x": 225, "y": 650, "vx": 0, "vy": -245, "q": -1}, "exits": [{"x": 225, "y": 100, "r": 21}], "walls": [{"x": 35, "y": 215, "w": 145, "h": 16}, {"x": 270, "y": 215, "w": 145, "h": 16}], "movers": [], "capacitors": [{"id": "c1", "x": 345, "y": 385, "r": 20, "need": 26, "kind": "gate", "drain": 1.6}], "gates": [{"id": "g1", "x": 180, "y": 215, "w": 90, "h": 14, "reqCaps": ["c1"]}], "chambers": [{"x": 60, "y": 490, "w": 330, "h": 48, "type": "ionize"}, {"x": 60, "y": 258, "w": 330, "h": 65, "type": "pulse", "b": 1.5, "freq": 2.5}], "fixedPoles": [{"x": 225, "y": 420, "q": 1, "strength": 1.3}], "maxPos": 4, "maxNeg": 4, "target": 88, "duration": 5.2, "hint": "Yük dönüştürücüden sonra parazit kutup artık elektronları itecektir!", "tutorial": null}, {"id": 40, "tier": "Rezonans ve Zamanlama", "difficulty": "Çok Zor", "name": "Rezonans Sınavı", "emitter": {"x": 95, "y": 650, "vx": 15, "vy": -250, "q": -1}, "exits": [{"x": 355, "y": 100, "r": 21}], "walls": [{"x": 35, "y": 465, "w": 195, "h": 16}, {"x": 215, "y": 268, "w": 200, "h": 16}], "movers": [{"x": 170, "y": 355, "w": 100, "h": 14, "ax": 95, "ay": 0, "speed": 2.4}], "capacitors": [{"id": "c1", "x": 345, "y": 495, "r": 20, "need": 24, "kind": "source", "drain": 0}, {"id": "c2", "x": 105, "y": 305, "r": 20, "need": 26, "kind": "gate", "drain": 1.8}], "gates": [{"id": "g1", "x": 35, "y": 170, "w": 175, "h": 14, "reqCaps": ["c2"]}], "chambers": [{"x": 60, "y": 388, "w": 330, "h": 55, "type": "resonance", "freq": 2.4}, {"x": 60, "y": 198, "w": 330, "h": 44, "type": "pulse", "b": 1.5, "freq": 3.0}], "fixedPoles": [], "maxPos": 4, "maxNeg": 4, "target": 90, "duration": 5.4, "hint": "İkincil kaynağı erken aç ve rezonans dalgasıyla dinamik kapıyı besle.", "tutorial": null}, {"id": 41, "tier": "Kaos ve Hassas Dengeler", "difficulty": "Uzman", "name": "Kelebek Etkisi", "emitter": {"x": 85, "y": 650, "vx": 20, "vy": -250, "q": -1}, "exits": [{"x": 360, "y": 98, "r": 20}], "walls": [{"x": 40, "y": 450, "w": 190, "h": 15}, {"x": 210, "y": 260, "w": 200, "h": 15}], "movers": [], "capacitors": [{"id": "c1", "x": 345, "y": 415, "r": 19, "need": 26, "kind": "gate", "drain": 0}, {"id": "c2", "x": 105, "y": 310, "r": 19, "need": 26, "kind": "gate", "drain": 1.6}], "gates": [{"id": "g1", "x": 265, "y": 175, "w": 150, "h": 14, "reqCaps": ["c1", "c2"]}], "chambers": [{"x": 65, "y": 485, "w": 320, "h": 45, "type": "ionize"}], "fixedPoles": [{"x": 225, "y": 355, "q": 1, "strength": 1.35}, {"x": 150, "y": 160, "q": -1, "strength": 1.2}], "maxPos": 4, "maxNeg": 4, "target": 90, "duration": 5.5, "hint": "İki parazit kutup arasında 1 milimetrelik kayma tüm yörüngeyi değiştirir.", "tutorial": null}, {"id": 42, "tier": "Kaos ve Hassas Dengeler", "difficulty": "Uzman", "name": "Kaos Koridoru", "emitter": {"x": 365, "y": 650, "vx": -20, "vy": -250, "q": -1}, "exits": [{"x": 90, "y": 98, "r": 20}], "walls": [{"x": 215, "y": 450, "w": 195, "h": 15}, {"x": 40, "y": 260, "w": 195, "h": 15}], "movers": [{"x": 170, "y": 305, "w": 95, "h": 14, "ax": 95, "ay": 0, "speed": 2.3}], "capacitors": [{"id": "c1", "x": 105, "y": 395, "r": 19, "need": 28, "kind": "gate", "drain": 1.8}], "gates": [{"id": "g1", "x": 35, "y": 175, "w": 155, "h": 14, "reqCaps": ["c1"]}], "chambers": [{"x": 65, "y": 490, "w": 320, "h": 42, "type": "plasma"}, {"x": 65, "y": 195, "w": 320, "h": 45, "type": "magnetic", "b": -1.3}], "fixedPoles": [{"x": 225, "y": 355, "q": -1, "strength": 1.35}, {"x": 300, "y": 160, "q": 1, "strength": 1.25}], "maxPos": 4, "maxNeg": 4, "target": 92, "duration": 5.5, "hint": "Plazma hızlanmasını üstteki manyetik alanla kavisli bir inişe çevir.", "tutorial": null}, {"id": 43, "tier": "Kaos ve Hassas Dengeler", "difficulty": "Uzman", "name": "Denge Noktası", "emitter": {"x": 225, "y": 650, "vx": 0, "vy": -240, "q": -1}, "exits": [{"x": 225, "y": 100, "r": 22}], "walls": [], "movers": [], "capacitors": [{"id": "c1", "x": 225, "y": 360, "r": 21, "need": 26, "kind": "boost", "drain": 0}], "gates": [], "chambers": [{"x": 120, "y": 230, "w": 210, "h": 65, "type": "noble"}], "fixedPoles": [{"x": 135, "y": 360, "q": 1, "strength": 1.2}, {"x": 315, "y": 360, "q": -1, "strength": 1.2}], "maxPos": 4, "maxNeg": 4, "target": 80, "duration": 4.8, "hint": "Rahatlatıcı uzman bölümü: İki zıt parazit kutbun tam ortasındaki eyer noktasını bul.", "tutorial": null}, {"id": 44, "tier": "Kaos ve Hassas Dengeler", "difficulty": "Uzman", "name": "Üçlü Parazit", "emitter": {"x": 90, "y": 650, "vx": 20, "vy": -255, "q": -1}, "exits": [{"x": 360, "y": 98, "r": 20}], "walls": [{"x": 40, "y": 430, "w": 185, "h": 15}, {"x": 225, "y": 250, "w": 190, "h": 15}], "movers": [], "capacitors": [{"id": "c1", "x": 345, "y": 520, "r": 19, "need": 26, "kind": "gate", "drain": 0}, {"id": "c2", "x": 105, "y": 295, "r": 19, "need": 26, "kind": "gate", "drain": 1.7}], "gates": [{"id": "g1", "x": 265, "y": 170, "w": 150, "h": 14, "reqCaps": ["c1", "c2"]}], "chambers": [{"x": 60, "y": 365, "w": 330, "h": 48, "type": "ionize"}], "fixedPoles": [{"x": 235, "y": 470, "q": -1, "strength": 1.25}, {"x": 215, "y": 335, "q": 1, "strength": 1.35}, {"x": 155, "y": 175, "q": -1, "strength": 1.2}], "maxPos": 5, "maxNeg": 4, "target": 95, "duration": 5.6, "hint": "Üç sabit kutup ve iyonlaşma çizgisi arasında kararlı bir rota kur.", "tutorial": null}, {"id": 45, "tier": "Kaos ve Hassas Dengeler", "difficulty": "Uzman", "name": "Kaosun Eşiği", "emitter": {"x": 360, "y": 650, "vx": -20, "vy": -255, "q": -1}, "exits": [{"x": 90, "y": 98, "r": 20}], "walls": [{"x": 210, "y": 425, "w": 200, "h": 15}, {"x": 40, "y": 235, "w": 190, "h": 15}], "movers": [{"x": 165, "y": 360, "w": 100, "h": 14, "ax": 95, "ay": 0, "speed": 2.5}, {"x": 235, "y": 130, "w": 14, "h": 60, "ax": 0, "ay": 22, "speed": 2.1}], "capacitors": [{"id": "c1", "x": 105, "y": 495, "r": 19, "need": 26, "kind": "source", "drain": 0}, {"id": "c2", "x": 355, "y": 295, "r": 19, "need": 28, "kind": "gate", "drain": 1.8}], "gates": [{"id": "g1", "x": 35, "y": 165, "w": 165, "h": 14, "reqCaps": ["c2"]}], "chambers": [{"x": 55, "y": 265, "w": 230, "h": 52, "type": "pulse", "b": 1.55, "freq": 2.9}], "fixedPoles": [{"x": 225, "y": 495, "q": 1, "strength": 1.3}], "maxPos": 5, "maxNeg": 5, "target": 96, "duration": 5.6, "hint": "Yatay ve dikey bariyerleri ikincil kaynak desteğiyle aş.", "tutorial": null}, {"id": 46, "tier": "Birleşik Enerji Devreleri", "difficulty": "Büyük Usta", "name": "Çift Hedef", "emitter": {"x": 225, "y": 650, "vx": 0, "vy": -245, "q": -1}, "exits": [{"x": 105, "y": 105, "r": 23}, {"x": 345, "y": 105, "r": 23}], "walls": [{"x": 180, "y": 265, "w": 90, "h": 18}], "movers": [], "capacitors": [{"id": "c1", "x": 135, "y": 430, "r": 21, "need": 24, "kind": "source", "drain": 0}], "gates": [], "chambers": [], "fixedPoles": [], "maxPos": 5, "maxNeg": 4, "target": 55, "duration": 4.5, "hint": "İki çıkışı da %100 doldurmalısın! Akışı bölebilir veya sırayla yönlendirebilirsin.", "tutorial": "Birleşik Devreler: Ekranda birden fazla çıkış var. Tüm çıkışlar %100 dolduğunda bölüm tamamlanır!"}, {"id": 47, "tier": "Birleşik Enerji Devreleri", "difficulty": "Büyük Usta", "name": "Süper İletken", "emitter": {"x": 100, "y": 650, "vx": 0, "vy": -250, "q": -1}, "exits": [{"x": 105, "y": 100, "r": 22}, {"x": 350, "y": 100, "r": 22}], "walls": [{"x": 40, "y": 435, "w": 185, "h": 15}, {"x": 225, "y": 240, "w": 190, "h": 15}], "movers": [], "capacitors": [{"id": "c1", "x": 345, "y": 420, "r": 19, "need": 26, "kind": "gate", "drain": 0}, {"id": "c2", "x": 105, "y": 280, "r": 19, "need": 26, "kind": "gate", "drain": 1.6}], "gates": [{"id": "g1", "x": 35, "y": 180, "w": 150, "h": 14, "reqCaps": ["c1"]}, {"id": "g2", "x": 270, "y": 180, "w": 145, "h": 14, "reqCaps": ["c2"]}], "chambers": [{"x": 65, "y": 325, "w": 320, "h": 55, "type": "magnetic", "b": 1.25}, {"x": 65, "y": 480, "w": 320, "h": 42, "type": "plasma"}], "fixedPoles": [], "maxPos": 5, "maxNeg": 5, "target": 58, "duration": 4.6, "hint": "Her çıkışın kendi kapısı var; iki devreyi sırayla veya paralel besle.", "tutorial": null}, {"id": 48, "tier": "Birleşik Enerji Devreleri", "difficulty": "Büyük Usta", "name": "Kuantum Ağı", "emitter": {"x": 355, "y": 650, "vx": -15, "vy": -255, "q": -1}, "exits": [{"x": 95, "y": 100, "r": 21}, {"x": 355, "y": 100, "r": 21}], "walls": [{"x": 165, "y": 365, "w": 120, "h": 16}, {"x": 165, "y": 195, "w": 120, "h": 16}], "movers": [], "capacitors": [{"id": "c1", "x": 100, "y": 495, "r": 19, "need": 26, "kind": "source", "drain": 0}, {"id": "c2", "x": 350, "y": 300, "r": 19, "need": 28, "kind": "gate", "drain": 1.7}], "gates": [{"id": "g1", "x": 35, "y": 195, "w": 130, "h": 14, "reqCaps": ["c2"]}], "chambers": [{"x": 55, "y": 410, "w": 340, "h": 45, "type": "ionize"}, {"x": 55, "y": 215, "w": 340, "h": 38, "type": "resonance", "freq": 2.6}], "fixedPoles": [{"x": 225, "y": 485, "q": -1, "strength": 1.3}, {"x": 225, "y": 290, "q": 1, "strength": 1.35}], "maxPos": 5, "maxNeg": 5, "target": 60, "duration": 4.8, "hint": "İyonlaşma sonrası ters yükle üstteki parazit kutbu aş ve iki çıkışı doldur.", "tutorial": null}, {"id": 49, "tier": "Birleşik Enerji Devreleri", "difficulty": "Büyük Usta", "name": "Kaosun Merkezi", "emitter": {"x": 90, "y": 650, "vx": 20, "vy": -255, "q": -1}, "exits": [{"x": 100, "y": 98, "r": 21}, {"x": 350, "y": 98, "r": 21}], "walls": [{"x": 40, "y": 445, "w": 175, "h": 15}, {"x": 235, "y": 265, "w": 175, "h": 15}], "movers": [{"x": 165, "y": 350, "w": 105, "h": 14, "ax": 95, "ay": 0, "speed": 2.6}], "capacitors": [{"id": "c1", "x": 345, "y": 500, "r": 19, "need": 28, "kind": "source", "drain": 0}, {"id": "c2", "x": 100, "y": 305, "r": 19, "need": 28, "kind": "gate", "drain": 1.8}, {"id": "c3", "x": 350, "y": 214, "r": 19, "need": 28, "kind": "gate", "drain": 1.8}], "gates": [{"id": "g1", "x": 35, "y": 165, "w": 145, "h": 14, "reqCaps": ["c2"]}, {"id": "g2", "x": 270, "y": 165, "w": 145, "h": 14, "reqCaps": ["c3"]}], "chambers": [{"x": 60, "y": 380, "w": 330, "h": 45, "type": "ionize"}, {"x": 155, "y": 288, "w": 235, "h": 44, "type": "pulse", "b": 1.5, "freq": 2.8}], "fixedPoles": [{"x": 225, "y": 495, "q": 1, "strength": 1.35}, {"x": 225, "y": 195, "q": -1, "strength": 1.3}], "maxPos": 5, "maxNeg": 5, "target": 62, "duration": 4.8, "hint": "Final öncesi son sınav: Tüm mekanikleri tek bir harmonide birleştir.", "tutorial": null}, {"id": 50, "tier": "Birleşik Enerji Devreleri", "difficulty": "Büyük Usta", "name": "GND Polarity (Final)", "emitter": {"x": 225, "y": 655, "vx": 0, "vy": -255, "q": -1}, "exits": [{"x": 100, "y": 92, "r": 21}, {"x": 350, "y": 92, "r": 21}], "walls": [{"x": 170, "y": 515, "w": 110, "h": 15}, {"x": 35, "y": 392, "w": 135, "h": 15}, {"x": 280, "y": 392, "w": 135, "h": 15}, {"x": 175, "y": 155, "w": 100, "h": 15}], "movers": [{"x": 175, "y": 282, "w": 100, "h": 14, "ax": 95, "ay": 0, "speed": 2.5}], "capacitors": [{"id": "c1", "x": 90, "y": 545, "r": 19, "need": 26, "kind": "source", "drain": 0}, {"id": "c2", "x": 360, "y": 545, "r": 19, "need": 26, "kind": "boost", "drain": 0}, {"id": "c3", "x": 85, "y": 338, "r": 19, "need": 28, "kind": "gate", "drain": 1.7}, {"id": "c4", "x": 365, "y": 338, "r": 19, "need": 28, "kind": "gate", "drain": 1.7}], "gates": [{"id": "g1", "x": 35, "y": 155, "w": 140, "h": 14, "reqCaps": ["c3"]}, {"id": "g2", "x": 275, "y": 155, "w": 140, "h": 14, "reqCaps": ["c4"]}], "chambers": [{"x": 55, "y": 462, "w": 340, "h": 36, "type": "ionize"}, {"x": 155, "y": 315, "w": 140, "h": 46, "type": "pulse", "b": 1.45, "freq": 2.6}, {"x": 55, "y": 180, "w": 340, "h": 34, "type": "ionize"}], "fixedPoles": [{"x": 225, "y": 428, "q": 1, "strength": 1.35}, {"x": 225, "y": 245, "q": -1, "strength": 1.3}], "maxPos": 6, "maxNeg": 6, "target": 65, "duration": 5.0, "hint": "Büyük Final: İkincil kaynak, hızlandırıcı, çift iyonlaşma ve çift dinamik kapıyı yönet!", "tutorial": null}];
+
+// ============================================================================
+// 2. AUDIO ENGINE (Web Audio API — Procedural Lab Sound & Ambient Music)
+// ============================================================================
+const AudioEngine = (() => {
+  let ctx = null;
+  let sfxVol = 0.75;
+  let bgmVol = 0.45;
+  let bgmTimer = null;
+  let bgmPlaying = false;
+  let lastFlowSfx = 0;
+
+  function ensure() {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) ctx = new AC();
+    }
+    if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+    return ctx;
+  }
+
+  function tone(freq, dur, type='sine', gainPeak=0.12, endFreq=null) {
+    if (sfxVol <= 0.01 || document.hidden) return;
+    const c = ensure();
+    if (!c) return;
+    const now = c.currentTime;
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, now);
+    if (endFreq) o.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + dur);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(gainPeak * sfxVol, now + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+    o.connect(g);
+    g.connect(c.destination);
+    o.start(now);
+    o.stop(now + dur + 0.02);
+  }
+
+  function playPlace(q) { tone(q > 0 ? 520 : 380, 0.14, 'triangle', 0.14, q > 0 ? 740 : 280); }
+  function playErase() { tone(300, 0.12, 'sine', 0.1, 140); }
+  function playCapTick(pct) {
+    const now = performance.now();
+    if (now - lastFlowSfx < 90) return;
+    lastFlowSfx = now;
+    tone(320 + pct * 480, 0.08, 'sine', 0.06);
+  }
+  function playGateOpen() {
+    tone(330, 0.25, 'triangle', 0.14, 660);
+    setTimeout(() => tone(660, 0.28, 'sine', 0.13, 990), 90);
+  }
+  function playExitTick() {
+    const now = performance.now();
+    if (now - lastFlowSfx < 110) return;
+    lastFlowSfx = now;
+    tone(620 + Math.random() * 140, 0.07, 'sine', 0.045);
+  }
+  function playVictory() {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+      setTimeout(() => tone(f, 0.32, 'triangle', 0.15), idx * 95);
+    });
+  }
+  function playBrandChime() {
+    tone(440, 0.28, 'sine', 0.12, 880);
+    setTimeout(() => tone(659.25, 0.35, 'triangle', 0.1), 80);
+  }
+
+  const scale = [130.81, 164.81, 196.00, 246.94, 261.63, 196.00, 146.83, 220.00];
+  let stepIdx = 0;
+  function startMenuMusic() {
+    if (bgmPlaying) return;
+    bgmPlaying = true;
+    clearInterval(bgmTimer);
+    bgmTimer = setInterval(() => {
+      if (!bgmPlaying || bgmVol <= 0.01 || document.hidden || !menuOpen) return;
+      const c = ensure();
+      if (!c) return;
+      const now = c.currentTime;
+      const f = scale[stepIdx++ % scale.length];
+      const o = c.createOscillator();
+      const g = c.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(f, now);
+      g.gain.setValueAtTime(0.0005, now);
+      g.gain.linearRampToValueAtTime(0.055 * bgmVol, now + 0.35);
+      g.gain.exponentialRampToValueAtTime(0.0005, now + 1.35);
+      o.connect(g);
+      g.connect(c.destination);
+      o.start(now);
+      o.stop(now + 1.4);
+    }, 1250);
+  }
+  function stopMenuMusic() {
+    bgmPlaying = false;
+    clearInterval(bgmTimer);
+  }
+
+  function setVol(kind, val01) {
+    if (kind === 'sfx') sfxVol = val01;
+    if (kind === 'bgm') bgmVol = val01;
+  }
+
+  return {
+    ensure, playPlace, playErase, playCapTick, playGateOpen,
+    playExitTick, playVictory, playBrandChime,
+    startMenuMusic, stopMenuMusic, setVol
+  };
+})();
+
+// ============================================================================
+// 3. GND CORE CLIENT ADAPTER (Real Server Hooks + Offline Queue + Support)
+// ============================================================================
+const GNDCore = (() => {
+  const KEY_PROF = 'gnd_pol_profile_v1';
+  const KEY_QUEUE = 'gnd_pol_sync_queue_v1';
+  const KEY_TICKETS = 'gnd_pol_tickets_v1';
+  const KEY_SERVER = 'gnd_pol_server_url_v1';
+
+  let profile = {
+    playerId: 'GND-' + Math.random().toString(36).slice(2, 8).toUpperCase(),
+    name: 'Araştırmacı',
+    bestScore: 0,
+    totalArrived: 0,
+    totalLost: 0,
+    totalTime: 0
+  };
+  let queue = [];
+  let tickets = [];
+  let serverUrl = '';
+
+  function load() {
+    try {
+      const p = JSON.parse(localStorage.getItem(KEY_PROF) || 'null');
+      if (p) profile = { ...profile, ...p };
+      queue = JSON.parse(localStorage.getItem(KEY_QUEUE) || '[]');
+      tickets = JSON.parse(localStorage.getItem(KEY_TICKETS) || '[]');
+      serverUrl = localStorage.getItem(KEY_SERVER) || '';
+    } catch {}
+  }
+  function save() {
+    try {
+      localStorage.setItem(KEY_PROF, JSON.stringify(profile));
+      localStorage.setItem(KEY_QUEUE, JSON.stringify(queue));
+      localStorage.setItem(KEY_TICKETS, JSON.stringify(tickets));
+      localStorage.setItem(KEY_SERVER, serverUrl);
+    } catch {}
+  }
+
+  function setName(n) {
+    profile.name = (n || 'Araştırmacı').trim().slice(0, 24);
+    save();
+  }
+  function setServerUrl(url) {
+    serverUrl = (url || '').trim().replace(/\/+$/, '');
+    save();
+  }
+  function getServerUrl() { return serverUrl; }
+
+  async function api(path, method='GET', body=null) {
+    if (!serverUrl) throw new Error('Sunucu adresi yapılandırılmadı');
+    const res = await fetch(serverUrl + path, {
+      method,
+      headers: { 'Content-Type': 'application/json', 'X-GND-Game': 'GND_Polarity' },
+      body: body ? JSON.stringify(body) : null
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return await res.json();
+  }
+
+  async function submitScore(levelId, score, arrivedCount, lostCount, elapsed) {
+    profile.totalArrived += arrivedCount;
+    profile.totalLost += lostCount;
+    profile.totalTime += elapsed;
+    if (score > profile.bestScore) profile.bestScore = score;
+    const payload = {
+      game: 'GND_Polarity',
+      playerId: profile.playerId,
+      name: profile.name,
+      levelId, score, arrived: arrivedCount, lost: lostCount,
+      elapsed: Math.round(elapsed), ts: Date.now()
+    };
+    queue.push(payload);
+    save();
+    await flushQueue();
+  }
+
+  async function flushQueue() {
+    if (!serverUrl || !queue.length) return false;
+    const remaining = [];
+    for (const item of queue) {
+      try { await api('/api/scores', 'POST', item); }
+      catch { remaining.push(item); }
+    }
+    queue = remaining;
+    save();
+    return remaining.length === 0;
+  }
+
+  async function fetchLeaderboard() {
+    try {
+      const data = await api('/api/leaderboard?game=GND_Polarity');
+      if (Array.isArray(data)) return { online: true, rows: data };
+    } catch {}
+    return {
+      online: false,
+      rows: [
+        { rank: 1, name: profile.name + ' (Yerel)', score: profile.bestScore, levels: completed.size }
+      ]
+    };
+  }
+
+  async function createTicket(subject, message) {
+    const localId = 'GND-' + Math.floor(100000 + Math.random() * 900000);
+    const ticket = {
+      id: localId,
+      subject,
+      message,
+      status: serverUrl ? 'Gönderiliyor' : 'Çevrimdışı Kuyruk',
+      reply: null,
+      createdAt: new Date().toLocaleString('tr-TR')
+    };
+    if (serverUrl) {
+      try {
+        const res = await api('/api/support/tickets', 'POST', {
+          playerId: profile.playerId, name: profile.name, game: 'GND_Polarity', subject, message
+        });
+        if (res && res.ticketId) ticket.id = res.ticketId;
+        ticket.status = res.status || 'Açık';
+        ticket.reply = res.reply || null;
+      } catch {
+        ticket.status = 'Çevrimdışı Kuyruk';
+      }
+    }
+    tickets.unshift(ticket);
+    save();
+    return ticket;
+  }
+
+  async function syncTickets() {
+    if (!serverUrl) return;
+    try {
+      const remote = await api('/api/support/tickets?playerId=' + encodeURIComponent(profile.playerId));
+      if (Array.isArray(remote)) {
+        tickets = remote;
+        save();
+      }
+    } catch {}
+  }
+
+  async function checkHealth() {
+    if (!serverUrl) return { ok: false, msg: 'Yerel mod etkin (Sunucu URL girilmedi).' };
+    try {
+      await api('/api/health');
+      await flushQueue();
+      await syncTickets();
+      return { ok: true, msg: 'GND Games Server bağlantısı doğrulandı ve senkronlandı.' };
+    } catch (err) {
+      return { ok: false, msg: 'Sunucuya ulaşılamadı (' + err.message + '). Veriler yerel kuyrukta.' };
+    }
+  }
+
+  load();
+  return {
+    getProfile: () => profile,
+    getQueueLen: () => queue.length,
+    getTickets: () => tickets,
+    setName, setServerUrl, getServerUrl,
+    submitScore, flushQueue, fetchLeaderboard,
+    createTicket, syncTickets, checkHealth
+  };
+})();
+
+// ============================================================================
+// 4. SETTINGS & STATE
+// ============================================================================
+const SETTINGS_KEY = 'gnd_pol_settings_v1';
+let settings = { quality: 'high', sfx: 75, bgm: 45, telemetry: false };
+try {
+  const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
+  if (s) settings = { ...settings, ...s };
+} catch {}
+
+function saveSettings() {
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch {}
+}
+
+let completed = new Set();
+try { completed = new Set(JSON.parse(localStorage.getItem('gnd_pol_done_v1') || '[]')); } catch {}
+function saveCompleted() {
+  try { localStorage.setItem('gnd_pol_done_v1', JSON.stringify([...completed])); } catch {}
+}
+
+// Physics constants
+const COULOMB_K = 2250000;
+const SOFTENING = 1450;
+const STEP = 1 / 240;
+
+// Canvas & rendering
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+
+let menuOpen = true;
+let currentIdx = 0;
+let level = LEVELS[0];
+let poles = [];
+let selectedTool = 1; // 1: +, -1: -, 0: erase
+let dragPole = null;
+
+// Simulation state
+let running = false;
+let simTime = 0;
+let accumulator = 0;
+let nextSpawn = 0;
+let stream = [];
+let particles = [];
+let shockwaves = [];
+let emitted = 0;
+let lost = 0;
+
+// Per-level dynamic objects
+let capState = {};   // id -> { charge, full, sourceClock }
+let gateState = {};  // id -> { openAmt (0..1), wasOpen }
+let exitState = [];    // [{ arrived, firstArrival }]
+let transitionTimer = 0;
+let sessionStats = { score: 0, arrived: 0, lost: 0, time: 0 };
+
+// FPS counter for telemetry
+let fpsFrames = 0, fpsLast = performance.now(), currentFps = 60;
+
+// ============================================================================
+// 5. UTILITY & UI HELPERS
+// ============================================================================
+function showToast(msg, color='#00e5ff') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.borderColor = color;
+  el.style.color = color;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 2100);
+}
+
+function dismissTutorial() {
+  document.getElementById('tutPill').hidden = true;
+}
+
+function selectTool(tool) {
+  selectedTool = tool;
+  document.getElementById('btnPos').classList.toggle('active', tool === 1);
+  document.getElementById('btnNeg').classList.toggle('active', tool === -1);
+  
+}
+
+function updatePoleCounts() {
+  const p = poles.filter(x => x.q === 1).length;
+  const n = poles.filter(x => x.q === -1).length;
+  document.getElementById('cntPos').textContent = `${p}/${level.maxPos}`;
+  document.getElementById('cntNeg').textContent = `${n}/${level.maxNeg}`;
+}
+
+function clearPoles() {
+  if (poles.length) AudioEngine.playErase();
+  poles = [];
+  updatePoleCounts();
+}
+
+// ============================================================================
+// 6. LEVEL LOADING & RESET
+// ============================================================================
+function loadLevel(idx, autoStart=true) {
+  idx = Math.max(0, Math.min(LEVELS.length - 1, idx));
+  currentIdx = idx;
+  level = LEVELS[idx];
+  clearTimeout(transitionTimer);
+  transitionTimer = 0;
+
+  poles = [];
+  dragPole = null;
+  stream = [];
+  particles = [];
+  shockwaves = [];
+  simTime = 0;
+  accumulator = 0;
+  nextSpawn = 0;
+  emitted = 0;
+  lost = 0;
+
+  capState = {};
+  for (const c of level.capacitors) {
+    capState[c.id] = { charge: 0, full: false, sourceClock: 0 };
+  }
+  gateState = {};
+  for (const g of level.gates) {
+    gateState[g.id] = { openAmt: 0, wasOpen: false };
+  }
+  exitState = level.exits.map(() => ({ arrived: 0, firstArrival: null }));
+
+  document.getElementById('victoryLayer').hidden = true;
+  document.getElementById('hudTier').textContent = `BÖLÜM ${String(level.id).padStart(2,'0')} / 50 · ${level.difficulty.toUpperCase()}`;
+  document.getElementById('hudName').textContent = `${level.name} — ${level.tier}`;
+  isPaused = false; updatePauseUI();
+
+  const tutPill = document.getElementById('tutPill');
+  if (level.tutorial) {
+    document.getElementById('tutText').textContent = level.tutorial;
+    tutPill.hidden = false;
+  } else {
+    tutPill.hidden = true;
+  }
+
+  updatePoleCounts();
+  running = autoStart;
+}
+
+// ============================================================================
+// 7. INPUT HANDLING (ADD / DRAG / ERASE DURING LIVE FLOW)
+// ============================================================================
+function getCanvasPos(e) {
+  const rect = cv.getBoundingClientRect();
+  const pt = e.touches ? e.touches[0] : e;
+  return {
+    x: (pt.clientX - rect.left) * (cv.width / rect.width),
+    y: (pt.clientY - rect.top) * (cv.height / rect.height)
+  };
+}
+
+cv.addEventListener('contextmenu', e => {
+  e.preventDefault();
+  const p = getCanvasPos(e);
+  const idx = poles.findIndex(pl => Math.hypot(pl.x - p.x, pl.y - p.y) < 26);
+  if (idx >= 0) {
+    poles.splice(idx, 1);
+    AudioEngine.playErase();
+    updatePoleCounts();
+  }
+});
+
+let isPaused = false;
+function updatePauseUI() {
+  const btn = document.getElementById('btnPause');
+  const icon = document.getElementById('pauseIcon');
+  const lbl = document.getElementById('pauseLabel');
+  const sub = document.getElementById('pauseSub');
+  if (!btn) return;
+  btn.classList.toggle('active', isPaused);
+  btn.style.color = isPaused ? '#00ff9d' : '#cbd5e1';
+  icon.textContent = isPaused ? '▶' : '⏸';
+  lbl.textContent = isPaused ? 'DEVAM' : 'DURAKLAT';
+  sub.textContent = isPaused ? 'Durdu' : 'Akış';
+}
+function togglePause() {
+  isPaused = !isPaused;
+  updatePauseUI();
+  showToast(isPaused ? 'Akış duraklatıldı — kutupları rahatça ayarla' : 'Akış devam ediyor', isPaused ? '#ffd166' : '#00ff9d');
+}
+function showLevelHint() {
+  document.getElementById('tutText').textContent = '💡 İpucu: ' + level.hint;
+  document.getElementById('tutPill').hidden = false;
+}
+
+let lastTapAt = 0;
+let dragOverTrash = false;
+cv.addEventListener('pointerdown', e => {
+  AudioEngine.ensure();
+  if (e.button === 2) return;
+  cv.setPointerCapture?.(e.pointerId);
+  const p = getCanvasPos(e);
+  const hitIdx = poles.findIndex(pl => Math.hypot(pl.x - p.x, pl.y - p.y) < 28);
+
+  if (hitIdx >= 0) {
+    const now = Date.now();
+    if (now - lastTapAt < 300) {
+      poles.splice(hitIdx, 1);
+      AudioEngine.playErase();
+      updatePoleCounts();
+      lastTapAt = 0;
+      return;
+    }
+    lastTapAt = now;
+    dragPole = poles[hitIdx];
+    document.getElementById('trashZone').classList.add('visible');
+    return;
+  }
+
+  const py = e.pointerType === 'touch' ? Math.max(20, p.y - 35) : p.y;
+  if (!isPolePositionValid(p.x, py, null)) {
+    showToast('Buraya kutup yerleştirilemez!', '#ff9b35');
+    return;
+  }
+
+  const cur = poles.filter(x => x.q === selectedTool).length;
+  const lim = selectedTool === 1 ? level.maxPos : level.maxNeg;
+  if (cur >= lim) {
+    showToast(selectedTool === 1 ? 'Pozitif (+) kutup limitine ulaşıldı!' : 'Negatif (−) kutup limitine ulaşıldı!', '#ffd166');
+    return;
+  }
+
+  const np = { x: p.x, y: py, q: selectedTool, strength: 1.0, birth: simTime };
+  poles.push(np);
+  dragPole = np;
+  document.getElementById('trashZone').classList.add('visible');
+  AudioEngine.playPlace(selectedTool);
+  spawnShockwave(p.x, py, selectedTool > 0 ? '#ff3b7f' : '#00e5ff', 36);
+  updatePoleCounts();
+});
+
+function isPolePositionValid(x, y, ignorePole) {
+  if (x < 20 || x > 430 || y < 20 || y > 700) return false;
+  if (Math.hypot(x - level.emitter.x, y - level.emitter.y) < 30) return false;
+  if (level.exits.some(ex => Math.hypot(x - ex.x, y - ex.y) < ex.r + 18)) return false;
+  if (level.capacitors.some(c => Math.hypot(x - c.x, y - c.y) < c.r + 18)) return false;
+  if (level.fixedPoles.some(fp => Math.hypot(x - fp.x, y - fp.y) < 32)) return false;
+  if (poles.some(pl => pl !== ignorePole && Math.hypot(x - pl.x, y - pl.y) < 30)) return false;
+  if (level.walls.some(w => circleHitsRect(x, y, 16, w))) return false;
+  if (level.gates.some(g => circleHitsRect(x, y, 16, g))) return false;
+  return true;
+}
+
+cv.addEventListener('pointermove', e => {
+  if (!dragPole) return;
+  const p = getCanvasPos(e);
+  // Check if pointer is inside bottom-left trash zone (x < 165, y > 640)
+  dragOverTrash = (p.x < 165 && p.y > 640);
+  document.getElementById('trashZone').classList.toggle('hot', dragOverTrash);
+  if (dragOverTrash) return;
+
+  const nx = Math.max(20, Math.min(430, p.x));
+  const rawY = e.pointerType === 'touch' ? p.y - 35 : p.y;
+  const ny = Math.max(20, Math.min(700, rawY));
+  if (isPolePositionValid(nx, ny, dragPole)) {
+    dragPole.x = nx;
+    dragPole.y = ny;
+  }
+});
+
+function finishDrag() {
+  if (dragPole && dragOverTrash) {
+    const idx = poles.indexOf(dragPole);
+    if (idx >= 0) {
+      poles.splice(idx, 1);
+      AudioEngine.playErase();
+      updatePoleCounts();
+      showToast('Kutup silindi', '#ff859d');
+    }
+  }
+  dragPole = null;
+  dragOverTrash = false;
+  const tz = document.getElementById('trashZone');
+  if (tz) { tz.classList.remove('visible', 'hot'); }
+}
+cv.addEventListener('pointerup', finishDrag);
+cv.addEventListener('pointercancel', finishDrag);
+
+// ============================================================================
+// 8. PHYSICS ENGINE (FIXED TIMESTEP 240Hz — COULOMB + LORENTZ + CAPACITORS)
+// ============================================================================
+function pointInRect(x, y, r) {
+  return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+}
+
+function circleHitsRect(cx, cy, cr, r) {
+  const nx = Math.max(r.x, Math.min(cx, r.x + r.w));
+  const ny = Math.max(r.y, Math.min(cy, r.y + r.h));
+  const dx = cx - nx, dy = cy - ny;
+  return dx * dx + dy * dy <= cr * cr;
+}
+
+function getMoverRect(m, t) {
+  return {
+    x: m.x + Math.sin(t * m.speed) * m.ax,
+    y: m.y + Math.sin(t * m.speed) * m.ay,
+    w: m.w, h: m.h
+  };
+}
+
+function isGateOpen(g) {
+  return g.reqCaps.every(cid => capState[cid] && capState[cid].full);
+}
+
+function allMandatoryCapsFull() {
+  // All 'gate' capacitors must be full (or all capacitors if no gates exist)
+  const gateCaps = level.capacitors.filter(c => c.kind === 'gate');
+  if (gateCaps.length > 0) return gateCaps.every(c => capState[c.id].full);
+  return true;
+}
+
+function activeCapKind(kind) {
+  return level.capacitors.some(c => c.kind === kind && capState[c.id].full);
+}
+
+function spawnSparks(x, y, color, count=6) {
+  const maxP = settings.quality === 'low' ? 35 : (settings.quality === 'med' ? 95 : 180);
+  if (particles.length >= maxP) return;
+  const n = settings.quality === 'low' ? Math.max(1, Math.floor(count * 0.4)) : count;
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const sp = 35 + Math.random() * 115;
+    particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.36 + Math.random() * 0.16, color });
+  }
+}
+
+function spawnShockwave(x, y, color, maxR=28) {
+  if (settings.quality === 'low') return;
+  if (shockwaves.length > 24) shockwaves.shift();
+  shockwaves.push({ x, y, r: 4, maxR, life: 1, color });
+}
+
+// Box-Muller approximate Gaussian jitter for realistic beam dispersion
+function gaussJitter() {
+  return ((Math.random() + Math.random() + Math.random()) / 3 - 0.5) * 2;
+}
+
+function createElectron(x, y, vx, vy, q) {
+  // Subtle natural velocity and angle dispersion
+  const ang = gaussJitter() * 0.045;
+  const spdMult = 1 + gaussJitter() * 0.035;
+  const ca = Math.cos(ang), sa = Math.sin(ang);
+  const nvx = (vx * ca - vy * sa) * spdMult;
+  const nvy = (vx * sa + vy * ca) * spdMult;
+  return {
+    x, y, vx: nvx, vy: nvy, q,
+    age: 0,
+    insideIon: new Set(),
+    visitedCaps: new Set()
+  };
+}
+
+function computeCoulomb(x, y, q) {
+  let ax = 0, ay = 0;
+  for (let i = 0; i < poles.length; i++) {
+    const pl = poles[i];
+    const dx = x - pl.x, dy = y - pl.y;
+    const r2 = dx * dx + dy * dy + SOFTENING;
+    const invD = 1 / Math.sqrt(r2);
+    const f = (COULOMB_K * q * pl.q * pl.strength) / r2;
+    ax += dx * invD * f;
+    ay += dy * invD * f;
+  }
+  for (let i = 0; i < level.fixedPoles.length; i++) {
+    const pl = level.fixedPoles[i];
+    const dx = x - pl.x, dy = y - pl.y;
+    const r2 = dx * dx + dy * dy + SOFTENING;
+    const invD = 1 / Math.sqrt(r2);
+    const f = (COULOMB_K * q * pl.q * pl.strength) / r2;
+    ax += dx * invD * f;
+    ay += dy * invD * f;
+  }
+  return { ax, ay };
+}
+
+function exitProgress(idx) {
+  const es = exitState[idx];
+  if (!es || es.arrived === 0 || es.firstArrival === null) return 0;
+  const byCount = es.arrived / level.target;
+  const byTime = (simTime - es.firstArrival) / level.duration;
+  return Math.max(0, Math.min(1, Math.min(byCount, byTime)));
+}
+
+function stepSimulation(dt) {
+  // Update visual particles & shockwaves
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+  for (let i = shockwaves.length - 1; i >= 0; i--) {
+    const s = shockwaves[i];
+    s.life -= dt * 2.6;
+    s.r = s.maxR * (1 - Math.max(0, s.life));
+    if (s.life <= 0) shockwaves.splice(i, 1);
+  }
+
+  if (!running || isPaused) return;
+
+  accumulator += dt;
+  const hasBoost = activeCapKind('boost');
+  const hasMagnet = activeCapKind('magnet');
+
+  while (accumulator >= STEP && running) {
+    accumulator -= STEP;
+    simTime += STEP;
+
+    // 1. Continuous main emitter
+    if (simTime >= nextSpawn) {
+      stream.push(createElectron(level.emitter.x, level.emitter.y, level.emitter.vx, level.emitter.vy, level.emitter.q));
+      emitted++;
+      nextSpawn = simTime + 0.068;
+    }
+
+    // 2. Capacitor drain (continuous-feed levels) & secondary sources
+    for (const c of level.capacitors) {
+      const st = capState[c.id];
+      if (c.drain > 0 && st.charge > 0) {
+        st.charge = Math.max(0, st.charge - c.drain * STEP);
+        if (st.full && st.charge < c.need * 0.72) {
+          st.full = false;
+        }
+      }
+      if (c.kind === 'source' && st.full && simTime >= st.sourceClock) {
+        st.sourceClock = simTime + 0.14;
+        stream.push(createElectron(c.x, c.y - c.r - 4, 0, -225, -1));
+        emitted++;
+      }
+    }
+
+    // 3. Gate open/close smooth animation
+    for (const g of level.gates) {
+      const gs = gateState[g.id];
+      const openNow = isGateOpen(g);
+      if (openNow && !gs.wasOpen) {
+        gs.wasOpen = true;
+        AudioEngine.playGateOpen();
+        spawnShockwave(g.x + g.w / 2, g.y + g.h / 2, '#00ff9d', 48);
+      } else if (!openNow && gs.wasOpen) {
+        gs.wasOpen = false;
+      }
+      const targetAmt = openNow ? 1 : 0;
+      gs.openAmt += (targetAmt - gs.openAmt) * Math.min(1, STEP * 10);
+    }
+
+    // 4. Advance all electrons
+    for (let i = stream.length - 1; i >= 0; i--) {
+      const e = stream[i];
+      const { ax, ay } = computeCoulomb(e.x, e.y, e.q);
+      e.vx += ax * STEP;
+      e.vy += ay * STEP;
+
+      // Magnetic, Periodic, Resonance & Chemical chambers
+      let bz = hasMagnet ? 0.25 : 0;
+      for (let ci = 0; ci < level.chambers.length; ci++) {
+        const ch = level.chambers[ci];
+        if (pointInRect(e.x, e.y, ch)) {
+          if (ch.type === 'magnetic') {
+            bz += ch.b;
+          } else if (ch.type === 'pulse') {
+            bz += ch.b * Math.sin(simTime * (ch.freq || 2.4));
+          } else if (ch.type === 'resonance') {
+            const wave = Math.sin(simTime * (ch.freq || 2.2));
+            if (wave > 0.35) {
+              const boost = Math.exp(0.55 * STEP);
+              e.vx *= boost; e.vy *= boost;
+            }
+          } else if (ch.type === 'ionize') {
+            if (!e.insideIon.has(ci)) {
+              e.q *= -1;
+              e.insideIon.add(ci);
+              spawnSparks(e.x, e.y, '#c084fc', 4);
+            }
+          } else if (ch.type === 'noble') {
+            const drag = Math.pow(0.45, STEP);
+            e.vx *= drag; e.vy *= drag;
+          } else if (ch.type === 'plasma') {
+            const acc = Math.pow(1.48, STEP);
+            e.vx *= acc; e.vy *= acc;
+          }
+        } else {
+          e.insideIon.delete(ci);
+        }
+      }
+
+      // Lorentz force rotation: F = q(v x B) preserves speed magnitude
+      if (bz !== 0) {
+        const theta = e.q * bz * STEP;
+        const ct = Math.cos(theta), st = Math.sin(theta);
+        const nvx = e.vx * ct + e.vy * st;
+        const nvy = e.vy * ct - e.vx * st;
+        e.vx = nvx; e.vy = nvy;
+      }
+
+      if (hasBoost) {
+        const bf = Math.exp(0.14 * STEP);
+        e.vx *= bf; e.vy *= bf;
+      }
+
+      // Clamp speed
+      const spd = Math.hypot(e.vx, e.vy);
+      if (spd > 450) { e.vx *= 450 / spd; e.vy *= 450 / spd; }
+      else if (spd > 0 && spd < 68) { e.vx *= 68 / spd; e.vy *= 68 / spd; }
+
+      e.x += e.vx * STEP;
+      e.y += e.vy * STEP;
+      e.age += STEP;
+
+      // Bounds & lifetime
+      if (e.age > 14 || e.x < 6 || e.x > 444 || e.y < 6 || e.y > 714) {
+        lost++;
+        stream.splice(i, 1);
+        continue;
+      }
+
+      // Static walls
+      let hitSolid = false;
+      for (let wi = 0; wi < level.walls.length; wi++) {
+        if (circleHitsRect(e.x, e.y, 3.2, level.walls[wi])) { hitSolid = true; break; }
+      }
+      // Moving walls
+      if (!hitSolid) {
+        for (let mi = 0; mi < level.movers.length; mi++) {
+          if (circleHitsRect(e.x, e.y, 3.2, getMoverRect(level.movers[mi], simTime))) { hitSolid = true; break; }
+        }
+      }
+      // Closed physical energy gates
+      if (!hitSolid) {
+        for (let gi = 0; gi < level.gates.length; gi++) {
+          const g = level.gates[gi];
+          if (gateState[g.id].openAmt < 0.85 && circleHitsRect(e.x, e.y, 3.2, g)) {
+            hitSolid = true; break;
+          }
+        }
+      }
+      // Pole core collisions
+      if (!hitSolid) {
+        for (let pi = 0; pi < poles.length; pi++) {
+          if (Math.hypot(e.x - poles[pi].x, e.y - poles[pi].y) < 13.5) { hitSolid = true; break; }
+        }
+      }
+      if (!hitSolid) {
+        for (let pi = 0; pi < level.fixedPoles.length; pi++) {
+          if (Math.hypot(e.x - level.fixedPoles[pi].x, e.y - level.fixedPoles[pi].y) < 13.5) { hitSolid = true; break; }
+        }
+      }
+
+      if (hitSolid) {
+        lost++;
+        spawnSparks(e.x, e.y, '#ff4769', 3);
+        stream.splice(i, 1);
+        continue;
+      }
+
+      // Physical capacitor contact ONLY (exact radius check: e_r=3.2 + c.r)
+      for (let ci = 0; ci < level.capacitors.length; ci++) {
+        const c = level.capacitors[ci];
+        if (Math.hypot(e.x - c.x, e.y - c.y) <= c.r + 3.2) {
+          if (!e.visitedCaps.has(c.id)) {
+            e.visitedCaps.add(c.id);
+            const st = capState[c.id];
+            if (st.charge < c.need) {
+              st.charge = Math.min(c.need, st.charge + 1);
+              AudioEngine.playCapTick(st.charge / c.need);
+              spawnSparks(e.x, e.y, '#ffd166', 2);
+              if (st.charge >= c.need && !st.full) {
+                st.full = true;
+                spawnShockwave(c.x, c.y, '#ffd166', c.r + 24);
+                spawnSparks(c.x, c.y, '#ffd166', 14);
+              }
+            }
+          }
+        }
+      }
+
+      // Exit check
+      let enteredExit = false;
+      for (let ei = 0; ei < level.exits.length; ei++) {
+        const ex = level.exits[ei];
+        if (Math.hypot(e.x - ex.x, e.y - ex.y) <= ex.r + 3.5) {
+          enteredExit = true;
+          if (allMandatoryCapsFull()) {
+            const es = exitState[ei];
+            if (es.firstArrival === null) es.firstArrival = simTime;
+            es.arrived++;
+            AudioEngine.playExitTick();
+            spawnSparks(e.x, e.y, '#00ff9d', 4);
+          } else {
+            lost++;
+            spawnSparks(e.x, e.y, '#ff9b35', 3);
+          }
+          break;
+        }
+      }
+      if (enteredExit) {
+        stream.splice(i, 1);
+      }
+    }
+
+    // 5. Check Victory Condition (all exits 100% + mandatory caps full)
+    if (allMandatoryCapsFull() && level.exits.every((_, ei) => exitProgress(ei) >= 1)) {
+      onLevelComplete();
+      break;
+    }
+  }
+}
+
+function onLevelComplete() {
+  running = false;
+  stream = [];
+  AudioEngine.playVictory();
+
+  const totalArr = exitState.reduce((a, b) => a + b.arrived, 0);
+  const eff = totalArr / Math.max(1, emitted);
+  const lvScore = Math.round(500 + eff * 1000 + level.id * 25);
+
+  sessionStats.score += lvScore;
+  sessionStats.arrived += totalArr;
+  sessionStats.lost += lost;
+  sessionStats.time += simTime;
+
+  completed.add(level.id);
+  saveCompleted();
+  GNDCore.submitScore(level.id, lvScore, totalArr, lost, simTime);
+
+  const vLayer = document.getElementById('victoryLayer');
+  document.getElementById('victorySub').textContent =
+    currentIdx === 49 ? 'Tüm 50 bölüm tamamlandı!' : `Bölüm ${level.id + 1} hazırlanıyor... (+${lvScore} puan)`;
+  vLayer.hidden = false;
+
+  transitionTimer = setTimeout(() => {
+    if (menuOpen) return;
+    if (currentIdx < LEVELS.length - 1) {
+      loadLevel(currentIdx + 1, true);
+    } else {
+      showFinalPopup();
+    }
+  }, 1650);
+}
+
+// ============================================================================
+// 9. RENDERING ENGINE (LAYERED LAB ATMOSPHERE + 3 QUALITY LEVELS)
+// ============================================================================
+function drawIndustrialWall(w, isMover) {
+  ctx.save();
+  const grad = ctx.createLinearGradient(w.x, w.y, w.x, w.y + w.h);
+  grad.addColorStop(0, isMover ? '#3a1524' : '#1b283f');
+  grad.addColorStop(1, isMover ? '#1c0912' : '#0c1424');
+  ctx.fillStyle = grad;
+  ctx.fillRect(w.x, w.y, w.w, w.h);
+
+  // Caution diagonal stripes for high/med quality
+  if (settings.quality !== 'low') {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(w.x + 2, w.y + 2, Math.max(0, w.w - 4), Math.max(0, w.h - 4));
+    ctx.clip();
+    ctx.strokeStyle = isMover ? 'rgba(255, 71, 105, 0.25)' : 'rgba(120, 175, 225, 0.12)';
+    ctx.lineWidth = 4;
+    for (let sx = w.x - w.h; sx < w.x + w.w + w.h; sx += 14) {
+      ctx.beginPath();
+      ctx.moveTo(sx, w.y + w.h);
+      ctx.lineTo(sx + w.h, w.y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  ctx.strokeStyle = isMover ? '#ff4769' : '#4d78a6';
+  ctx.lineWidth = 1.8;
+  if (settings.quality === 'high') {
+    ctx.shadowColor = isMover ? '#ff4769' : '#38bdf8';
+    ctx.shadowBlur = isMover ? 10 : 6;
+  }
+  ctx.strokeRect(w.x + 0.5, w.y + 0.5, w.w - 1, w.h - 1);
+
+  // Corner bolts
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = isMover ? '#ff8da1' : '#8ab4e0';
+  ctx.fillRect(w.x + 3, w.y + 3, 2.5, 2.5);
+  ctx.fillRect(w.x + w.w - 5.5, w.y + 3, 2.5, 2.5);
+  ctx.restore();
+}
+
+function draw() {
+  const isHigh = settings.quality === 'high';
+  const isLow = settings.quality === 'low';
+
+  // 1. Layered laboratory background
+  const bg = ctx.createRadialGradient(225, 320, 30, 225, 360, 440);
+  bg.addColorStop(0, '#0f1c32');
+  bg.addColorStop(0.65, '#070e1c');
+  bg.addColorStop(1, '#040710');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 450, 720);
+
+  // Blueprint grid & PCB traces
+  ctx.strokeStyle = 'rgba(78, 130, 180, 0.065)';
+  ctx.lineWidth = 1;
+  const stepG = isLow ? 45 : 30;
+  for (let x = 0; x <= 450; x += stepG) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 720); ctx.stroke(); }
+  for (let y = 0; y <= 720; y += stepG) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(450, y); ctx.stroke(); }
+
+  if (!isLow) {
+    // Subtle lab framing lines
+    ctx.strokeStyle = 'rgba(0, 229, 255, 0.08)';
+    ctx.strokeRect(10, 10, 430, 700);
+  }
+
+  // 2. Chambers (Chemical, Magnetic, Periodic, Resonance)
+  for (const ch of level.chambers) {
+    ctx.save();
+    let col = '#69aaff', label = 'MANYETİK ALAN (B)';
+    if (ch.type === 'ionize') { col = '#c084fc'; label = '⚡ YÜK DÖNÜŞTÜRÜCÜ (KURGUSAL)'; }
+    else if (ch.type === 'noble') { col = '#00ff9d'; label = '☁ SOY GAZ (YAVAŞLATICI)'; }
+    else if (ch.type === 'plasma') { col = '#ffd166'; label = '🔥 PLAZMA (HIZLANDIRICI)'; }
+    else if (ch.type === 'pulse') { col = '#38bdf8'; label = '∿ PERİYODİK ALAN'; }
+    else if (ch.type === 'resonance') { col = '#ff9b35'; label = '◈ REZONANS ODASI'; }
+    else if (ch.type === 'magnetic') { label = ch.b > 0 ? '⊗ MANYETİK ALAN (B+)' : '⊙ MANYETİK ALAN (B−)'; }
+
+    const pulseAlpha = ch.type === 'pulse' || ch.type === 'resonance'
+      ? 0.1 + 0.08 * Math.sin(simTime * (ch.freq || 2.4))
+      : 0.11;
+    ctx.fillStyle = col + Math.round(pulseAlpha * 255).toString(16).padStart(2, '0');
+    ctx.fillRect(ch.x, ch.y, ch.w, ch.h);
+
+    ctx.strokeStyle = col;
+    ctx.setLineDash([6, 4]);
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(ch.x, ch.y, ch.w, ch.h);
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = col;
+    ctx.font = 'bold 9.5px Segoe UI, sans-serif';
+    ctx.fillText(label, ch.x + 8, ch.y + 14);
+    ctx.restore();
+  }
+
+  // 3. Energy Conduit Lines linking Capacitors -> Nearest Gate Emitter Post
+  for (const g of level.gates) {
+    const gcy = g.y + g.h / 2;
+    const gateOpenNow = gateState[g.id] && gateState[g.id].openAmt > 0.85;
+    for (const cid of g.reqCaps) {
+      const c = level.capacitors.find(x => x.id === cid);
+      if (!c) continue;
+      const st = capState[cid];
+      const postX = Math.abs(c.x - g.x) <= Math.abs(c.x - (g.x + g.w)) ? g.x : (g.x + g.w);
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(c.x, c.y);
+      ctx.lineTo(postX, gcy);
+      ctx.strokeStyle = st.full
+        ? (gateOpenNow ? 'rgba(0, 255, 157, 0.28)' : 'rgba(0, 255, 157, 0.6)')
+        : 'rgba(255, 209, 102, 0.18)';
+      ctx.lineWidth = st.full ? 2 : 1.3;
+      ctx.setLineDash(st.full ? [] : [4, 6]);
+      ctx.stroke();
+      if (st.full && !isLow) {
+        const t = (simTime * 1.2) % 1;
+        const px = c.x + (postX - c.x) * t;
+        const py = c.y + (gcy - c.y) * t;
+        ctx.fillStyle = '#00ff9d';
+        ctx.beginPath(); ctx.arc(px, py, 2.5, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  // 4. Walls & Movers
+  for (const w of level.walls) drawIndustrialWall(w, false);
+  for (const m of level.movers) drawIndustrialWall(getMoverRect(m, simTime), true);
+
+  // 5. Energy Gates (with retracting open/close animation)
+  for (const g of level.gates) {
+    const gs = gateState[g.id];
+    const closedFrac = 1 - gs.openAmt;
+    ctx.save();
+    // Gate emitters on both ends
+    ctx.fillStyle = '#253854';
+    ctx.fillRect(g.x - 4, g.y - 2, 7, g.h + 4);
+    ctx.fillRect(g.x + g.w - 3, g.y - 2, 7, g.h + 4);
+
+    if (closedFrac > 0.04) {
+      const halfW = (g.w / 2) * closedFrac;
+      ctx.fillStyle = 'rgba(255, 59, 127, 0.35)';
+      ctx.strokeStyle = '#ff3b7f';
+      if (isHigh) { ctx.shadowColor = '#ff3b7f'; ctx.shadowBlur = 12; }
+      ctx.lineWidth = 2;
+      // Left leaf
+      ctx.fillRect(g.x, g.y + 2, halfW, g.h - 4);
+      ctx.strokeRect(g.x, g.y + 2, halfW, g.h - 4);
+      // Right leaf
+      ctx.fillRect(g.x + g.w - halfW, g.y + 2, halfW, g.h - 4);
+      ctx.strokeRect(g.x + g.w - halfW, g.y + 2, halfW, g.h - 4);
+    }
+    ctx.restore();
+  }
+
+  // 6. Capacitors (with individual fill rings & drain indicator)
+  for (const c of level.capacitors) {
+    const st = capState[c.id];
+    const pct = Math.min(1, st.charge / c.need);
+    const col = st.full ? '#00ff9d' : '#ffd166';
+    const icon = { gate: '▥', boost: '»', source: '◎', magnet: '∿' }[c.kind] || '⚡';
+    const tag = { gate: c.drain > 0 ? 'SÜREKLİ' : 'KAPI', boost: 'HIZ', source: 'KAYNAK', magnet: 'MIKNATIS' }[c.kind] || 'KAP';
+
+    ctx.save();
+    // Outer ring track
+    ctx.lineWidth = 4.5;
+    ctx.strokeStyle = 'rgba(255, 209, 102, 0.18)';
+    ctx.beginPath(); ctx.arc(c.x, c.y, c.r + 6, 0, Math.PI * 2); ctx.stroke();
+
+    // Active fill arc
+    if (pct > 0) {
+      ctx.strokeStyle = col;
+      ctx.lineCap = 'round';
+      if (isHigh) { ctx.shadowColor = col; ctx.shadowBlur = 10; }
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, c.r + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
+      ctx.stroke();
+    }
+
+    // Core body
+    ctx.shadowBlur = 0;
+    ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+    ctx.fillStyle = st.full ? 'rgba(0, 255, 157, 0.22)' : 'rgba(255, 209, 102, 0.1)';
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 2.2;
+    ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 12px Segoe UI, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(st.full ? '✓' : icon, c.x, c.y + 4);
+
+    ctx.fillStyle = col;
+    ctx.font = 'bold 8.5px Segoe UI, sans-serif';
+    ctx.fillText(`${tag} ${Math.round(pct * 100)}%`, c.x, c.y + c.r + 18);
+    ctx.restore();
+  }
+
+  // 7. Exits (with prominent circular fill bar)
+  level.exits.forEach((ex, idx) => {
+    const pct = exitProgress(idx);
+    const ready = allMandatoryCapsFull();
+    const col = ready ? '#00ff9d' : '#ff9b35';
+
+    ctx.save();
+    // Background fill ring track
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = 'rgba(0, 255, 157, 0.14)';
+    ctx.beginPath(); ctx.arc(ex.x, ex.y, ex.r + 9, 0, Math.PI * 2); ctx.stroke();
+
+    if (pct > 0) {
+      ctx.strokeStyle = '#6bffc4';
+      ctx.lineCap = 'round';
+      if (isHigh) { ctx.shadowColor = '#00ff9d'; ctx.shadowBlur = 14; }
+      ctx.beginPath();
+      ctx.arc(ex.x, ex.y, ex.r + 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
+      ctx.stroke();
+    }
+
+    ctx.shadowBlur = isHigh ? 14 : 0;
+    ctx.shadowColor = col;
+    ctx.beginPath(); ctx.arc(ex.x, ex.y, ex.r, 0, Math.PI * 2);
+    ctx.fillStyle = ready ? 'rgba(0, 255, 157, 0.16)' : 'rgba(255, 155, 53, 0.12)';
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 2.8;
+    ctx.fill(); ctx.stroke();
+
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 11px Segoe UI, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(Math.round(pct * 100) + '%', ex.x, ex.y + 4);
+    ctx.fillStyle = col;
+    ctx.font = 'bold 9px Segoe UI, sans-serif';
+    ctx.fillText(ready ? 'ÇIKIŞ' : 'KİLİTLİ', ex.x, ex.y + ex.r + 22);
+    ctx.restore();
+  });
+
+  // 8. Animated Electron Emitter
+  {
+    const em = level.emitter;
+    ctx.save();
+    ctx.translate(em.x, em.y);
+    // Rotating outer coil
+    ctx.save();
+    ctx.rotate(simTime * 2.2);
+    ctx.strokeStyle = 'rgba(255, 209, 102, 0.65)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([7, 5]);
+    ctx.beginPath(); ctx.arc(0, 0, 19, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+
+    // Core
+    ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2);
+    ctx.fillStyle = '#261a0e';
+    ctx.strokeStyle = '#ffd166';
+    ctx.lineWidth = 2.6;
+    if (isHigh) { ctx.shadowColor = '#ffd166'; ctx.shadowBlur = 14; }
+    ctx.fill(); ctx.stroke();
+
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 11px Segoe UI, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('e⁻', 0, 4);
+    ctx.restore();
+  }
+
+  // 9. Poles (Positive & Negative Field Visualization)
+  const drawPole = (pl, isFixed) => {
+    const col = pl.q > 0 ? '#ff3b7f' : '#00e5ff';
+    ctx.save();
+    // Pulsing field aura rings
+    if (!isLow) {
+      const wave = (simTime * 0.75) % 1;
+      const rPulse = pl.q > 0 ? (62 - wave * 42) : (20 + wave * 42);
+      ctx.strokeStyle = col + '44';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(pl.x, pl.y, rPulse, 0, Math.PI * 2); ctx.stroke();
+
+      const grad = ctx.createRadialGradient(pl.x, pl.y, 12, pl.x, pl.y, 64);
+      grad.addColorStop(0, col + '28');
+      grad.addColorStop(1, col + '00');
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(pl.x, pl.y, 64, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.strokeStyle = col + '35';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(pl.x, pl.y, 34, 0, Math.PI * 2); ctx.stroke();
+
+    // Pole core
+    ctx.beginPath(); ctx.arc(pl.x, pl.y, 14, 0, Math.PI * 2);
+    ctx.fillStyle = isFixed ? '#1e1630' : '#0b1426';
+    ctx.strokeStyle = col;
+    ctx.lineWidth = isFixed ? 3.2 : 2.5;
+    if (isHigh) { ctx.shadowColor = col; ctx.shadowBlur = 15; }
+    ctx.fill(); ctx.stroke();
+
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 16px Segoe UI, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(pl.q > 0 ? '+' : '−', pl.x, pl.y + 5.5);
+
+    if (isFixed) {
+      ctx.font = '10px sans-serif';
+      ctx.fillText('🔒', pl.x + 13, pl.y - 11);
+    }
+    ctx.restore();
+  };
+  for (const pl of level.fixedPoles) drawPole(pl, true);
+  for (const pl of poles) drawPole(pl, false);
+
+  // 10. Electrons (Independent glowing particles, NOT lines)
+  for (let i = 0; i < stream.length; i++) {
+    const e = stream[i];
+    const col = e.q < 0 ? '#ffd166' : '#e879f9';
+    if (isHigh) {
+      ctx.fillStyle = col + '40';
+      ctx.beginPath(); ctx.arc(e.x, e.y, 6.2, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.arc(e.x, e.y, 3.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(e.x, e.y, 1.3, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // 11. Shockwaves & Collision Sparks
+  for (const s of shockwaves) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, s.life * 0.65);
+    ctx.strokeStyle = s.color;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+  for (const p of particles) {
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = Math.max(0, p.life * 2.2);
+    ctx.fillRect(p.x - 1.8, p.y - 1.8, 3.6, 3.6);
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ============================================================================
+// 10. MAIN LOOP & BATTERY/VISIBILITY MANAGEMENT
+// ============================================================================
+
+
+// ==================== GÜNDOĞDU TECHNOLOGIES GEOMETRIC SIGNATURE ====================
+let sigTime = 0;
+let sigBoost = 0;
+const splashSigCv = document.getElementById('splashSigCanvas');
+const menuSigCv = document.getElementById('menuSigCanvas');
+
+function renderSignature(canvas, dt) {
+  if (!canvas) return;
+  const c = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  const cx = w / 2, cy = h / 2;
+  c.clearRect(0, 0, w, h);
+
+  // 1. Soft cyan-teal radial aura (exact match to Gündoğdu Technologies signature)
+  const glowR = 118 + Math.sin(sigTime * 1.8) * 6 + sigBoost * 22;
+  const grad = c.createRadialGradient(cx, cy, 4, cx, cy, glowR);
+  grad.addColorStop(0, sigBoost > 0.1 ? 'rgba(170, 252, 255, 0.72)' : 'rgba(95, 238, 255, 0.48)');
+  grad.addColorStop(0.38, 'rgba(32, 198, 232, 0.20)');
+  grad.addColorStop(0.75, 'rgba(12, 110, 155, 0.06)');
+  grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  c.fillStyle = grad;
+  c.beginPath();
+  c.arc(cx, cy, glowR, 0, Math.PI * 2);
+  c.fill();
+
+  // 2. Outer static 45-degree thin diamond frame
+  c.save();
+  c.translate(cx, cy);
+  c.rotate(Math.PI / 4);
+  c.strokeStyle = 'rgba(105, 200, 230, 0.24)';
+  c.lineWidth = 1.6;
+  c.strokeRect(-84, -84, 168, 168);
+  c.restore();
+
+  // 3. 9-layer razor-thin nested rotating squares (smooth continuous vortex)
+  const layers = 9;
+  const baseRot = sigTime * (0.42 + sigBoost * 1.6);
+  for (let i = 0; i < layers; i++) {
+    const t = i / (layers - 1); // 0 outer -> 1 inner core
+    const size = 114 - i * 10.5;
+    const half = size / 2;
+    const twist = i * 0.085;
+
+    c.save();
+    c.translate(cx, cy);
+    c.rotate(baseRot + twist);
+
+    const alpha = 0.22 + t * 0.72;
+    c.strokeStyle = `rgba(125, 244, 255, ${Math.min(1, alpha + sigBoost * 0.2)})`;
+    c.lineWidth = i === layers - 1 ? 2.0 : 1.35;
+
+    if (i === layers - 1) {
+      c.shadowColor = '#7cf7ff';
+      c.shadowBlur = 20;
+      c.fillStyle = 'rgba(165, 248, 255, 0.34)';
+      c.fillRect(-half, -half, size, size);
+    }
+    c.strokeRect(-half, -half, size, size);
+    c.restore();
+  }
+}
+
+// Live Menu Background Animation
+const menuCv = document.getElementById('menuBgCanvas');
+const mCtx = menuCv.getContext('2d');
+let menuParticles = [];
+function drawMenuBg(dt) {
+  if (menuCv.width !== window.innerWidth || menuCv.height !== window.innerHeight) {
+    menuCv.width = window.innerWidth;
+    menuCv.height = window.innerHeight;
+  }
+  const w = menuCv.width, h = menuCv.height;
+  const bg = mCtx.createRadialGradient(w * 0.5, h * 0.3, 20, w * 0.5, h * 0.45, Math.max(w, h) * 0.85);
+  bg.addColorStop(0, '#0c1c32');
+  bg.addColorStop(0.6, '#071120');
+  bg.addColorStop(1, '#040912');
+  mCtx.fillStyle = bg;
+  mCtx.fillRect(0, 0, w, h);
+
+  // Subtle 45-degree diagonal diamond grid (matches Gündoğdu Technologies menu background)
+  mCtx.strokeStyle = 'rgba(95, 175, 215, 0.065)';
+  mCtx.lineWidth = 1;
+  const step = 44;
+  const diag = w + h;
+  mCtx.beginPath();
+  for (let d = -h; d < diag; d += step) {
+    mCtx.moveTo(d, 0);
+    mCtx.lineTo(d + h, h);
+    mCtx.moveTo(d, h);
+    mCtx.lineTo(d + h, 0);
+  }
+  mCtx.stroke();
+}
+
+let lastT = performance.now();
+function loop(now) {
+  const dt = Math.min(0.033, (now - lastT) / 1000);
+  lastT = now;
+
+  if (!document.hidden && (menuOpen || !document.getElementById('splash').hidden)) {
+    sigTime += dt;
+    if (sigBoost > 0) sigBoost = Math.max(0, sigBoost - dt * 1.4);
+    if (!document.getElementById('splash').hidden) renderSignature(splashSigCv, dt);
+    if (menuOpen) { drawMenuBg(dt); renderSignature(menuSigCv, dt); }
+  } else if (!menuOpen && !document.hidden) {
+    stepSimulation(dt);
+    draw();
+
+    fpsFrames++;
+    if (now - fpsLast >= 500) {
+      currentFps = Math.round((fpsFrames * 1000) / (now - fpsLast));
+      fpsFrames = 0; fpsLast = now;
+    }
+
+    if (settings.telemetry) {
+      const totalArr = exitState.reduce((a, b) => a + b.arrived, 0);
+      const tb = document.getElementById('teleBox');
+      tb.hidden = false;
+      tb.innerHTML =
+        `FPS: ${currentFps} · Aktif e⁻: ${stream.length}<br>` +
+        `Ulaşan: ${totalArr} · Kayıp: ${lost}<br>` +
+        `Fizik: 240Hz Sabit (Coulomb+Lorentz)`;
+    }
+  }
+  requestAnimationFrame(loop);
+}
+
+document.addEventListener('visibilitychange', () => {
+  lastT = performance.now();
+  if (document.hidden) {
+    AudioEngine.stopMenuMusic();
+  } else if (menuOpen) {
+    AudioEngine.startMenuMusic();
+  }
+});
+
+// ============================================================================
+// 11. NAVIGATION, MODALS, BRAND INTERACTION & DOUBLE-BACK
+// ============================================================================
+function pulseBrand() {
+  AudioEngine.ensure();
+  AudioEngine.playBrandChime();
+  sigBoost = 1.0;
+  const sig = document.getElementById('menuSig');
+  sig.classList.add('pulse');
+  setTimeout(() => {
+    sig.classList.remove('pulse');
+  }, 850);
+}
+
+function openMenu() {
+  running = false;
+  clearTimeout(transitionTimer);
+  menuOpen = true;
+  document.getElementById('menu').hidden = false;
+  document.getElementById('gameApp').hidden = true;
+
+  const p = GNDCore.getProfile();
+  document.getElementById('menuPlayerName').textContent = p.name;
+  document.getElementById('menuAvatar').textContent = (p.name[0] || 'A').toUpperCase();
+  document.getElementById('menuBestTag').textContent = 'REKOR: ' + p.bestScore;
+
+  const nextIdx = LEVELS.findIndex(l => !completed.has(l.id));
+  const targetLv = LEVELS[nextIdx >= 0 ? nextIdx : 0];
+  const pct = Math.round((completed.size / 50) * 100);
+  document.getElementById('menuProgText').textContent = `BÖLÜM ${completed.size} / 50`;
+  document.getElementById('menuProgFill').style.width = Math.max(4, pct) + '%';
+  document.getElementById('heroPlayTitle').textContent =
+    completed.size > 0 ? `DEVAM ET — BÖLÜM ${targetLv.id}` : 'OYNA — BÖLÜM 1';
+  document.getElementById('heroPlaySub').textContent = `${targetLv.name} · %${pct} tamamlandı`;
+  document.getElementById('menuSyncBadge').textContent =
+    GNDCore.getServerUrl() ? 'V1.7 · Çevrimiçi' : 'V1.7 · Yerel';
+  AudioEngine.startMenuMusic();
+}
+
+function startGame(resume) {
+  AudioEngine.ensure();
+  AudioEngine.stopMenuMusic();
+  sessionStats = { score: 0, arrived: 0, lost: 0, time: 0 };
+  let startIdx = 0;
+  if (resume) {
+    const nextUnfinished = LEVELS.findIndex(l => !completed.has(l.id));
+    startIdx = nextUnfinished >= 0 ? nextUnfinished : 0;
+  }
+  enterLevel(startIdx);
+}
+
+function resizeStage() {
+  const shell = document.querySelector('.stage-shell');
+  const wrap = document.querySelector('.stage-wrap');
+  if (!shell || !wrap) return;
+  const sw = shell.clientWidth;
+  const sh = shell.clientHeight;
+  if (sw <= 0 || sh <= 0) return;
+  const w = Math.floor(Math.min(sw, sh * (450 / 720)));
+  const h = Math.floor(w * (720 / 450));
+  wrap.style.width = w + 'px';
+  wrap.style.height = h + 'px';
+}
+window.addEventListener('resize', resizeStage);
+if (window.ResizeObserver) {
+  new ResizeObserver(resizeStage).observe(document.querySelector('.stage-shell'));
+}
+
+function enterLevel(idx) {
+  AudioEngine.stopMenuMusic();
+  menuOpen = false;
+  document.getElementById('menu').hidden = true;
+  document.getElementById('gameApp').hidden = false;
+  loadLevel(idx, true);
+  requestAnimationFrame(resizeStage);
+}
+
+function openLevelsModal() {
+  const container = document.getElementById('levelsList');
+  container.innerHTML = ''; container.className = 'circuit-map';
+  const tiers = [];
+  for (const lv of LEVELS) {
+    let grp = tiers.find(t => t.name === lv.tier);
+    if (!grp) { grp = { name: lv.tier, diff: lv.difficulty, items: [] }; tiers.push(grp); }
+    grp.items.push(lv);
+  }
+  for (const grp of tiers) {
+    const wrap = document.createElement('div');
+    wrap.className = 'circuit-tier';
+    wrap.innerHTML = `<div class="tier-label"><span>${grp.name}</span><span>${grp.diff}</span></div>`;
+    const grid = document.createElement('div');
+    grid.className = 'level-grid';
+    for (const lv of grp.items) {
+      const b = document.createElement('button');
+      b.className = 'lv-cell' + (completed.has(lv.id) ? ' done' : '') + (!menuOpen && lv.id === level.id ? ' active' : '');
+      b.textContent = lv.id;
+      b.onclick = () => {
+        document.getElementById('levelsModal').close();
+        enterLevel(lv.id - 1);
+      };
+      grid.appendChild(b);
+    }
+    wrap.appendChild(grid);
+    container.appendChild(wrap);
+  }
+  document.getElementById('levelsModal').showModal();
+}
+
+function openSettingsModal() {
+  document.querySelectorAll('#gfxSeg .seg-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.v === settings.quality);
+  });
+  document.getElementById('sfxSlider').value = settings.sfx;
+  document.getElementById('bgmSlider').value = settings.bgm;
+  document.getElementById('teleCheck').checked = settings.telemetry;
+  document.getElementById('serverUrlInput').value = GNDCore.getServerUrl();
+  document.getElementById('settingsModal').showModal();
+}
+
+function setQuality(q) {
+  settings.quality = q;
+  saveSettings();
+  document.querySelectorAll('#gfxSeg .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.v === q));
+}
+
+function setAudioVol(kind, val) {
+  settings[kind] = Number(val);
+  saveSettings();
+  AudioEngine.setVol(kind, Number(val) / 100);
+}
+
+function toggleTelemetry(on) {
+  settings.telemetry = on;
+  saveSettings();
+  document.getElementById('teleBox').hidden = !on;
+}
+
+function saveServerUrl(url) {
+  GNDCore.setServerUrl(url);
+}
+
+function resetProgressConfirm() {
+  if (confirm('Tüm 50 bölüm ilerlemesi sıfırlansın mı?')) {
+    completed.clear();
+    saveCompleted();
+    document.getElementById('settingsModal').close();
+    openMenu();
+  }
+}
+
+// GND Core Modal Logic
+function openCoreModal(defaultTab='profile') {
+  const p = GNDCore.getProfile();
+  document.getElementById('playerNameInput').value = p.name;
+  document.getElementById('cProg').textContent = `${completed.size} / 50`;
+  document.getElementById('cBest').textContent = p.bestScore;
+  document.getElementById('cArr').textContent = p.totalArrived;
+  document.getElementById('cQueue').textContent = GNDCore.getQueueLen();
+  document.getElementById('coreConnStatus').textContent =
+    GNDCore.getServerUrl() ? 'Sunucu: ' + GNDCore.getServerUrl() : 'Yerel kayıt aktif. Mevcut GND Games Server URL Ayarlar menüsünden girilebilir.';
+  switchCoreTab(defaultTab);
+  renderTickets();
+  document.getElementById('coreModal').showModal();
+}
+
+function switchCoreTab(tab) {
+  document.getElementById('tabProfile').classList.toggle('active', tab === 'profile');
+  document.getElementById('tabBoard').classList.toggle('active', tab === 'board');
+  document.getElementById('tabSupport').classList.toggle('active', tab === 'support');
+  document.getElementById('corePaneProfile').hidden = tab !== 'profile';
+  document.getElementById('corePaneBoard').hidden = tab !== 'board';
+  document.getElementById('corePaneSupport').hidden = tab !== 'support';
+  if (tab === 'board') refreshLeaderboard();
+  if (tab === 'support') renderTickets();
+}
+
+async function verifyCoreConnection() {
+  const el = document.getElementById('coreConnStatus');
+  el.textContent = 'Bağlantı test ediliyor...';
+  const res = await GNDCore.checkHealth();
+  el.style.color = res.ok ? '#00ff9d' : '#ffd166';
+  el.textContent = res.msg;
+  document.getElementById('cQueue').textContent = GNDCore.getQueueLen();
+}
+
+async function refreshLeaderboard() {
+  const box = document.getElementById('leaderboardList');
+  box.innerHTML = '<div style="font-size:0.78rem;color:var(--muted);">Yükleniyor...</div>';
+  const res = await GNDCore.fetchLeaderboard();
+  box.innerHTML = '';
+  res.rows.forEach((r, i) => {
+    const div = document.createElement('div');
+    div.className = 'lb-row';
+    div.innerHTML = `<span>#${r.rank || i + 1} · ${r.name}</span><strong style="color:var(--gold)">${r.score} puan</strong>`;
+    box.appendChild(div);
+  });
+}
+
+async function submitSupportTicket() {
+  const subj = document.getElementById('supSubject').value.trim();
+  const body = document.getElementById('supBody').value.trim();
+  if (!subj || !body) { showToast('Konu ve mesaj boş bırakılamaz.', '#ffd166'); return; }
+  const t = await GNDCore.createTicket(subj, body);
+  document.getElementById('supSubject').value = '';
+  document.getElementById('supBody').value = '';
+  renderTickets();
+  alert(`Destek talebiniz oluşturuldu.
+Talep No: ${t.id}
+Durum: ${t.status}`);
+}
+
+function renderTickets() {
+  const list = document.getElementById('ticketsList');
+  const tickets = GNDCore.getTickets();
+  if (!tickets.length) {
+    list.innerHTML = '<div style="font-size:0.76rem;color:var(--muted);">Henüz destek talebiniz bulunmuyor.</div>';
+    return;
+  }
+  list.innerHTML = '';
+  for (const t of tickets) {
+    const div = document.createElement('div');
+    div.className = 'ticket-card';
+    div.innerHTML =
+      `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">` +
+      `<strong>${t.id} · ${t.subject}</strong><span class="ticket-status">${t.status}</span></div>` +
+      `<div style="color:#b7cae0;margin-bottom:4px;">${t.message}</div>` +
+      (t.reply ? `<div style="color:#00ff9d;border-top:1px solid #1e334a;padding-top:4px;">Yönetici Yanıtı: ${t.reply}</div>` : `<div style="font-size:0.68rem;color:var(--muted);">${t.createdAt}</div>`);
+    list.appendChild(div);
+  }
+}
+
+// End-of-Game (Level 50) Modal — waits for explicit player choice
+function showFinalPopup() {
+  document.getElementById('victoryLayer').hidden = true;
+  document.getElementById('fScore').textContent = sessionStats.score;
+  document.getElementById('fTime').textContent = Math.round(sessionStats.time) + ' sn';
+  document.getElementById('fArrived').textContent = sessionStats.arrived;
+  const eff = Math.round(100 * sessionStats.arrived / Math.max(1, sessionStats.arrived + sessionStats.lost));
+  document.getElementById('fEff').textContent = '%' + eff;
+  document.getElementById('finalModal').showModal();
+}
+function closeFinalAndReplay() {
+  document.getElementById('finalModal').close();
+  startGame(false);
+}
+function closeFinalAndLevels() {
+  document.getElementById('finalModal').close();
+  openMenu();
+  openLevelsModal();
+}
+function closeFinalAndMenu() {
+  document.getElementById('finalModal').close();
+  openMenu();
+}
+
+// Double-back procedure (ESC & Android browser back button)
+let lastBackAt = 0;
+function handleBackAction() {
+  // Close open dialogs first
+  const openDlg = document.querySelector('dialog[open]');
+  if (openDlg && openDlg.id !== 'finalModal') { openDlg.close(); return; }
+
+  const now = Date.now();
+  if (!menuOpen) {
+    if (now - lastBackAt < 1800) {
+      lastBackAt = 0;
+      openMenu();
+    } else {
+      lastBackAt = now;
+      showToast('Ana menüye dönmek için tekrar geri basın', '#ffd166');
+    }
+  } else {
+    if (now - lastBackAt < 1800) {
+      lastBackAt = 0;
+      if (confirm('GND Polarity uygulamasından çıkmak istiyor musunuz?')) {
+        window.close();
+      }
+    } else {
+      lastBackAt = now;
+      alert('Çıkmak için tekrar geri tuşuna basın.');
+    }
+  }
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') handleBackAction();
+});
+try {
+  history.pushState({ gnd: 1 }, '');
+  window.addEventListener('popstate', () => {
+    history.pushState({ gnd: 1 }, '');
+    handleBackAction();
+  });
+} catch {}
+
+// ============================================================================
+// 12. BOOTSTRAP & ANIMATED SPLASH
+// ============================================================================
+AudioEngine.setVol('sfx', settings.sfx / 100);
+AudioEngine.setVol('bgm', settings.bgm / 100);
+document.getElementById('teleBox').hidden = !settings.telemetry;
+
+let splashPct = 0;
+const splashInt = setInterval(() => {
+  splashPct = Math.min(100, splashPct + 12 + Math.random() * 14);
+  document.getElementById('splashFill').style.width = splashPct + '%';
+  document.getElementById('splashPct').textContent = `Laboratuvar hazırlanıyor... ${Math.round(splashPct)}%`;
+  if (splashPct >= 100) {
+    clearInterval(splashInt);
+    const sp = document.getElementById('splash');
+    sp.classList.add('fade-out');
+    openMenu();
+    setTimeout(() => { sp.hidden = true; }, 450);
+  }
+}, 120);
+
+requestAnimationFrame(loop);
+</script>
+<script src="gnd-support.js" data-game-id="polarity" data-game-name="GND Polarity" data-game-version="1.7.0" defer></script>
+</body>
+</html>

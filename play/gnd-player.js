@@ -69,12 +69,12 @@
       playUrl: "", privacySlug: "prismatic-defense"
     },
     "polarity": {
-      name: "GND Polarity", version: "v1.6 Beta", orient: "portrait",
+      name: "GND Polarity", version: "v1.7", orient: "portrait",
       src: "/play/games/polarity/index.html",
       statusTr: "Web Beta · Oynanabilir",
       statusEn: "Web Beta · Playable",
-      descTr: "Kutup değişimi ve manyetik fizik mekanikleriyle yüksek tempolu refleks oyunu.",
-      descEn: "High-tempo reflex game powered by polarity switching and magnetic physics.",
+      descTr: "Pozitif ve negatif kutuplar yerleştirerek elektron akışını yönlendirdiğin, kapasitörleri ve odacıkları yönettiğin 50 bölümlük elektromanyetik fizik bulmacası.",
+      descEn: "50-level electromagnetic physics puzzle where you place positive and negative poles to steer electron streams through capacitors and energy chambers.",
       playUrl: "", privacySlug: "prismatic-defense"
     },
     "pong": {
@@ -159,16 +159,6 @@
         image.classList.add("gnd-game-cover");
       }
     });
-
-    if (slug === "polarity") {
-      loader.classList.add("hidden");
-      frameBox.hidden = true;
-      document.querySelector(".v8-controls").hidden = true;
-      document.getElementById("v8Desc").textContent = isEn
-        ? "Play is unavailable pending verification of the original source."
-        : "Özgün kaynak doğrulanana kadar oynatma kapalı.";
-      return;
-    }
 
     let prog = 18;
     const timer = setInterval(() => {

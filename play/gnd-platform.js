@@ -35,12 +35,12 @@
     "prismatic-defense": { name: "GND Prismatic Defense", version: "v3.2.4",   engine: "html5", cloudId: "prismatic_defense", lbGame: "prismatic_defense", metric: "score",         userfsTokens: [], lsPrefixes: ["gnd.prismatic.", "gnd_prismatic_", "qa_prismatic_", "isik_buken_", "gnd_pd_", "prismatic", "pd_"] },
     "resonance":         { name: "GND Resonance",         version: "v0.8",     engine: "html5", cloudId: "resonance",         lbGame: "resonance",         metric: "completed",     userfsTokens: [], lsPrefixes: ["gnd.resonance.", "rez_done_", "resonance.", "gnd_res_", "gnd_res"] },
     "route":             { name: "GND Route",             version: "v0.18.0",  engine: "godot", cloudId: "route",             lbGame: "route",             metric: "cost",          userfsTokens: ["kopru atlas • gokyuzu yolu", "kopru atlas", "gnd_route", "gnd route", "route"], lsPrefixes: ["gnd_route", "route_"] },
-    "polarity":          { name: "GND Polarity",          version: "v1.6 Beta",engine: "html5", cloudId: "polarity",          lbGame: "polarity",          metric: "score",         userfsTokens: [], lsPrefixes: ["gnd.polarity.", "gnd_polarity", "polarity_"] }
+    "polarity":          { name: "GND Polarity",          version: "v1.7",     engine: "html5", cloudId: "polarity",          lbGame: "polarity",          metric: "completed",     userfsTokens: [], lsPrefixes: ["gnd_pol_", "gnd.polarity.", "gnd_polarity", "polarity_"] }
   };
 
   const PLAYABLE_SLUGS = [
     "ballstorm", "breaker", "emergency", "kafe-telasi", "kelime-arenasi",
-    "orbit", "override", "pong", "prismatic-defense", "resonance", "route"
+    "orbit", "override", "polarity", "pong", "prismatic-defense", "resonance", "route"
   ];
 
   const isEn = (document.documentElement.lang || "tr").toLowerCase().startsWith("en");
