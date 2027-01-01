@@ -30,7 +30,7 @@
     "ballstorm":         { name: "GND BallStorm",         version: "v16.0",    engine: "godot", cloudId: "ballstorm",         lbGame: "ballstorm",         metric: "score",         userfsTokens: ["gnd ballstorm", "ballstorm"], lsPrefixes: ["gnd_ballstorm", "ballstorm_"] },
     "breaker":           { name: "GND Breaker",           version: "v1.2.0",   engine: "godot", cloudId: "breaker",           lbGame: "breaker",           metric: "score",         userfsTokens: ["gnd breaker", "breaker"], lsPrefixes: ["gnd_breaker", "breaker_"] },
     "emergency":         { name: "GND Emergency",         version: "v3.0.0",   engine: "godot", cloudId: "emergency",         lbGame: "emergency",         metric: "missions",      userfsTokens: ["gnd emergency", "emergency"], lsPrefixes: ["gnd_emergency", "emergency_"] },
-    "kafe-telasi":       { name: "GND Kafe Telaşı",       version: "v0.6 Beta",engine: "html5", cloudId: "kafe_telasi",       lbGame: "cafe_rush",         metric: "score",         userfsTokens: [], lsPrefixes: ["gnd.cafe.", "cafe_", "kafe_rush_pro_save", "kafe_telasi", "gnd_kafe"] },
+    "kafe-telasi":       { name: "GND Kafe Telaşı",       version: "v0.7",     engine: "html5", cloudId: "kafe_telasi",       lbGame: "cafe_rush",         metric: "score",         userfsTokens: [], lsPrefixes: ["gnd.cafe.", "cafe_", "kafe_rush_pro_save", "kafe_telasi", "gnd_kafe"] },
     "kelime-arenasi":    { name: "GND Kelime Arenası",    version: "v0.20.5",  engine: "godot", cloudId: "kelime_arenasi",    lbGame: "kelime",            metric: "score",         userfsTokens: ["gnd kelime arenasi", "kelime_arenasi", "kelime-arenasi", "kelime"], lsPrefixes: ["gnd_kelime", "kelime_"] },
     "orbit":             { name: "GND Orbit",             version: "v1.0.3",   engine: "godot", cloudId: "orbit",             lbGame: "orbit",             metric: "score",         userfsTokens: ["gnd orbit", "orbit"], lsPrefixes: ["gnd_orbit", "orbit_"] },
     "override":          { name: "GND Override",          version: "v1.0 Beta",engine: "html5", cloudId: "override",          lbGame: "override",          metric: "score",         userfsTokens: [], lsPrefixes: ["gnd.override.", "gnd_override", "override_", "override."] },
@@ -43,7 +43,7 @@
 
   const PLAYABLE_SLUGS = [
     "ballstorm", "breaker", "emergency", "kafe-telasi", "kelime-arenasi",
-    "orbit", "override", "polarity", "pong", "prismatic-defense", "resonance", "route"
+    "orbit", "override", "pong", "prismatic-defense", "resonance", "route"
   ];
 
   const isEn = (document.documentElement.lang || "tr").toLowerCase().startsWith("en");

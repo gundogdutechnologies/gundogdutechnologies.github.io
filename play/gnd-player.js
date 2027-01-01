@@ -14,12 +14,12 @@
       privacySlug: "ballstorm"
     },
     "kafe-telasi": {
-      name: "GND Kafe Telaşı", version: "v0.6 Beta", orient: "portrait",
+      name: "GND Kafe Telaşı", version: "v0.7", orient: "portrait",
       src: "/play/games/kafe-telasi/index.html",
-      statusTr: "Web Beta · Oynanabilir",
-      statusEn: "Web Beta · Playable",
-      descTr: "Siparişleri hızlıca hazırla, masaları yönet ve kafeni büyüt.",
-      descEn: "Prepare orders quickly, manage tables, and grow your cafe.",
+      statusTr: "Web · Oynanabilir",
+      statusEn: "Web · Playable",
+      descTr: "24 ürünlü menüyü hazırla, 6 şubeyi yönet ve kesintisiz kafeni büyüt.",
+      descEn: "Prepare a 24-item menu, manage 6 branches, and grow your café non-stop.",
       playUrl: "", privacySlug: "restoran"
     },
     "breaker": {

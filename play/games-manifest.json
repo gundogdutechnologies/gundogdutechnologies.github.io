@@ -84,7 +84,7 @@
       "name": "GND Polarity",
       "version": "v1.7",
       "orient": "portrait",
-      "playable": true,
+      "playable": false,
       "cover": "/assets/polarity/cover-66a954cfa0672751.webp",
       "cover_sha256": "66a954cfa0672751",
       "icon": "/assets/polarity/icon-599e4677aed67e07.webp",
