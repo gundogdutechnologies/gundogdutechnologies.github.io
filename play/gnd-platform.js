@@ -16,7 +16,10 @@
   const KEY_SAVE_VER = "gnd_v12_cloud_save_ver";
   const KEY_SYNCED_ACH = "gnd_v12_synced_achievements";
 
-  const VERIFIED_CLOUD_GAMES = new Set(["kafe-telasi", "breaker", "route"]);
+  const VERIFIED_CLOUD_GAMES = new Set([
+    "ballstorm", "breaker", "emergency", "kafe-telasi", "kelime-arenasi",
+    "orbit", "override", "polarity", "pong", "prismatic-defense", "resonance", "route"
+  ]);
   const IDBFS_DB_NAME = "/userfs";
   const IDBFS_STORE_NAME = "FILE_DATA";
   const IDBFS_DB_VERSION = 21;
