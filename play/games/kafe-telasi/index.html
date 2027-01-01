@@ -3565,14 +3565,7 @@
       const occupied = t.state === 'occupied';
       const fy = t.y + 20;
       ctx.save();
-      const aura = ctx.createRadialGradient(t.x, fy, 8, t.x, fy, 56);
-      aura.addColorStop(0, `rgba(255,208,92,${((occupied ? 0.27 : 0.18) * pulse).toFixed(3)})`);
-      aura.addColorStop(0.65, `rgba(245,180,62,${((occupied ? 0.12 : 0.08) * pulse).toFixed(3)})`);
-      aura.addColorStop(1, 'rgba(245,180,62,0)');
-      ctx.fillStyle = aura;
-      ctx.beginPath();
-      ctx.ellipse(t.x, fy, 56, 26, 0, 0, Math.PI * 2);
-      ctx.fill();
+      drawCachedLightPool(t.x, fy, 46, (occupied ? 0.52 : 0.34) * pulse);
 
       // Double ornamental golden VIP floor trim ring
       ctx.strokeStyle = `rgba(255,214,102,${((occupied ? 0.66 : 0.44) * pulse).toFixed(3)})`;
@@ -3599,16 +3592,9 @@
         ctx.fill();
       }
 
-      // V2.4 Warm flickering tabletop candlelight glow + floating VIP gold sparkles when occupied
+      // Warm flickering tabletop lamp halo via pre-baked sprite (zero per-frame gradient!)
       const flicker = 0.84 + 0.16 * Math.sin(clock * 11.3 + t.id * 2.7);
-      const candle = ctx.createRadialGradient(t.x, t.y - 8, 1, t.x, t.y - 8, 18 * flicker);
-      candle.addColorStop(0, `rgba(255,244,196,${(0.55 * flicker).toFixed(3)})`);
-      candle.addColorStop(0.5, `rgba(255,190,72,${(0.22 * flicker).toFixed(3)})`);
-      candle.addColorStop(1, 'rgba(255,190,72,0)');
-      ctx.fillStyle = candle;
-      ctx.beginPath();
-      ctx.arc(t.x, t.y - 8, 18 * flicker, 0, Math.PI * 2);
-      ctx.fill();
+      drawCachedLightPool(t.x + 8, t.y - 12, 22 * flicker, 0.55 * flicker);
       if (occupied) {
         for (let sp = 0; sp < 3; sp++) {
           const ph = (clock * 0.65 + sp * 0.33 + t.id * 0.21) % 1;
@@ -3638,12 +3624,7 @@
         const gy = st.y - 14 + vibY;
         if (brewing && !isLow) {
           const gp = 0.55 + 0.45 * Math.sin(clock * 14 + st.x);
-          const halo = ctx.createRadialGradient(gx, gy, 2, gx, gy, 21);
-          halo.addColorStop(0, `rgba(251,191,36,${(0.36 * gp).toFixed(3)})`);
-          halo.addColorStop(0.6, `rgba(217,119,6,${(0.16 * gp).toFixed(3)})`);
-          halo.addColorStop(1, 'rgba(217,119,6,0)');
-          ctx.fillStyle = halo;
-          ctx.beginPath(); ctx.arc(gx, gy, 21, 0, Math.PI * 2); ctx.fill();
+          drawCachedLightPool(gx, gy, 21, 0.48 * gp);
         }
         // Grinder base body
         ctx.fillStyle = '#3b2b22';
@@ -4163,9 +4144,10 @@
 
       if(!isLow){
         ctx.save();
-        ctx.globalCompositeOperation='screen';
+        // Hardware-accelerated additive blend (avoids GPU-to-CPU framebuffer readback stall of 'screen')
+        ctx.globalCompositeOperation='lighter';
         for(const x of [250,550,850]){
-          drawCachedLightPool(x, 242, 158, atmosphere.night ? 0.72 : 0.36);
+          drawCachedLightPool(x, 242, 158, atmosphere.night ? 0.32 : 0.16);
         }
         if (isHigh) {
           // Subtle sunlit/pendant dust motes in upper quality tiers
