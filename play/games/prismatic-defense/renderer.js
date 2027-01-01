@@ -744,16 +744,36 @@
         ctx.stroke();
       }
 
-      // Subtle prismatic dispersion fringe on reflected beams at High quality
-      if (b.reflected && glow >= 0.6) {
+      // V2.4 Dual-spectrum chromatic dispersion fringes + optical vertex ripples on reflected beams
+      if (b.reflected && glow >= 0.55) {
         ctx.save();
         ctx.shadowBlur = 0;
-        ctx.globalAlpha = 0.26;
+        ctx.globalAlpha = 0.28;
         ctx.strokeStyle = b.colorType === "gold" ? "#00F0FF" : "#7CF6FF";
         ctx.lineWidth = 2.0;
-        ctx.translate(1.4, -1.1);
+        ctx.translate(1.5, -1.2);
+        ctx.stroke();
+        ctx.globalAlpha = 0.22;
+        ctx.strokeStyle = "#FF6EC7";
+        ctx.translate(-3.0, 2.4);
         ctx.stroke();
         ctx.restore();
+
+        // Luminous refraction rings at each internal reflection bounce vertex
+        for (let v = 1; v < b.trail.length - 1; v++) {
+          const vp = b.trail[v];
+          const vr = 5.5 + 2.2 * Math.sin(time * 16 + v * 1.7);
+          ctx.save();
+          ctx.shadowBlur = 8 * glow;
+          ctx.shadowColor = color;
+          ctx.strokeStyle = "#FFFFFF";
+          ctx.globalAlpha = 0.52;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(vp.x, vp.y, vr, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
       }
 
       ctx.shadowBlur = 5 * glow;
