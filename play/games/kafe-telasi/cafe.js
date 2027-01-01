@@ -61,9 +61,12 @@ const Cafe = (() => {
   let soundOn = read('effects', true);
   let musicOn = read('music', true);
   let ambienceOn=read('ambience',true);
+  let sfxVol = Number(read('sfxVol', 0.85));
+  let musicVol = Number(read('musicVol', 0.42));
+  let ambienceVol = Number(read('ambienceVol', 0.24));
   const music = new Audio('assets/cafe-music.mp3');
   const ambience=new Audio('assets/cafe-ambience-06.mp3');
-  ambience.loop=true; ambience.volume=.24;
+  ambience.loop=true; ambience.volume=ambienceVol;
   const tracks=['cafe-music.mp3','branch-music-1.mp3','branch-music-2.mp3','branch-music-3.mp3','branch-music-4.mp3','branch-music-5.mp3'];
   let currentTrack=0;
   let weatherBed;
@@ -98,9 +101,11 @@ const Cafe = (() => {
       currentTrack=branch;music.src='assets/'+tracks[branch];
     }
     if(mode!=='game')return;
+    music.volume = Math.max(0, Math.min(1, musicVol));
     if(musicOn)void music.play().catch(()=>{});
     if(ambienceOn)void ambience.play().catch(()=>{});
-    ambience.volume=[.23,.25,.16,.28,.16,.19][branch]||.22;
+    const baseAmb = [.23,.25,.16,.28,.16,.19][branch]||.22;
+    ambience.volume = Math.max(0, Math.min(1, baseAmb * (ambienceVol / 0.24)));
   }
   music.addEventListener('error',()=>{
     if(currentTrack===0)return;
@@ -355,6 +360,21 @@ const Cafe = (() => {
       for(const [value,label] of [['auto',t('Otomatik grafik','Automatic graphics')],['low',t('Düşük grafik','Low graphics')],['medium',t('Orta grafik','Medium graphics')],['high',t('Yüksek grafik','High graphics')],['ultra',t('Ultra grafik','Ultra graphics')]]) graphics.add(new Option(label,value));
       graphics.value=graphicsQuality;
       graphics.onchange=()=>{graphicsQuality=graphics.value;store('graphics',graphicsQuality);resizeCanvas();};
+      const slider = (label, val, onInput) => {
+        const wrap = document.createElement('label');
+        wrap.className = 'cafe-slider-row';
+        const span = document.createElement('span');
+        span.textContent = label + ' · ' + Math.round(val * 100) + '%';
+        const inp = document.createElement('input');
+        inp.type = 'range'; inp.min = '0'; inp.max = '100'; inp.value = String(Math.round(val * 100));
+        inp.oninput = () => {
+          const v = Number(inp.value) / 100;
+          span.textContent = label + ' · ' + inp.value + '%';
+          onInput(v);
+        };
+        wrap.append(span, inp);
+        return wrap;
+      };
       ui.body.append(fps,graphics,
         click('Türkçe / English', () => {
           language = t('en','tr'); store('language', language);
@@ -363,20 +383,25 @@ const Cafe = (() => {
         click(t('Ses efektleri','Sound effects') + ' · ' + (soundOn ? t('Açık','On') : t('Kapalı','Off')), () => {
           soundOn = !soundOn; Sound.muted = !soundOn; store('effects', soundOn); settings();
         }),
+        slider(t('Efekt seviyesi','SFX volume'), sfxVol, v => { sfxVol = v; Sound.volume = v; store('sfxVol', v); }),
         click(t('Müzik','Music') + ' · ' + (musicOn ? t('Açık','On') : t('Kapalı','Off')), () => {
           musicOn = !musicOn; store('music', musicOn);
-          if (!musicOn) music.pause();
+          if (!musicOn) music.pause(); else refreshAudio();
           settings();
         }),
+        slider(t('Müzik seviyesi','Music volume'), musicVol, v => { musicVol = v; music.volume = v; store('musicVol', v); }),
         click(t('Ortam sesi','Ambience') + ' · ' + (ambienceOn ? t('Açık','On') : t('Kapalı','Off')), () => {
           ambienceOn=!ambienceOn;store('ambience',ambienceOn);
-          if(!ambienceOn){ambience.pause();weatherSound(false);}
+          if(!ambienceOn){ambience.pause();weatherSound(false);} else refreshAudio();
           settings();
         }),
+        slider(t('Ortam seviyesi','Ambience volume'), ambienceVol, v => { ambienceVol = v; store('ambienceVol', v); refreshAudio(); }),
         click(t('Titreşim','Haptics') + ' · ' + (haptics ? t('Açık','On') : t('Kapalı','Off')), () => {
           haptics = !haptics; store('haptics',haptics); settings();
-        }),
-        click(t('Güncelleme Kontrolü','Check for update'), () => {
+        })
+      );
+      if (window.GNDNative) {
+        ui.body.append(click(t('Güncelleme Kontrolü','Check for update'), () => {
           panel(t('GND Güncelleme','GND Update'), () => {
             const status = line(t('Kontrol ediliyor…','Checking…'));
             void checkUpdate(true).then(result => {
@@ -386,8 +411,8 @@ const Cafe = (() => {
               if (updateInfo) addUpdateAction();
             });
           });
-        })
-      );
+        }));
+      }
     });
   }
   function updateLink(url) {
@@ -429,16 +454,123 @@ const Cafe = (() => {
     try { return Boolean(localStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY + '.previous') || localStorage.getItem(SAVE_KEY)); }
     catch { return false; }
   }
+  function manage(tab = 'missions') {
+    panel(t('Kafe Yönetimi','Café Management'), () => {
+      const nav = document.createElement('div');
+      nav.className = 'cafe-tabs';
+      for (const [id, trLabel, enLabel] of [
+        ['missions', 'Görevler', 'Missions'],
+        ['menu', 'Menü (24)', 'Menu (24)'],
+        ['branches', 'Şubeler (6)', 'Branches (6)'],
+        ['decor', 'Dekor', 'Decor'],
+        ['stats', 'İstatistik', 'Stats']
+      ]) {
+        const b = click(t(trLabel, enLabel), () => manage(id), tab === id);
+        nav.append(b);
+      }
+      ui.body.append(nav);
+
+      if (tab === 'missions') {
+        const claimed = state.missionsClaimed || (state.missionsClaimed = {});
+        for (const m of CAFE_MISSIONS) {
+          const cur = Math.min(m.goal, Math.floor(m.metric()));
+          const done = cur >= m.goal;
+          const isClaimed = Boolean(claimed[m.id]);
+          const row = document.createElement('div');
+          row.className = 'cafe-card';
+          const info = document.createElement('div');
+          info.textContent = `${t(m.tr, m.en)} · ${cur}/${m.goal} (+$${m.reward})`;
+          row.append(info);
+          if (done && !isClaimed) {
+            row.append(click(t('Ödülü Al','Claim'), () => {
+              claimed[m.id] = true;
+              state.cash = Math.min(MAX_BALANCE, state.cash + m.reward);
+              state.reputation = Math.min(100, (state.reputation || 0) + 2);
+              Sound.playFanfare();
+              updateHUD(); saveGame(); manage('missions');
+            }, true));
+          } else if (isClaimed) {
+            const tag = document.createElement('span'); tag.className = 'cafe-tag done'; tag.textContent = '✓'; row.append(tag);
+          }
+          ui.body.append(row);
+        }
+      } else if (tab === 'menu') {
+        const allItems = Object.values(stations);
+        line(t(`Toplam ${allItems.length} ürün · Açık: ${allItems.filter(s=>s.unlocked()).length}`, `Total ${allItems.length} items · Unlocked: ${allItems.filter(s=>s.unlocked()).length}`));
+        for (const st of allItems) {
+          const unlocked = st.unlocked();
+          const row = document.createElement('div');
+          row.className = 'cafe-card';
+          row.textContent = `${unlocked ? '✓' : '🔒'} ${st.label} · $${productPrices[st.type] || 15} · ${getMachineInterval(st.baseInterval).toFixed(1)}s · ${t('Aşama','Stage')} ${st.stage || 0}`;
+          ui.body.append(row);
+        }
+      } else if (tab === 'branches') {
+        branchDesigns.forEach((b, idx) => {
+          const active = (state.branch || 0) === idx;
+          const owned = idx === 0 || Boolean(state.branches?.[idx]);
+          const row = document.createElement('div');
+          row.className = 'cafe-card';
+          const info = document.createElement('div');
+          info.textContent = `${active ? '★ ' : ''}${b[0]} · x${b[4].toFixed(2)} ${t('Gelir','Income')} · ${b[5].join(', ')}`;
+          row.append(info);
+          if (!active && (owned || stageOf() >= 9)) {
+            row.append(click(owned ? t('Geç','Switch') : t('Aç','Open'), () => {
+              switchBranch(idx); updateHUD(); saveGame(); start();
+            }, true));
+          }
+          ui.body.append(row);
+        });
+      } else if (tab === 'decor') {
+        const owned = state.ownedDecors || (state.ownedDecors = ['classic']);
+        for (const d of DECOR_COLLECTION) {
+          const isOwned = owned.includes(d.id);
+          const isEquipped = (state.decorPack || 'classic') === d.id;
+          const row = document.createElement('div');
+          row.className = 'cafe-card';
+          const info = document.createElement('div');
+          info.textContent = `${t(d.tr, d.en)} · ${d.bonus}`;
+          row.append(info);
+          if (isEquipped) {
+            const tag = document.createElement('span'); tag.className = 'cafe-tag done'; tag.textContent = t('Aktif','Active'); row.append(tag);
+          } else if (isOwned) {
+            row.append(click(t('Seç','Equip'), () => {
+              state.decorPack = d.id; staticFloorCache.key = ''; saveGame(); manage('decor');
+            }, true));
+          } else {
+            const btn = click(`$${d.cost}`, () => {
+              if (state.cash < d.cost) return;
+              state.cash -= d.cost; owned.push(d.id); state.decorPack = d.id; staticFloorCache.key = '';
+              Sound.playFanfare(); updateHUD(); saveGame(); manage('decor');
+            }, state.cash >= d.cost);
+            btn.disabled = state.cash < d.cost;
+            row.append(btn);
+          }
+          ui.body.append(row);
+        }
+      } else {
+        line(`${t('Toplam Satış','Lifetime Sales')}: ${state.lifetimeSales || 0}`);
+        line(`${t('Toplam Gelir','Lifetime Cash')}: $${Math.floor(state.lifetimeCash || 0)}`);
+        line(`${t('Dakikalık Gelir','Income / Min')}: $${getIncomePerMin()}/dk`);
+        line(`${t('Müşteri Memnuniyeti','Guest Satisfaction')}: ${Math.round(state.satisfaction ?? 88)}%`);
+        line(`${t('Kafe İtibarı','Café Reputation')}: ${Math.floor(state.reputation || 0)}/100`);
+        line(`${t('VIP Misafirler','VIP Guests Served')}: ${state.vipServed || 0}`);
+        line(`${t('Müdavimler','Regular Guests')}: ${state.regularsServed || 0}`);
+        line(`${t('Genişleme Aşaması','Expansion Stage')}: ${stageOf()}/9`);
+        line(`${t('Aktif Çalışan','Active Staff')}: ${workers.length}`);
+      }
+    });
+  }
   function drawMenu() {
     document.title = t('GND Kafe Telaşı','GND Cafe Rush');
     ui.heading.textContent = t('Kafe Telaşı','Cafe Rush');
     ui.actions.replaceChildren();
-    if (updateInfo) ui.actions.append(click(t('Güncelle','Update'), () => panel(t('GND Güncelleme','GND Update'), () => {
+    if (window.GNDNative && updateInfo) ui.actions.append(click(t('Güncelle','Update'), () => panel(t('GND Güncelleme','GND Update'), () => {
       line(updateInfo.latest_version_name + ' · ' + (updateInfo.release_notes || ''));
       addUpdateAction();
     }), true));
     ui.actions.append(click(started || hasSavedCafe() ? t('Devam Et','Continue') : t('Oyna','Play'), start, true));
     ui.actions.append(
+      click(t('Kafe Yönetimi','Management'), () => manage('missions')),
       click(t('Rekorlar','Records'), () => records(false)),
       click(t('Global Sıralama','Global Ranking'), () => records(true)),
       click(t('Ayarlar','Settings'), settings),
@@ -451,6 +583,7 @@ const Cafe = (() => {
     );
   }
   function renderDock() {
+    if (ui.manage) ui.manage.textContent = t('İşletme','Manage');
     ui.pause.textContent = t('Menü','Menu');
     ui.close.textContent = t('Kapat','Close');
   }
@@ -492,10 +625,15 @@ const Cafe = (() => {
   function mount() {
     document.documentElement.lang = language;
     document.body.insertAdjacentHTML('beforeend', `
-      <div id="cafe-dock"><button id="cafe-pause" class="cafe-button"></button></div>
+      <div id="cafe-dock">
+        <button id="cafe-zoom-out" class="cafe-button cafe-mini" aria-label="Zoom out">−</button>
+        <button id="cafe-zoom-in" class="cafe-button cafe-mini" aria-label="Zoom in">+</button>
+        <button id="cafe-manage" class="cafe-button"></button>
+        <button id="cafe-pause" class="cafe-button"></button>
+      </div>
       <section id="cafe-menu" class="cafe-cover" hidden><div class="menu-content">
         <button id="menu-brand" aria-label="Gündoğdu Technologies"><img src="assets/gnd.png" alt="GND"></button>
-        <img class="cafe-mark" src="assets/cafe-mark.webp" alt=""><h1><span>GND GAMES</span><strong id="cafe-heading"></strong></h1><nav class="menu-actions" id="menu-actions"></nav><p class="menu-version">Gündoğdu Technologies · 0.6</p>
+        <img class="cafe-mark" src="assets/cafe-mark.webp" alt=""><h1><span>GND GAMES</span><strong id="cafe-heading"></strong></h1><nav class="menu-actions" id="menu-actions"></nav><p class="menu-version">Gündoğdu Technologies · 0.7</p>
       </div></section>
       <section id="cafe-panel" class="cafe-cover" role="dialog" aria-modal="true" aria-labelledby="panel-title" hidden><article>
         <header><h2 id="panel-title"></h2><button class="cafe-button" id="panel-close"></button></header><div id="panel-body"></div>
@@ -503,11 +641,15 @@ const Cafe = (() => {
       <section id="cafe-intro" class="cafe-cover" aria-label="Gündoğdu Technologies"><div class="intro-mark">
         <img src="assets/wordmark.svg" alt="Gündoğdu Technologies"><progress id="intro-progress" max="100" value="0"></progress><output id="intro-percent" aria-live="polite">0%</output><video class="intro-video" src="assets/intro.mp4" poster="assets/cafe.webp" muted autoplay playsinline aria-hidden="true"></video>
       </div></section>`);
-    const ids = { menu:'cafe-menu', heading:'cafe-heading', actions:'menu-actions', panel:'cafe-panel', title:'panel-title', body:'panel-body', close:'panel-close', pause:'cafe-pause' };
+    const ids = { menu:'cafe-menu', heading:'cafe-heading', actions:'menu-actions', panel:'cafe-panel', title:'panel-title', body:'panel-body', close:'panel-close', pause:'cafe-pause', manage:'cafe-manage' };
     for (const [key, id] of Object.entries(ids)) ui[key] = document.getElementById(id);
     document.getElementById('menu-brand').onclick = about;
+    document.getElementById('cafe-zoom-out').onclick = () => setUserZoom(camera.userZoom - 0.12);
+    document.getElementById('cafe-zoom-in').onclick = () => setUserZoom(camera.userZoom + 0.12);
+    ui.manage.onclick = () => manage('missions');
     ui.close.onclick = close; ui.pause.onclick = pause;
     Sound.muted = !soundOn;
+    Sound.volume = sfxVol;
     renderDock();
     const intro = document.getElementById('cafe-intro');
     const progress = document.getElementById('intro-progress');
@@ -524,7 +666,7 @@ const Cafe = (() => {
       video.addEventListener('error', resolve, { once:true });
       setTimeout(resolve, 3500);
     });
-    const tasks = [imageReady('assets/cafe.webp'), imageReady('assets/oak-06.webp'), imageReady('assets/branches-06.webp'), imageReady('assets/fixtures-06.webp'), imageReady('assets/cafe-mark.webp'), imageReady('assets/gnd.png'), imageReady('assets/wordmark.svg'), videoReady, document.fonts.ready];
+    const tasks = [imageReady('assets/cafe.webp'), imageReady('assets/oak-06.webp'), imageReady('assets/branches-06.webp'), imageReady('assets/fixtures-06.webp'), imageReady('assets/kafe_equipment_atlas.webp'), imageReady('assets/kafe_furniture_atlas.webp'), imageReady('assets/kafe_characters_atlas.webp'), imageReady('assets/cafe-mark.webp'), imageReady('assets/gnd.png'), imageReady('assets/wordmark.svg'), videoReady, document.fonts.ready];
     let done = 0;
     void Promise.all(tasks.map(task => Promise.resolve(task).finally(() => {
       progress.value = Math.round(++done / tasks.length * 100);
@@ -548,12 +690,12 @@ const Cafe = (() => {
     window.addEventListener('online', sync);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) suspend();
-      else void checkUpdate();
+      else if (window.GNDNative) void checkUpdate();
     });
     window.addEventListener('pagehide', () => { if (started) saveGame(); });
     window.addEventListener('keydown', event => { if (event.key === 'Escape') back(); });
     void sync();
-    void checkUpdate();
+    if (window.GNDNative) void checkUpdate();
   }
   function keyboard(inset) {
     keyboardHeight = Math.max(0, Number(inset) || 0);
@@ -562,7 +704,7 @@ const Cafe = (() => {
       document.activeElement.scrollIntoView({ block:'nearest' });
     }
   }
-  return { t, mount, keyboard, refreshAudio, weatherSound, quality:()=>graphicsQuality==='auto'?(thermalLimit<=30?'low':maxFps>=90?'high':'medium'):graphicsQuality, back, suspend, frameLimit, reportFrames,
+  return { t, mount, keyboard, refreshAudio, weatherSound, quality:()=>graphicsQuality==='auto'?(thermalLimit<=30?'low':maxFps>=90?'high':'medium'):graphicsQuality, setQuality:(q)=>{graphicsQuality=q;store('graphics',q);staticFloorCache.key='';bgVignetteCache.key='';resizeCanvas();}, back, suspend, frameLimit, reportFrames,
     get running() { return mode === 'game'; },
     get visible() { return mode === 'game' || (ui.menu && ui.menu.hidden); },
     get started() { return started; } };

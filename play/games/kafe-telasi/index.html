@@ -410,8 +410,11 @@
   <div class="hud-top">
     <div class="hud-left">
       <div class="hud-pill cash-pill">
-        <span style="font-size:1.25rem;">💵</span>
-        <span class="cash-value" id="hudCash">$0</span>
+        <span style="font-size:1.15rem;">💵</span>
+        <div class="cash-stack">
+          <span class="cash-value" id="hudCash">$0</span>
+          <span class="cash-rate" id="hudRate">$0/dk</span>
+        </div>
       </div>
       <div class="hud-pill level-pill">
         <div class="level-row">
@@ -419,6 +422,13 @@
           <span id="hudLevel">Sv. 1</span>
         </div>
         <div class="xp-track"><div class="xp-fill" id="hudXpFill"></div></div>
+      </div>
+      <div class="hud-pill status-pill" id="hudStatusPill">
+        <span id="hudSat" title="Müşteri Memnuniyeti">😊 88%</span>
+        <span class="hud-sep">·</span>
+        <span id="hudCap" title="Müşteri Kapasitesi">👥 0/5</span>
+        <span class="hud-sep">·</span>
+        <span id="hudBranch" title="Aktif Şube">Mahalle</span>
       </div>
       <div class="boost-timers" id="boostTimers"></div>
     </div>
@@ -508,6 +518,10 @@
 
     // UI Refs
     const hudCashEl = document.getElementById('hudCash');
+    const hudRateEl = document.getElementById('hudRate');
+    const hudSatEl = document.getElementById('hudSat');
+    const hudCapEl = document.getElementById('hudCap');
+    const hudBranchEl = document.getElementById('hudBranch');
     const hudLevelEl = document.getElementById('hudLevel');
     const hudStarsEl = document.getElementById('hudStars');
     const hudXpFillEl = document.getElementById('hudXpFill');
@@ -537,13 +551,113 @@
       kitchenDividerY: 395
     };
 
-    // Camera & Screen Shake
-    const camera = { x: 560, y: 400, zoom: 1, shake: 0 };
+    // Camera & Screen Shake (Single-Authority Pipeline — NEVER mutated inside render())
+    const camera = {
+      x: 560, y: 400,
+      prevX: 560, prevY: 400,
+      targetX: 560, targetY: 400,
+      renderX: 560, renderY: 400,
+      zoom: 1, baseZoom: 1, userZoom: 1,
+      shake: 0, shakeX: 0, shakeY: 0,
+      viewW: window.innerWidth || 1280,
+      viewH: window.innerHeight || 720,
+      dpr: Math.min(window.devicePixelRatio || 1, 2),
+      anchorX: 0.5, anchorY: 0.48,
+      lookX: 0, lookY: 0
+    };
 
-    // Procedural Web Audio Engine
+    function computeCameraBounds(zoom = camera.zoom, vw = camera.viewW, vh = camera.viewH) {
+      const z = Math.max(0.35, zoom || 1);
+      const padL = 70, padR = 70, padT = 135, padB = 72;
+      const wMinX = WORLD.left - padL;
+      const wMaxX = WORLD.right + padR;
+      const wMinY = WORLD.top - padT;
+      const wMaxY = WORLD.bottom + padB;
+      const leftExt = (vw * camera.anchorX) / z;
+      const rightExt = (vw * (1 - camera.anchorX)) / z;
+      const topExt = (vh * camera.anchorY) / z;
+      const botExt = (vh * (1 - camera.anchorY)) / z;
+      const rawMinX = wMinX + leftExt;
+      const rawMaxX = wMaxX - rightExt;
+      const rawMinY = wMinY + topExt;
+      const rawMaxY = wMaxY - botExt;
+      const lockedX = rawMinX >= rawMaxX;
+      const lockedY = rawMinY >= rawMaxY;
+      const centerX = (wMinX + wMaxX) * 0.5;
+      const centerY = (wMinY + wMaxY) * 0.5;
+      return {
+        minX: lockedX ? centerX : rawMinX,
+        maxX: lockedX ? centerX : rawMaxX,
+        minY: lockedY ? centerY : rawMinY,
+        maxY: lockedY ? centerY : rawMaxY,
+        lockedX, lockedY,
+        halfW: vw / (2 * z),
+        halfH: vh / (2 * z)
+      };
+    }
+
+    function snapCameraToPlayer() {
+      const b = computeCameraBounds();
+      const tx = b.lockedX ? b.minX : Math.max(b.minX, Math.min(b.maxX, player.x));
+      const ty = b.lockedY ? b.minY : Math.max(b.minY, Math.min(b.maxY, player.y));
+      camera.targetX = camera.x = camera.prevX = camera.renderX = tx;
+      camera.targetY = camera.y = camera.prevY = camera.renderY = ty;
+      camera.lookX = 0;
+      camera.lookY = 0;
+    }
+
+    function updateCamera(dt) {
+      camera.prevX = camera.x;
+      camera.prevY = camera.y;
+      const b = computeCameraBounds();
+      // Subtle velocity look-ahead damped smoothly so player sees ahead without corner overshoot
+      const speedMag = Math.hypot(player.vx, player.vy);
+      const wantLookX = speedMag > 15 ? (player.vx / speedMag) * 20 : 0;
+      const wantLookY = speedMag > 15 ? (player.vy / speedMag) * 14 : 0;
+      const lookAlpha = 1 - Math.exp(-5.0 * dt);
+      camera.lookX += (wantLookX - camera.lookX) * lookAlpha;
+      camera.lookY += (wantLookY - camera.lookY) * lookAlpha;
+
+      camera.targetX = b.lockedX ? b.minX : Math.max(b.minX, Math.min(b.maxX, player.x + camera.lookX));
+      camera.targetY = b.lockedY ? b.minY : Math.max(b.minY, Math.min(b.maxY, player.y + camera.lookY));
+
+      // Frame-rate independent exponential damping + strict post-clamp (zero overshoot/rebound)
+      const followAlpha = 1 - Math.exp(-9.5 * dt);
+      let nx = camera.x + (camera.targetX - camera.x) * followAlpha;
+      let ny = camera.y + (camera.targetY - camera.y) * followAlpha;
+      if (Math.abs(camera.targetX - nx) < 0.02) nx = camera.targetX;
+      if (Math.abs(camera.targetY - ny) < 0.02) ny = camera.targetY;
+      camera.x = b.lockedX ? b.minX : Math.max(b.minX, Math.min(b.maxX, nx));
+      camera.y = b.lockedY ? b.minY : Math.max(b.minY, Math.min(b.maxY, ny));
+
+      if (camera.shake > 0) {
+        camera.shake = Math.max(0, camera.shake - dt * 28);
+        camera.shakeX = (Math.random() - 0.5) * camera.shake;
+        camera.shakeY = (Math.random() - 0.5) * camera.shake;
+      } else {
+        camera.shakeX = 0;
+        camera.shakeY = 0;
+      }
+    }
+
+    function setUserZoom(factor) {
+      const clamped = Math.max(0.75, Math.min(1.45, Number(factor) || 1));
+      if (Math.abs(clamped - camera.userZoom) < 0.001) return;
+      camera.userZoom = clamped;
+      camera.zoom = Math.max(0.45, Math.min(1.55, camera.baseZoom * camera.userZoom));
+      const b = computeCameraBounds();
+      camera.x = camera.prevX = Math.max(b.minX, Math.min(b.maxX, camera.x));
+      camera.y = camera.prevY = Math.max(b.minY, Math.min(b.maxY, camera.y));
+    }
+
+    // Throttled Procedural Café Foley Web Audio Engine (Polyphony & Cooldown Gated)
     const Sound = {
       ctx: null,
       muted: false,
+      volume: 0.85,
+      lastAt: {},
+      activeVoices: 0,
+      noiseBuf: null,
       init() {
         if (!this.ctx) {
           const AC = window.AudioContext || window.webkitAudioContext;
@@ -552,95 +666,158 @@
         if (this.ctx && this.ctx.state === 'suspended') {
           this.ctx.resume().catch(() => {});
         }
+        if (this.ctx && !this.noiseBuf) {
+          const len = Math.floor(this.ctx.sampleRate * 0.45);
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const ch = buf.getChannelData(0);
+          let b0 = 0;
+          for (let i = 0; i < len; i++) {
+            const white = Math.random() * 2 - 1;
+            b0 = 0.86 * b0 + 0.14 * white;
+            ch[i] = b0;
+          }
+          this.noiseBuf = buf;
+        }
+      },
+      canPlay(channel, minMs = 70) {
+        if (this.muted || this.volume <= 0.01) return false;
+        this.init();
+        if (!this.ctx || this.activeVoices >= 8) return false;
+        const now = performance.now();
+        if (now - (this.lastAt[channel] || 0) < minMs) return false;
+        this.lastAt[channel] = now;
+        return true;
+      },
+      trackVoice(durSec) {
+        this.activeVoices++;
+        setTimeout(() => { this.activeVoices = Math.max(0, this.activeVoices - 1); }, Math.ceil(durSec * 1000) + 25);
       },
       playStep(wood) {
-        if (this.muted || !this.ctx) return;
-        const now=this.ctx.currentTime;
-        const beat=this.ctx.createOscillator(), gain=this.ctx.createGain();
-        beat.type='triangle'; beat.frequency.setValueAtTime(wood?112:146,now);
-        beat.frequency.exponentialRampToValueAtTime(wood?47:64,now+.06);
-        gain.gain.setValueAtTime(.026,now);gain.gain.exponentialRampToValueAtTime(.001,now+.07);
-        beat.connect(gain);gain.connect(this.ctx.destination);beat.start(now);beat.stop(now+.08);
+        if (!this.canPlay('step', 190)) return;
+        const now = this.ctx.currentTime, v = this.volume;
+        const beat = this.ctx.createOscillator(), gain = this.ctx.createGain();
+        beat.type = 'triangle'; beat.frequency.setValueAtTime(wood ? 112 : 146, now);
+        beat.frequency.exponentialRampToValueAtTime(wood ? 47 : 64, now + .06);
+        gain.gain.setValueAtTime(.026 * v, now); gain.gain.exponentialRampToValueAtTime(.001, now + .07);
+        beat.connect(gain); gain.connect(this.ctx.destination); beat.start(now); beat.stop(now + .08);
+        this.trackVoice(0.08);
+      },
+      playSteamHiss() {
+        if (!this.canPlay('steam', 650) || !this.noiseBuf) return;
+        const now = this.ctx.currentTime, v = this.volume;
+        const src = this.ctx.createBufferSource(), flt = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
+        src.buffer = this.noiseBuf;
+        flt.type = 'bandpass'; flt.frequency.setValueAtTime(2400, now); flt.Q.value = 1.4;
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(0.055 * v, now + 0.06);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+        src.connect(flt); flt.connect(g); g.connect(this.ctx.destination);
+        src.start(now); src.stop(now + 0.36);
+        this.trackVoice(0.36);
+      },
+      playGrinder() {
+        if (!this.canPlay('grinder', 900)) return;
+        const now = this.ctx.currentTime, v = this.volume;
+        const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(165, now);
+        osc.frequency.linearRampToValueAtTime(135, now + 0.22);
+        const flt = this.ctx.createBiquadFilter();
+        flt.type = 'lowpass'; flt.frequency.value = 520;
+        g.gain.setValueAtTime(0.032 * v, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        osc.connect(flt); flt.connect(g); g.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.25);
+        this.trackVoice(0.25);
+      },
+      playCupClink(pitch = 1680) {
+        if (!this.canPlay('clink', 110)) return;
+        const now = this.ctx.currentTime, v = this.volume;
+        const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(pitch, now);
+        osc.frequency.exponentialRampToValueAtTime(pitch * 1.18, now + 0.05);
+        g.gain.setValueAtTime(0.048 * v, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+        osc.connect(g); g.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.12);
+        this.trackVoice(0.12);
       },
       playPop(pitch = 480) {
-        if (this.muted) return;
-        this.init();
-        if (!this.ctx) return;
-        const now = this.ctx.currentTime;
+        if (!this.canPlay('pop', 55)) return;
+        const now = this.ctx.currentTime, v = this.volume;
         const osc = this.ctx.createOscillator();
         const g = this.ctx.createGain();
         osc.type = 'sine';
         osc.frequency.setValueAtTime(pitch, now);
         osc.frequency.exponentialRampToValueAtTime(pitch * 1.45, now + 0.075);
-        g.gain.setValueAtTime(0.10, now);
+        g.gain.setValueAtTime(0.095 * v, now);
         g.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
         osc.connect(g); g.connect(this.ctx.destination);
         osc.start(now); osc.stop(now + 0.085);
+        this.trackVoice(0.09);
       },
       playTick(pitch = 720) {
-        if (this.muted) return;
-        this.init();
-        if (!this.ctx) return;
-        const now = this.ctx.currentTime;
+        if (!this.canPlay('tick', 40)) return;
+        const now = this.ctx.currentTime, v = this.volume;
         const osc = this.ctx.createOscillator();
         const g = this.ctx.createGain();
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(pitch, now);
-        g.gain.setValueAtTime(0.06, now);
+        g.gain.setValueAtTime(0.055 * v, now);
         g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
         osc.connect(g); g.connect(this.ctx.destination);
         osc.start(now); osc.stop(now + 0.045);
+        this.trackVoice(0.05);
       },
       playCoin() {
-        if (this.muted) return;
-        this.init();
-        if (!this.ctx) return;
-        const now = this.ctx.currentTime;
+        if (!this.canPlay('coin', 70)) return;
+        const now = this.ctx.currentTime, v = this.volume;
         const osc = this.ctx.createOscillator();
         const g = this.ctx.createGain();
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(980, now);
         osc.frequency.setValueAtTime(1350, now + 0.05);
-        g.gain.setValueAtTime(0.11, now);
+        g.gain.setValueAtTime(0.105 * v, now);
         g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
         osc.connect(g); g.connect(this.ctx.destination);
         osc.start(now); osc.stop(now + 0.15);
+        this.trackVoice(0.16);
       },
       playRegister() {
-        if (this.muted) return;
-        this.init();
-        if (!this.ctx) return;
-        const now = this.ctx.currentTime;
+        if (!this.canPlay('register', 120)) return;
+        const now = this.ctx.currentTime, v = this.volume;
         [880, 1318.5].forEach((f, i) => {
           const osc = this.ctx.createOscillator();
           const g = this.ctx.createGain();
           osc.type = 'sine';
           osc.frequency.setValueAtTime(f, now + i * 0.06);
-          g.gain.setValueAtTime(0.11, now + i * 0.06);
+          g.gain.setValueAtTime(0.105 * v, now + i * 0.06);
           g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.18);
           osc.connect(g); g.connect(this.ctx.destination);
           osc.start(now + i * 0.06); osc.stop(now + i * 0.06 + 0.18);
         });
+        this.trackVoice(0.26);
       },
       playFanfare() {
-        if (this.muted) return;
-        this.init();
-        if (!this.ctx) return;
+        if (!this.canPlay('fanfare', 250)) return;
+        const nowBase = this.ctx.currentTime, v = this.volume;
         [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-          const now = this.ctx.currentTime + i * 0.07;
+          const now = nowBase + i * 0.07;
           const osc = this.ctx.createOscillator();
           const g = this.ctx.createGain();
           osc.type = 'triangle';
           osc.frequency.setValueAtTime(f, now);
-          g.gain.setValueAtTime(0.13, now);
+          g.gain.setValueAtTime(0.12 * v, now);
           g.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
           osc.connect(g); g.connect(this.ctx.destination);
           osc.start(now); osc.stop(now + 0.25);
         });
+        this.trackVoice(0.5);
       }
     };
 
-    // Persistent State
+    // Persistent State (Schema v2 — 100% backward-compatible with v1 & legacy saves)
     const defaultSave = () => ({
       cash: 30,
       xp: 0,
@@ -656,8 +833,13 @@
         tables: [false, false, false, false]
       },
       padProgress: {},
-      expansion:0, depth:{}, team:{}, branch:0, branches:{}, reputation:0, supplies:100, savedAt:0, lifetimeSales:0, cafeClock:0, prestige:0, economyRevision:1, regularsServed:0,
+      expansion:0, depth:{}, team:{}, branch:0, branches:{}, reputation:0, satisfaction:88, supplies:100,
+      savedAt:0, lifetimeSales:0, lifetimeCash:0, vipServed:0, cafeClock:0, prestige:0, economyRevision:1, regularsServed:0,
       roomyLayout: false,
+      decorPack: 'classic',
+      ownedDecors: ['classic'],
+      missionsClaimed: {},
+      achievements: {},
       trophies: {}
     });
 
@@ -672,6 +854,8 @@
     const player = {
       x: 420,
       y: 300,
+      prevX: 420,
+      prevY: 300,
       vx: 0,
       vy: 0,
       radius: 20,
@@ -782,13 +966,51 @@
       ['latte','Latte',1,2.1,21,6,'#c88953','☕'],['cappuccino','Cappuccino',1,2.4,24,6,'#ba7350','☕'],
       ['donut','Donut',1,2.8,32,5,'#e9729d','🍩'],['cookie','Kurabiye',1,2.4,24,7,'#b2824a','🍪'],
       ['tea','Çay',2,1.9,22,7,'#a86231','🫖'],['lemonade','Limonata',2,2.5,34,6,'#e9d054','🍋'],
-      ['juice','Meyve Suyu',2,2.8,39,6,'#ee9052','🧃'],['cheesecake','Cheesecake',3,3.6,58,5,'#ead39f','🍰'],
-      ['muffin','Muffin',3,3.1,44,6,'#a26362','🧁'],['waffle','Waffle',4,4.5,73,5,'#cf874e','🧇'],
-      ['pancake','Pankek',4,4.0,64,5,'#bf814b','🥞'],['sandwich','Sandviç',4,3.6,62,6,'#83ad57','🥪'],
-      ['burger','Hamburger',4,4.7,87,5,'#ab6b38','🍔'],['fries','Patates',5,3.2,52,7,'#f2c051','🍟'],
-      ['iceCream','Dondurma',5,3.8,68,6,'#f3a7b7','🍦'],['chocolate','Sıcak Çikolata',6,3.5,72,6,'#794b4b','🍫'],
-      ['milkshake','Milkshake',6,4.1,82,6,'#ae93ce','🥤']
+      ['juice','Meyve Suyu',2,2.8,39,6,'#ee9052','🧃'],['americano','Americano',2,1.8,26,6,'#5c3520','☕'],
+      ['cheesecake','Cheesecake',3,3.6,58,5,'#ead39f','🍰'],['muffin','Muffin',3,3.1,44,6,'#a26362','🧁'],
+      ['turkishCoffee','Türk Kahvesi',3,2.6,48,5,'#70381a','🫖'],['mocha','Mocha',3,2.5,42,6,'#6b3d28','☕'],
+      ['waffle','Waffle',4,4.5,73,5,'#cf874e','🧇'],['pancake','Pankek',4,4.0,64,5,'#bf814b','🥞'],
+      ['sandwich','Sandviç',4,3.6,62,6,'#83ad57','🥪'],['burger','Hamburger',4,4.7,87,5,'#ab6b38','🍔'],
+      ['fries','Patates',5,3.2,52,7,'#f2c051','🍟'],['iceCream','Dondurma',5,3.8,68,6,'#f3a7b7','🍦'],
+      ['tiramisu','Tiramisu',5,4.1,79,5,'#8e5d3c','🍰'],
+      ['chocolate','Sıcak Çikolata',6,3.5,72,6,'#794b4b','🍫'],['milkshake','Milkshake',6,4.1,82,6,'#ae93ce','🥤']
     ];
+    const CAFE_MISSIONS = [
+      { id:'sales_10', tr:'İlk 10 Müşteriye Servis Yap', en:'Serve Your First 10 Guests', goal:10, metric:()=>state.lifetimeSales||0, reward:120 },
+      { id:'sales_50', tr:'50 Sipariş Tamamla', en:'Complete 50 Orders', goal:50, metric:()=>state.lifetimeSales||0, reward:450 },
+      { id:'level_3', tr:'Kafe Seviyesini 3 Yap', en:'Reach Café Level 3', goal:3, metric:()=>state.cafeLevel||1, reward:600 },
+      { id:'barista_1', tr:'İlk Yardımcı Baristayı İşe Al', en:'Hire Your First Barista', goal:1, metric:()=>state.upgrades.baristaLevel||0, reward:500 },
+      { id:'expand_1', tr:'Kruvasan ve Pastane Kanadını Aç', en:'Unlock Bakery Expansion', goal:1, metric:()=>stageOf(), reward:1200 },
+      { id:'vip_5', tr:'5 VIP Müşteri Ağırlayıp Memnun Et', en:'Serve 5 VIP Guests', goal:5, metric:()=>state.vipServed||0, reward:950 },
+      { id:'regular_10', tr:'10 Müdavim Müşteri Kazan', en:'Serve 10 Regular Guests', goal:10, metric:()=>state.regularsServed||0, reward:850 },
+      { id:'rep_40', tr:'Kafe İtibarını 40 Puana Çıkar', en:'Reach 40 Café Reputation', goal:40, metric:()=>Math.floor(state.reputation||0), reward:1500 },
+      { id:'expand_3', tr:'Kapalı Salonu Aç (Aşama 3)', en:'Open Indoor Lounge (Stage 3)', goal:3, metric:()=>stageOf(), reward:3500 },
+      { id:'sales_250', tr:'250 Toplam Satışa Ulaş', en:'Reach 250 Lifetime Sales', goal:250, metric:()=>state.lifetimeSales||0, reward:5000 }
+    ];
+    const DECOR_COLLECTION = [
+      { id:'classic', tr:'Klasik Pirinç & Meşe', en:'Classic Brass & Oak', cost:0, bonus:'Standart sıcak atmosfer' },
+      { id:'botanical', tr:'Botanik Sera Koleksiyonu', en:'Botanical Greenhouse', cost:1800, bonus:'+5% Müşteri Memnuniyeti' },
+      { id:'brass', tr:'Artisanal Bakır & Mermer', en:'Artisanal Copper & Marble', cost:4500, bonus:'+6% Bahşiş Geliri' },
+      { id:'patio', tr:'Fenerli Teras Ambiyansı', en:'Lantern Terrace Ambience', cost:9500, bonus:'+10% İtibar Kazanımı' }
+    ];
+    const incomeWindow = [];
+    function recordIncome(amount) {
+      if (!amount || amount <= 0) return;
+      state.lifetimeCash = Math.min(MAX_BALANCE, (state.lifetimeCash || 0) + amount);
+      incomeWindow.push({ t: state.cafeClock || 0, v: amount });
+      while (incomeWindow.length > 120) incomeWindow.shift();
+    }
+    function getIncomePerMin() {
+      const now = state.cafeClock || 0;
+      const cutoff = now - 60;
+      let sum = 0;
+      for (let i = incomeWindow.length - 1; i >= 0; i--) {
+        if (incomeWindow[i].t < cutoff) break;
+        sum += incomeWindow[i].v;
+      }
+      const span = Math.max(10, Math.min(60, now || 10));
+      return Math.round(sum * (60 / span));
+    }
     const productPrices = { coffee:15, croissant:26, iced:38 };
     const branchDesigns = [
       ['Mahalle Kafesi','#617c5b',28,0,1.0,['coffee','tea','croissant']],
@@ -833,6 +1055,7 @@
     function syncExpansion() {
       WORLD.right = 1050 + wingSpan * stageOf();
       WORLD.width = WORLD.right + 70;
+      if (typeof invalidateColliders === 'function') invalidateColliders();
     }
     function unlockCost(base, level) {
       return Math.round(base * (1 + level * .55 + level * level * .11));
@@ -902,9 +1125,11 @@
         for (const tray of Object.values(counter.trays)) tray.items=[];
       }
       installCatalog();
-      player.x=430; player.y=295;
+      player.x = player.prevX = 430; player.y = player.prevY = 295;
       register.ringProgress=0;
       syncWorkers();
+      invalidateColliders();
+      snapCameraToPlayer();
     }
     const installations=new Map();
     function applyCampaignPurchase(id) {
@@ -928,11 +1153,198 @@
     }
 
     const art={
-      wood:new Image(), skyline:new Image(), fixtures:new Image()
+      wood:new Image(), skyline:new Image(), fixtures:new Image(),
+      equipment:new Image(), furniture:new Image(), characters:new Image()
     };
     art.wood.src='assets/oak-06.webp';
     art.skyline.src='assets/branches-06.webp';
     art.fixtures.src='assets/fixtures-06.webp';
+    art.equipment.src='assets/kafe_equipment_atlas.webp';
+    art.furniture.src='assets/kafe_furniture_atlas.webp';
+    art.characters.src='assets/kafe_characters_atlas.webp';
+
+    // Blender 5.3 RTX 3060 PBR 2.5D Sprite Atlas Draw Helpers
+    function drawBlenderEquipment(cellIdx, x, y, w, h) {
+      const img = art.equipment;
+      if (!img.complete || !img.naturalWidth) return false;
+      const cw = img.naturalWidth / 4, ch = img.naturalHeight / 3;
+      const col = cellIdx % 4, row = Math.floor(cellIdx / 4);
+      ctx.drawImage(img, col * cw, row * ch, cw, ch, x - w / 2, y - h / 2, w, h);
+      return true;
+    }
+    function drawBlenderFurniture(cellIdx, x, y, w, h) {
+      const img = art.furniture;
+      if (!img.complete || !img.naturalWidth) return false;
+      const cw = img.naturalWidth / 4, ch = img.naturalHeight / 3;
+      const col = cellIdx % 4, row = Math.floor(cellIdx / 4);
+      ctx.drawImage(img, col * cw, row * ch, cw, ch, x - w / 2, y - h / 2, w, h);
+      return true;
+    }
+    function drawBlenderCharacter(role, profile, facing, x, y, size) {
+      const img = art.characters;
+      if (!img.complete || !img.naturalWidth) return false;
+      let row = 5; // casual customer
+      if (role === 'player') row = 0;
+      else if (role === 'barista' || role === 'stocker') row = 1;
+      else if (role === 'cashier' || role === 'manager') row = 2;
+      else if (role === 'cook') row = 3;
+      else if (role === 'waiter' || role === 'cleaner') row = 4;
+      else if (profile === 'vip') row = 7;
+      else if (profile === 'business' || profile === 'tourist') row = 6;
+      else row = 5;
+      // Map facing radians (-PI..PI) to 4 Blender rendered yaw columns:
+      // col 0 = Front (South, PI/2), col 1 = Right (East, 0), col 2 = Back (North, -PI/2), col 3 = Left (West, PI)
+      const deg = ((facing * 180 / Math.PI) % 360 + 360) % 360;
+      let col = 0;
+      if (deg >= 45 && deg < 135) col = 0;       // South (facing camera)
+      else if (deg >= 135 && deg < 225) col = 3; // West (left)
+      else if (deg >= 225 && deg < 315) col = 2; // North (back)
+      else col = 1;                              // East (right)
+      const cw = img.naturalWidth / 4, ch = img.naturalHeight / 8;
+      ctx.drawImage(img, col * cw, row * ch, cw, ch, x - size / 2, y - size * 0.62, size, size);
+      return true;
+    }
+    function equipmentCellForStation(st) {
+      const t = st.type;
+      const upgraded = levelOf('brew') >= 6 || state.upgrades.machineSpeedLevel >= 2;
+      if (t === 'coffee' || t === 'latte' || t === 'cappuccino' || t === 'mocha') return upgraded ? 1 : 0;
+      if (t === 'americano') return 6;
+      if (t === 'turkishCoffee') return 10;
+      if (t === 'tea' || t === 'chocolate') return 11;
+      if (t === 'croissant' || t === 'donut' || t === 'cookie' || t === 'muffin') return 2;
+      if (t === 'iced' || t === 'lemonade') return 3;
+      if (t === 'juice' || t === 'milkshake') return 7;
+      if (t === 'cheesecake' || t === 'tiramisu' || t === 'iceCream') return 5;
+      if (t === 'sandwich' || t === 'burger' || t === 'fries' || t === 'waffle' || t === 'pancake') return 4;
+      return upgraded ? 1 : 0;
+    }
+    // Offscreen Static Floor + Background/Vignette Layer Caches (Zero Per-Frame Gradient Allocations)
+    const staticFloorCache = { key: '', canvas: null };
+    const bgVignetteCache = { key: '', bgCanvas: null, vigCanvas: null };
+    function makeOffscreen(w, h) {
+      if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h);
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      return c;
+    }
+    function ensureBgVignetteCache(branchIdx, w, h, qTier) {
+      const key = `${branchIdx}|${w}|${h}|${qTier}`;
+      if (bgVignetteCache.key === key && bgVignetteCache.bgCanvas && bgVignetteCache.vigCanvas) {
+        return bgVignetteCache;
+      }
+      const theme = branchThemes[branchIdx] || branchThemes[0];
+      const bgC = makeOffscreen(Math.max(1, w), Math.max(1, h));
+      const bctx = bgC.getContext('2d');
+      const g = bctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, theme.bg[0]);
+      g.addColorStop(0.5, theme.bg[1]);
+      g.addColorStop(1, theme.bg[2]);
+      bctx.fillStyle = g;
+      bctx.fillRect(0, 0, w, h);
+
+      const vigC = makeOffscreen(Math.max(1, w), Math.max(1, h));
+      const vctx = vigC.getContext('2d');
+      vctx.fillStyle = theme.warmTint;
+      vctx.fillRect(0, 0, w, h);
+      const rInner = Math.min(w, h) * 0.30;
+      const rOuter = Math.hypot(w, h) * 0.58;
+      const rim = vctx.createRadialGradient(w * 0.5, h * 0.48, rInner, w * 0.5, h * 0.48, rOuter);
+      rim.addColorStop(0, 'rgba(0,0,0,0)');
+      rim.addColorStop(0.66, 'rgba(0,0,0,0)');
+      rim.addColorStop(1, theme.vignetteEdge);
+      vctx.globalAlpha = qTier === 'low' ? 0.52 : (qTier === 'medium' ? 0.82 : 1.0);
+      vctx.fillStyle = rim;
+      vctx.fillRect(0, 0, w, h);
+
+      bgVignetteCache.key = key;
+      bgVignetteCache.bgCanvas = bgC;
+      bgVignetteCache.vigCanvas = vigC;
+      return bgVignetteCache;
+    }
+    function ensureStaticFloorCache(branchIdx, qTier) {
+      const woodReady = art.wood.complete && art.wood.naturalWidth ? 1 : 0;
+      const key = `${branchIdx}|${qTier}|${woodReady}|${state.decorPack || 'classic'}`;
+      if (staticFloorCache.key === key && staticFloorCache.canvas) return staticFloorCache.canvas;
+      const fw = 1050 - WORLD.left;
+      const fh = WORLD.bottom - WORLD.top;
+      const fc = makeOffscreen(fw, fh);
+      const fctx = fc.getContext('2d');
+      const theme = branchThemes[branchIdx] || branchThemes[0];
+      const patterns = ensureFloorPatterns(branchIdx);
+      fctx.save();
+      fctx.beginPath();
+      fctx.roundRect(0, 0, fw, fh, 24);
+      const fl = fctx.createLinearGradient(0, 0, 0, fh);
+      fl.addColorStop(0, theme.floorTop);
+      fl.addColorStop(1, theme.floorBot);
+      fctx.fillStyle = fl;
+      fctx.fill();
+      fctx.clip();
+
+      const divY = WORLD.kitchenDividerY - WORLD.top;
+      if (qTier !== 'low' && theme.wood && woodReady) {
+        const oakP = fctx.createPattern(art.wood, 'repeat');
+        fctx.fillStyle = oakP;
+        fctx.globalAlpha = branchIdx === 0 ? 0.42 : 0.28;
+        fctx.fillRect(0, divY, fw, fh - divY);
+        fctx.globalAlpha = 1;
+      }
+      if (patterns.plank) {
+        fctx.fillStyle = patterns.plank;
+        fctx.fillRect(0, divY, fw, fh - divY);
+      }
+      if (patterns.tile) {
+        fctx.fillStyle = patterns.tile;
+        fctx.fillRect(0, 0, fw, divY);
+      }
+      // Subtle architectural rug / dining zone accent in main lounge
+      fctx.fillStyle = branchIdx === 5 ? 'rgba(94,31,77,0.16)' : (branchIdx === 2 ? 'rgba(22,97,115,0.14)' : 'rgba(120,68,28,0.10)');
+      fctx.beginPath(); fctx.roundRect(96, divY + 42, 420, 232, 18); fctx.fill();
+      fctx.strokeStyle = theme.counterTrim; fctx.globalAlpha = 0.28; fctx.lineWidth = 2; fctx.stroke();
+      fctx.globalAlpha = 1;
+
+      // Brass-and-timber divider molding
+      fctx.fillStyle = 'rgba(30,18,10,0.34)';
+      fctx.fillRect(0, divY - 3, fw, 8);
+      fctx.fillStyle = theme.counterTrim;
+      fctx.fillRect(0, divY - 1, fw, 2.5);
+
+      // Perimeter Wall AO Shadows
+      const topAo = fctx.createLinearGradient(0, 0, 0, 34);
+      topAo.addColorStop(0, 'rgba(20,11,5,0.32)'); topAo.addColorStop(1, 'rgba(20,11,5,0)');
+      fctx.fillStyle = topAo; fctx.fillRect(0, 0, fw, 34);
+      const leftAo = fctx.createLinearGradient(0, 0, 22, 0);
+      leftAo.addColorStop(0, 'rgba(20,11,5,0.24)'); leftAo.addColorStop(1, 'rgba(20,11,5,0)');
+      fctx.fillStyle = leftAo; fctx.fillRect(0, 0, 22, fh);
+      const rightAo = fctx.createLinearGradient(fw, 0, fw - 22, 0);
+      rightAo.addColorStop(0, 'rgba(20,11,5,0.24)'); rightAo.addColorStop(1, 'rgba(20,11,5,0)');
+      fctx.fillStyle = rightAo; fctx.fillRect(fw - 22, 0, 22, fh);
+      fctx.restore();
+
+      staticFloorCache.key = key;
+      staticFloorCache.canvas = fc;
+      return fc;
+    }
+
+    // Pre-baked Reusable Warm Light Pool Sprite (replaces 10+ per-frame createRadialGradient allocations)
+    const warmLightSprite = (() => {
+      const c = makeOffscreen(128, 128);
+      const g = c.getContext('2d');
+      const rad = g.createRadialGradient(64, 64, 4, 64, 64, 62);
+      rad.addColorStop(0, 'rgba(255,214,132,0.42)');
+      rad.addColorStop(0.55, 'rgba(255,198,108,0.16)');
+      rad.addColorStop(1, 'rgba(255,198,108,0)');
+      g.fillStyle = rad;
+      g.fillRect(0, 0, 128, 128);
+      return c;
+    })();
+    function drawCachedLightPool(x, y, r, alpha = 0.65) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(warmLightSprite, x - r, y - r, r * 2, r * 2);
+      ctx.restore();
+    }
+
     function drawFixture(index,x,y,w,h) {
       const image=art.fixtures;
       if(!image.complete||!image.naturalWidth)return false;
@@ -1160,6 +1572,15 @@
         for(let j=0;j<count;j++) {
           const propX=x+65+j*(wingSpan-130)/(count-1), propY=650-(j%2)*layout[3];
           const branch=state.branch||0;
+          // Distinct Blender 5.3 PBR Furniture Model per Branch (0..5) + Outdoor Patio Lanterns on Wing 5
+          const furnCell = (i === 5 && j % 2 === 1) ? 11 : branch;
+          if (art.furniture.complete && art.furniture.naturalWidth) {
+            wingFixtures.push({y:propY, draw:()=>{
+              drawContactShadow(propX, propY + 20, 42, 14, 0.30);
+              drawBlenderFurniture(furnCell, propX, propY - 12, 106, 98);
+            }});
+            continue;
+          }
           const table=(branch===0||branch===4)&&j%2===0;
           const bench=branch===1||branch===5;
           if((table||bench)&&art.fixtures.complete&&art.fixtures.naturalWidth) {
@@ -1320,8 +1741,17 @@
       return campaignPads(pads);
     }
 
-    // Solid AABB Colliders (for strict Circle-vs-AABB resolution)
+    // Solid AABB Colliders (Cached + Spatial Grid for O(1) lookup & zero per-frame allocations)
+    let cachedColliders = [];
+    let colliderKey = '';
+    const colliderSpatialGrid = new Map();
+    const SPATIAL_CELL = 128;
+
+    function invalidateColliders() { colliderKey = ''; }
+
     function getColliders() {
+      const key = `${stageOf()}|${state.branch}|${state.upgrades.croissantUnlocked?1:0}|${state.upgrades.icedUnlocked?1:0}|${state.roomyLayout?1:0}|${state.upgrades.tables.map(v=>v?1:0).join('')}`;
+      if (key === colliderKey && cachedColliders.length) return cachedColliders;
       const list = [
         // Main Serving Counter
         { x: counter.x - counter.w / 2, y: counter.y - counter.h / 2, w: counter.w, h: counter.h },
@@ -1342,42 +1772,66 @@
           list.push({ x: t.x - 32, y: t.y - 32, w: 64, h: 64 });
         }
       });
-      return list;
+      cachedColliders = list;
+      colliderKey = key;
+      colliderSpatialGrid.clear();
+      for (const box of list) {
+        const minCx = Math.floor((box.x - 32) / SPATIAL_CELL);
+        const maxCx = Math.floor((box.x + box.w + 32) / SPATIAL_CELL);
+        const minCy = Math.floor((box.y - 32) / SPATIAL_CELL);
+        const maxCy = Math.floor((box.y + box.h + 32) / SPATIAL_CELL);
+        for (let cx = minCx; cx <= maxCx; cx++) {
+          for (let cy = minCy; cy <= maxCy; cy++) {
+            const k = (cx << 16) ^ cy;
+            let bucket = colliderSpatialGrid.get(k);
+            if (!bucket) { bucket = []; colliderSpatialGrid.set(k, bucket); }
+            bucket.push(box);
+          }
+        }
+      }
+      return cachedColliders;
     }
 
     function resolveCollisions(entity) {
-      // World bounds
-      entity.x = Math.max(WORLD.left + entity.radius, Math.min(WORLD.right - entity.radius, entity.x));
-      entity.y = Math.max(WORLD.top + entity.radius, Math.min(WORLD.bottom - entity.radius, entity.y));
-
-      // Circle vs AABB
-      const colliders = getColliders();
-      for (const box of colliders) {
-        const closestX = Math.max(box.x, Math.min(entity.x, box.x + box.w));
-        const closestY = Math.max(box.y, Math.min(entity.y, box.y + box.h));
-        const dx = entity.x - closestX;
-        const dy = entity.y - closestY;
-        const distSq = dx * dx + dy * dy;
-
-        if (distSq < entity.radius * entity.radius) {
-          const dist = Math.sqrt(distSq);
-          if (dist > 0.0001) {
-            const overlap = entity.radius - dist;
-            entity.x += (dx / dist) * overlap;
-            entity.y += (dy / dist) * overlap;
-          } else {
-            // Inside box fallback: push out along nearest edge
-            const dLeft = Math.abs(entity.x - box.x);
-            const dRight = Math.abs(entity.x - (box.x + box.w));
-            const dTop = Math.abs(entity.y - box.y);
-            const dBot = Math.abs(entity.y - (box.y + box.h));
-            const m = Math.min(dLeft, dRight, dTop, dBot);
-            if (m === dLeft) entity.x = box.x - entity.radius;
-            else if (m === dRight) entity.x = box.x + box.w + entity.radius;
-            else if (m === dTop) entity.y = box.y - entity.radius;
-            else entity.y = box.y + box.h + entity.radius;
+      getColliders();
+      const r = entity.radius || 18;
+      const rSq = r * r;
+      // 2-pass Circle-vs-AABB + FINAL World Bounds clamp prevents corner wall-furniture bounce
+      for (let pass = 0; pass < 2; pass++) {
+        const cx = Math.floor(entity.x / SPATIAL_CELL);
+        const cy = Math.floor(entity.y / SPATIAL_CELL);
+        const bucket = colliderSpatialGrid.get((cx << 16) ^ cy);
+        if (bucket) {
+          for (let i = 0; i < bucket.length; i++) {
+            const box = bucket[i];
+            const closestX = Math.max(box.x, Math.min(entity.x, box.x + box.w));
+            const closestY = Math.max(box.y, Math.min(entity.y, box.y + box.h));
+            const dx = entity.x - closestX;
+            const dy = entity.y - closestY;
+            const distSq = dx * dx + dy * dy;
+            if (distSq < rSq) {
+              const dist = Math.sqrt(distSq);
+              if (dist > 0.0001) {
+                const overlap = r - dist;
+                entity.x += (dx / dist) * overlap;
+                entity.y += (dy / dist) * overlap;
+              } else {
+                const dLeft = Math.abs(entity.x - box.x);
+                const dRight = Math.abs(entity.x - (box.x + box.w));
+                const dTop = Math.abs(entity.y - box.y);
+                const dBot = Math.abs(entity.y - (box.y + box.h));
+                const m = Math.min(dLeft, dRight, dTop, dBot);
+                if (m === dLeft) entity.x = box.x - r;
+                else if (m === dRight) entity.x = box.x + box.w + r;
+                else if (m === dTop) entity.y = box.y - r;
+                else entity.y = box.y + box.h + r;
+              }
+            }
           }
         }
+        // World bounds enforced AFTER furniture push-out so entity never oscillates at corners
+        entity.x = Math.max(WORLD.left + r, Math.min(WORLD.right - r, entity.x));
+        entity.y = Math.max(WORLD.top + r, Math.min(WORLD.bottom - r, entity.y));
       }
     }
 
@@ -1464,35 +1918,73 @@
       const dx = waypoint.x - entity.x, dy = waypoint.y - entity.y;
       const distance = Math.hypot(dx, dy);
       if (distance < .01) return false;
+      const ox = entity.x, oy = entity.y;
       const movement = Math.min(distance, speed * dt);
       entity.x += dx / distance * movement;
       entity.y += dy / distance * movement;
       entity.facing = Math.atan2(dy, dx);
       entity.walkCycle += dt * 9;
       resolveCollisions(entity);
+      // Stuck-recovery detector for high-density NPC stability
+      const moved = Math.hypot(entity.x - ox, entity.y - oy);
+      if (moved < movement * 0.15) {
+        entity._stuck = (entity._stuck || 0) + dt;
+        if (entity._stuck > 0.9) {
+          movementRoutes.delete(entity);
+          entity.x += (Math.random() - 0.5) * 14;
+          entity.y += (Math.random() - 0.5) * 14;
+          resolveCollisions(entity);
+          entity._stuck = 0;
+        }
+      } else {
+        entity._stuck = 0;
+      }
       return false;
     }
 
-    // Input (Keyboard + Floating Touch/Mouse Joystick)
+    // Multi-touch aware Floating Touch/Mouse Joystick + Pinch Zoom (with dead-zone & diagonal normalization)
     const keys = {};
-    const joystick = { active: false, id: null, ox: 0, oy: 0, cx: 0, cy: 0, dx: 0, dy: 0, maxR: 54 };
+    const joystick = { active: false, id: null, ox: 0, oy: 0, cx: 0, cy: 0, dx: 0, dy: 0, maxR: 56, deadZone: 7 };
+    const activePointers = new Map();
+    let pinchStartDist = 0, pinchStartZoom = 1;
 
     window.addEventListener('keydown', (e) => { keys[e.code] = true; Sound.init(); });
     window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+    window.addEventListener('blur', () => {
+      Object.keys(keys).forEach(k => { keys[k] = false; });
+      if (joystick.active) { joystick.active = false; joystick.id = null; joystick.dx = 0; joystick.dy = 0; }
+      activePointers.clear();
+    });
 
     canvas.addEventListener('pointerdown', (e) => {
       if (!Cafe.running) return;
       Sound.init();
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointers.size === 2) {
+        const pts = [...activePointers.values()];
+        pinchStartDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        pinchStartZoom = camera.userZoom;
+        return;
+      }
       if (joystick.active) return;
       joystick.active = true;
       joystick.id = e.pointerId;
       joystick.ox = joystick.cx = e.clientX;
       joystick.oy = joystick.cy = e.clientY;
       joystick.dx = joystick.dy = 0;
-      canvas.setPointerCapture(e.pointerId);
+      try { canvas.setPointerCapture(e.pointerId); } catch {}
     });
 
     canvas.addEventListener('pointermove', (e) => {
+      if (activePointers.has(e.pointerId)) {
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (activePointers.size === 2 && pinchStartDist > 12) {
+          const pts = [...activePointers.values()];
+          const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          setUserZoom(pinchStartZoom * (dist / pinchStartDist));
+          return;
+        }
+      }
       if (!joystick.active || e.pointerId !== joystick.id) return;
       const dx = e.clientX - joystick.ox;
       const dy = e.clientY - joystick.oy;
@@ -1504,8 +1996,8 @@
         joystick.cx = e.clientX;
         joystick.cy = e.clientY;
       }
-      if (dist > 6) {
-        const mag = Math.min(1, dist / joystick.maxR);
+      if (dist > joystick.deadZone) {
+        const mag = Math.min(1, (dist - joystick.deadZone) / (joystick.maxR - joystick.deadZone));
         joystick.dx = (dx / dist) * mag;
         joystick.dy = (dy / dist) * mag;
       } else {
@@ -1514,6 +2006,8 @@
     });
 
     function releaseJoystick(e) {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) pinchStartDist = 0;
       if (!joystick.active || e.pointerId !== joystick.id) return;
       joystick.active = false;
       joystick.id = null;
@@ -1522,23 +2016,52 @@
     canvas.addEventListener('pointerup', releaseJoystick);
     canvas.addEventListener('pointercancel', releaseJoystick);
 
-    // Responsive Canvas (jitter-free & full-width fit without right-side clipping)
+    // Responsive Canvas (True resolution-change-only resize, uniform zoom across 9:16/19.5:9/20:9/16:9, zero jitter)
+    let resizeRaf = 0;
     function resizeCanvas() {
-      const dpr = Math.min(window.devicePixelRatio || 1, Cafe.quality()==='low'?1.4:2);
-      const nw = Math.round(window.innerWidth * dpr);
-      const nh = Math.round(window.innerHeight * dpr);
+      const vv = window.visualViewport;
+      const vw = Math.max(240, Math.round(vv ? Math.min(window.innerWidth, vv.width) : window.innerWidth));
+      const vh = Math.max(240, Math.round(vv ? Math.min(window.innerHeight, vv.height) : window.innerHeight));
+      const q = Cafe.quality();
+      const maxDpr = q === 'low' ? 1.25 : (q === 'medium' ? 1.65 : 2.0);
+      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+      const nw = Math.round(vw * dpr);
+      const nh = Math.round(vh * dpr);
+
       if (canvas.width !== nw || canvas.height !== nh) {
         canvas.width = nw;
         canvas.height = nh;
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const sx = window.innerWidth / 1180;
-      const sy = window.innerHeight / 760;
-      camera.zoom = window.innerHeight > window.innerWidth
-        ? Math.min(1.08, Math.max(0.32, Math.min(sx, sy)))
-        : Math.min(1.16, Math.min(sx, sy));
+      camera.viewW = vw;
+      camera.viewH = vh;
+      camera.dpr = dpr;
+
+      // Uniform aspect-preserving zoom (never stretches X vs Y; comfortable scale on portrait mobile)
+      const isPortrait = vh > vw;
+      camera.baseZoom = isPortrait
+        ? Math.min(1.05, Math.max(0.66, Math.min(vw / 560, vh / 860)))
+        : Math.min(1.14, Math.max(0.72, Math.min(vw / 1140, vh / 760)));
+      camera.zoom = Math.max(0.45, Math.min(1.55, camera.baseZoom * camera.userZoom));
+
+      // Re-clamp camera immediately within new viewport bounds so resize never snaps or oscillates
+      const b = computeCameraBounds();
+      camera.x = camera.prevX = camera.renderX = b.lockedX ? b.minX : Math.max(b.minX, Math.min(b.maxX, camera.x));
+      camera.y = camera.prevY = camera.renderY = b.lockedY ? b.minY : Math.max(b.minY, Math.min(b.maxY, camera.y));
     }
-    window.addEventListener('resize', resizeCanvas);
+    function scheduleResize() {
+      if (resizeRaf) return;
+      resizeRaf = requestAnimationFrame(() => { resizeRaf = 0; resizeCanvas(); });
+    }
+    window.addEventListener('resize', scheduleResize, { passive: true });
+    window.visualViewport?.addEventListener('resize', scheduleResize, { passive: true });
+    // Mouse wheel & pinch zoom support (uniform zoom with strict bounds)
+    canvas.addEventListener('wheel', (e) => {
+      if (!Cafe.running) return;
+      e.preventDefault();
+      const step = e.deltaY < 0 ? 1.07 : 0.93;
+      setUserZoom(camera.userZoom * step);
+    }, { passive: false });
 
     // Save / Load
     const SESSION_KEY = 'gnd.cafe.checkpoint.v1';
@@ -1626,15 +2149,14 @@
         if (last) {
           try { if (validCheckpoint(JSON.parse(last))) localStorage.setItem(SESSION_KEY + '.previous', last); } catch {}
         }
-        state.savedAt=Date.now();
-        localStorage.setItem(SESSION_KEY, JSON.stringify({ version: 1, state, world: captureWorld() }));
+        state.savedAt = Date.now();
+        localStorage.setItem(SESSION_KEY, JSON.stringify({ version: 2, state, world: captureWorld() }));
       } catch { /* Keep the previous checkpoint when storage is unavailable. */ }
     }
 
     function validCheckpoint(value) {
       const w = value?.world;
-      
-      return value?.version === 1 && Number.isFinite(value?.state?.cash) && value?.state?.upgrades &&
+      return (value?.version === 1 || value?.version === 2) && Number.isFinite(value?.state?.cash) && value?.state?.upgrades &&
         Number.isFinite(w?.player?.x) && Number.isFinite(w.player.y) && Array.isArray(w.player.stack) &&
         [w.workers, w.cashBills, w.customers, w.tables].every(Array.isArray) &&
         (w.tables.length === 4 || w.tables.length === tables.length) && Number.isFinite(w.customerSpawnTimer) &&
@@ -2017,10 +2539,24 @@
     // Update HUD
     function updateHUD() {
       hudCashEl.textContent = `$${Math.floor(state.cash)}`;
+      if (hudRateEl) hudRateEl.textContent = `$${getIncomePerMin()}/dk`;
       hudLevelEl.textContent = `Sv. ${state.cafeLevel} · ${Cafe.t('İtibar','Rep')} ${Math.floor(state.reputation||0)}`;
       hudStarsEl.textContent = '⭐'.repeat(state.cafeLevel);
       const pct = state.cafeLevel >= 5 ? 100 : Math.min(100, (state.xp / getXpForLevel(state.cafeLevel)) * 100);
       hudXpFillEl.style.width = `${pct}%`;
+      if (hudSatEl) {
+        const sat = Math.round(state.satisfaction ?? 88);
+        const face = sat >= 85 ? '😍' : sat >= 65 ? '😊' : sat >= 45 ? '😐' : '😤';
+        hudSatEl.textContent = `${face} ${sat}%`;
+      }
+      if (hudCapEl) {
+        const qLimit = queueSlots.length + Math.floor(levelOf('guests') / 4) + state.upgrades.tables.filter(Boolean).length;
+        hudCapEl.textContent = `👥 ${customers.length}/${qLimit}`;
+      }
+      if (hudBranchEl) {
+        const bName = (branchDesigns[state.branch || 0]?.[0] || 'Mahalle Kafesi').split(' ')[0];
+        hudBranchEl.textContent = bName;
+      }
       adCashLabelEl.textContent = `+$${getAdCashReward()}`;
 
       let html = '';
@@ -2122,7 +2658,12 @@
         }
       }
 
-      // 1. Player Movement & Strict Collision
+      // 1. Player Movement & Strict Collision (snapshot prevX/prevY for render interpolation)
+      player.prevX = player.x;
+      player.prevY = player.y;
+      for (let i = 0; i < workers.length; i++) { workers[i].prevX = workers[i].x; workers[i].prevY = workers[i].y; }
+      for (let i = 0; i < customers.length; i++) { customers[i].prevX = customers[i].x; customers[i].prevY = customers[i].y; }
+
       let mx = 0, my = 0;
       if (keys['KeyW'] || keys['ArrowUp']) my -= 1;
       if (keys['KeyS'] || keys['ArrowDown']) my += 1;
@@ -2156,12 +2697,8 @@
         player.swayX += (0 - player.swayX) * Math.min(1, dt * 8);
       }
 
-      // Camera smooth follow + shake decay
-      const tCamX = Math.max(230, Math.min(WORLD.width - 230, player.x));
-      const tCamY = Math.max(250, Math.min(WORLD.height - 250, player.y));
-      camera.x += (tCamX - camera.x) * Math.min(1, dt * 6);
-      camera.y += (tCamY - camera.y) * Math.min(1, dt * 6);
-      if (camera.shake > 0) camera.shake = Math.max(0, camera.shake - dt * 28);
+      // Single-Authority Camera Update (strict viewport-aware clamp, zero corner jitter)
+      updateCamera(dt);
 
       // 2. Production Stations Auto-Produce
       
@@ -2178,6 +2715,10 @@
               if (fixtureType(st.type) === 0) {
                 st.brewBurst = 0.65;
                 spawnFrotherBurst(st.x + 24, st.y - 16);
+                if (Math.abs(st.x - camera.x) < 420) {
+                  Sound.playSteamHiss();
+                  if (st.type === 'coffee' || st.type === 'americano') Sound.playGrinder();
+                }
               }
               if(st.stage!==undefined) state.supplies=Math.max(0,state.supplies-.22);
             }
@@ -2263,15 +2804,26 @@
                 directTable ? vipTable.x : frontCust.x, directTable ? vipTable.y : frontCust.y - 18, null, 'serve');
             }
           }
-          const mult = getTipMultiplier() * (boosts.doubleCash > 0 ? 2 : 1);
+          const satBonus = (state.satisfaction || 88) >= 85 ? 1.15 : 1.0;
+          const decorTipBonus = state.decorPack === 'brass' ? 1.06 : 1.0;
+          const decorRepBonus = state.decorPack === 'patio' ? 1.10 : 1.0;
+          const mult = getTipMultiplier() * satBonus * decorTipBonus * (boosts.doubleCash > 0 ? 2 : 1);
           const income=Math.round(orderValue*mult*(frontCust.premium || 1)*branchDesigns[state.branch || 0][4]);
           state.lifetimeSales=(state.lifetimeSales||0)+1;
           if(frontCust.profile==='regular') state.regularsServed=(state.regularsServed||0)+1;
+          if(frontCust.profile==='vip') state.vipServed=(state.vipServed||0)+1;
           frontCust.servedAt=state.cafeClock;
-          state.reputation=Math.min(100,(state.reputation||0)+Math.max(.02,frontCust.patience*.17));
+          frontCust.moodEmoji = frontCust.patience > 0.68 ? '😍' : '😊';
+          const satGain = (frontCust.patience > 0.65 ? 1.8 : 0.7) * (state.decorPack === 'botanical' ? 1.25 : 1.0);
+          state.satisfaction = Math.min(100, Math.max(20, (state.satisfaction ?? 88) + satGain));
+          const repExtra = frontCust.order.turkishCoffee ? 0.14 : 0;
+          state.reputation=Math.min(100,(state.reputation||0)+(Math.max(.02,frontCust.patience*.17)+repExtra)*decorRepBonus);
           const serviceBonus=1+stageOf()*.09;
-          dropCashBills(Math.round(income*serviceBonus), register.pileX, register.pileY);
+          const finalIncome = Math.round(income*serviceBonus);
+          recordIncome(finalIncome);
+          dropCashBills(finalIncome, register.pileX, register.pileY);
           Sound.playRegister();
+          Sound.playCupClink(1720);
           addXP(12 * itemCount);
           const serveX = directTable ? vipTable.x : (driveRegister ? wingX(6) + 276 : register.x);
           const serveY = directTable ? vipTable.y - 16 : (driveRegister ? 355 : register.y - 22);
@@ -2310,7 +2862,9 @@
             c.patience=Math.max(0,c.patience-dt/(c.tolerance+levelOf('guests')*2));
             if (!c.patience) {
               c.state='leaving';
+              c.moodEmoji = '😤';
               state.reputation=Math.max(0,(state.reputation||0)-.12);
+              state.satisfaction=Math.max(20,(state.satisfaction ?? 88)-4.5);
               continue;
             }
           }
@@ -2412,12 +2966,17 @@
           continue;
         }
 
-        const dirtyT = ['barista','cleaner','waiter'].includes(w.role) && tables.find((t, i) => state.upgrades.tables[i] && t.state === 'dirty');
+        const dirtyT = ['barista','cleaner','waiter'].includes(w.role) && tables.find((t, i) =>
+          state.upgrades.tables[i] && t.state === 'dirty' &&
+          !workers.some(other => other !== w && other.task === 'clean' && other.targetTableId === t.id)
+        );
         if (dirtyT) {
           w.task='clean';
+          w.targetTableId = dirtyT.id;
           moveWithWaypoints(w, dirtyT.x + dirtyT.r + w.radius + 7, dirtyT.y, w.speed*(1+levelOf('staffMove')*.017), dt);
           continue;
         }
+        w.targetTableId = null;
 
         if (w.role==='manager') {
           const registerTarget={x:register.zoneX+65,y:register.zoneY-44};
@@ -2711,7 +3270,7 @@
       }
     }
 
-    function drawCharacter(c, isPlayer = false, role = 'customer') {
+    function drawCharacter(c, isPlayer = false, role = 'customer', renderAlpha = 1) {
       const clock = state.cafeClock || 0;
       const suit = uniforms[role];
       const isStaff = isPlayer || Boolean(suit);
@@ -2731,9 +3290,11 @@
       const seatDrop = isSeated ? 3.5 : 0;
       const r = c.radius || 19;
       const theme = branchTheme();
+      const ix = Number.isFinite(c.prevX) ? c.prevX + (c.x - c.prevX) * renderAlpha : c.x;
+      const iy = Number.isFinite(c.prevY) ? c.prevY + (c.y - c.prevY) * renderAlpha : c.y;
 
       ctx.save();
-      ctx.translate(c.x, c.y + seatDrop);
+      ctx.translate(ix, iy + seatDrop);
 
       // Boost Aura (Player)
       if (isPlayer && (boosts.doubleCash > 0 || boosts.turboSpeed > 0)) {
@@ -2744,343 +3305,55 @@
         ctx.fill();
       }
 
-      // VIP Sparkle Floor Aura & Orbiting Glints
+      // VIP Subtle Warm Gold Floor Ring (No excessive neon bloom)
       if (isVip) {
-        const vp = 0.72 + 0.28 * Math.sin(clock * 4.2 + c.x);
-        const aura = ctx.createRadialGradient(0, 12, 3, 0, 12, r + 14);
-        aura.addColorStop(0, `rgba(255,214,82,${(0.32 * vp).toFixed(3)})`);
-        aura.addColorStop(0.65, `rgba(255,196,46,${(0.14 * vp).toFixed(3)})`);
-        aura.addColorStop(1, 'rgba(255,196,46,0)');
-        ctx.fillStyle = aura;
-        ctx.beginPath();
-        ctx.ellipse(0, 12, r + 14, (r + 14) * 0.48, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = `rgba(255,222,110,${(0.62 * vp).toFixed(3)})`;
-        ctx.lineWidth = 1.4;
+        const vp = 0.75 + 0.25 * Math.sin(clock * 3.8 + ix);
+        ctx.strokeStyle = `rgba(245,201,105,${(0.58 * vp).toFixed(3)})`;
+        ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.ellipse(0, 12, r + 6, (r + 6) * 0.44, 0, 0, Math.PI * 2);
         ctx.stroke();
-        if (Cafe.quality() !== 'low') {
-          for (let sp = 0; sp < 3; sp++) {
-            const sa = clock * 2.1 + sp * ((Math.PI * 2) / 3);
-            const sx = Math.cos(sa) * (r + 7);
-            const sy = -4 + Math.sin(sa) * 11;
-            const twinkle = 0.55 + 0.45 * Math.sin(clock * 6 + sp * 2.1);
-            drawSparkleStar(sx, sy, 3.6 * twinkle, '#fde047', sa);
-          }
-        }
       }
 
       // Grounded 2.5D Soft Contact Drop Shadow
       const shadowScale = 1 - Math.abs(bob) * 0.015;
       drawContactShadow(0, isSeated ? 12 : 14, r * 0.98 * shadowScale, r * 0.46 * shadowScale, 0.30);
 
-      // Feet OR Sitting Chair Cushion + Tucked Legs
+      // Seated Velvet Cushion Bolster beneath seated guest
       if (isSeated) {
-        // Plush velvet seat bolster beneath seated guest
         ctx.fillStyle = theme.velvet;
         roundRect(-13, 3, 26, 11, 5); ctx.fill();
         ctx.strokeStyle = theme.counterTrim; ctx.lineWidth = 1.1; ctx.stroke();
-        // Tucked legs resting neatly in front
-        ctx.fillStyle = '#291d18';
-        ctx.beginPath();
-        ctx.ellipse(-6.5, 11, 4.6, 3.2, -0.2, 0, Math.PI * 2);
-        ctx.ellipse(5.5, 11, 4.6, 3.2, 0.2, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        // Directional 2.5D Walking Shoes
-        ctx.fillStyle = '#241813';
-        ctx.beginPath();
-        ctx.ellipse(-6.2, 10.5 + footSwing * 0.62, 4.8, 3.6, 0, 0, Math.PI * 2);
-        ctx.ellipse(6.2, 10.5 - footSwing * 0.62, 4.8, 3.6, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = 'rgba(255,244,230,0.18)';
-        ctx.beginPath();
-        ctx.ellipse(-6.2, 9.6 + footSwing * 0.62, 2.3, 1.3, 0, 0, Math.PI * 2);
-        ctx.ellipse(6.2, 9.6 - footSwing * 0.62, 2.3, 1.3, 0, 0, Math.PI * 2);
-        ctx.fill();
       }
 
-      // Archetype Clothing Palette & Multi-Part Sculpted Shoulders/Torso
-      let shirt = isPlayer ? '#d4873e' : suit?.[0] || c.shirt || '#76796a';
-      let sleeveCol = isPlayer ? '#b56c2c' : suit?.[0] || c.shirt || '#66695c';
-      if (isVip) { shirt = '#4a1530'; sleeveCol = '#3b1026'; }
-      else if (!isStaff && c.profile === 'business') { shirt = '#253147'; sleeveCol = '#1c2538'; }
-      else if (!isStaff && c.profile === 'rush') { shirt = '#dc2626'; sleeveCol = '#b91c1c'; }
-      else if (!isStaff && c.profile === 'regular') { shirt = '#5c4b3c'; sleeveCol = '#47392d'; }
-
-      ctx.save();
-      ctx.rotate(shoulderTwist);
-
-      // Left & Right Sculpted Shoulders / Sleeves
-      ctx.fillStyle = sleeveCol;
-      ctx.beginPath();
-      ctx.ellipse(-r * 0.70, bob + 1.5 - stride * 1.4, 6.2, 7.6, -0.25, 0, Math.PI * 2);
-      ctx.ellipse(r * 0.70, bob + 1.5 + stride * 1.4, 6.2, 7.6, 0.25, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(0,0,0,0.24)'; ctx.lineWidth = 1.5; ctx.stroke();
-
-      // Main Sculpted Torso
-      ctx.fillStyle = shirt;
-      ctx.beginPath();
-      ctx.ellipse(0, bob + 0.5, r * 0.80, r * 0.72, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 1.8; ctx.stroke();
-
-      // Top-down 2.5D shoulder highlight sheen
-      ctx.fillStyle = 'rgba(255,248,232,0.18)';
-      ctx.beginPath();
-      ctx.ellipse(-2, bob - r * 0.30, r * 0.52, r * 0.24, -0.15, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Staff / Player Barista Detailed Apron + Crossed/Vertical Shoulder Straps
-      if (isStaff) {
-        const apronColor = isPlayer ? '#4d352a' : (role === 'cook' ? '#f8f5ec' : '#1e2029');
-        const trimColor = isPlayer ? '#f6d186' : (suit?.[1] || '#f6db9f');
-        // Vertical leather/canvas apron straps over shoulders
-        ctx.strokeStyle = isPlayer ? '#8c5838' : trimColor;
-        ctx.lineWidth = 2.6;
-        ctx.beginPath();
-        ctx.moveTo(-6.8, bob - 8.5); ctx.lineTo(-6.2, bob + 1);
-        ctx.moveTo(6.8, bob - 8.5); ctx.lineTo(6.2, bob + 1);
-        ctx.stroke();
-        // Apron bib & waist panel
-        ctx.fillStyle = apronColor;
-        roundRect(-9.5, bob - 3, 19, 15.5, 4.5); ctx.fill();
-        ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.lineWidth = 1.1; ctx.stroke();
-        // Brass strap buckles
-        ctx.fillStyle = '#fbbf24';
-        ctx.fillRect(-7.5, bob - 2.5, 2.5, 2.2);
-        ctx.fillRect(5.0, bob - 2.5, 2.5, 2.2);
-        // Waist tie & stitched pocket
-        ctx.fillStyle = trimColor;
-        roundRect(-5.5, bob + 4.5, 11, 5.2, 2); ctx.fill();
-        ctx.fillStyle = 'rgba(0,0,0,0.18)';
-        ctx.fillRect(-4.5, bob + 5.8, 9, 1);
-        if (role === 'waiter') {
-          // Crisp waiter bow-tie
-          ctx.fillStyle = '#fff5e1';
-          ctx.beginPath();
-          ctx.moveTo(0, bob - 4.5); ctx.lineTo(-4.5, bob - 6.8); ctx.lineTo(-4.5, bob - 2.2);
-          ctx.moveTo(0, bob - 4.5); ctx.lineTo(4.5, bob - 6.8); ctx.lineTo(4.5, bob - 2.2);
-          ctx.closePath(); ctx.fill();
-        } else if (role === 'cook') {
-          // Double-breasted chef buttons
-          ctx.fillStyle = '#8f483b';
-          for (const bx of [-3, 3]) {
-            ctx.beginPath(); ctx.arc(bx, bob - 0.5, 1.2, 0, Math.PI * 2); ctx.arc(bx, bob + 3.2, 1.2, 0, Math.PI * 2); ctx.fill();
-          }
-        }
-      } else {
-        // Archetype Customer Outfits (Lapels, Scarf, Tie, Straps)
-        if (isVip) {
-          // Crisp white shirt V-neck + gleaming Golden Lapels + Pocket Square
-          ctx.fillStyle = '#fffbeb';
-          ctx.beginPath();
-          ctx.moveTo(-4, bob - 6); ctx.lineTo(4, bob - 6); ctx.lineTo(0, bob + 5); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = '#fbbf24';
-          ctx.beginPath();
-          ctx.moveTo(-7.5, bob - 5.5); ctx.lineTo(-3.5, bob - 6.2); ctx.lineTo(-1, bob + 4.5); ctx.lineTo(-5.8, bob + 2); ctx.closePath(); ctx.fill();
-          ctx.beginPath();
-          ctx.moveTo(7.5, bob - 5.5); ctx.lineTo(3.5, bob - 6.2); ctx.lineTo(1, bob + 4.5); ctx.lineTo(5.8, bob + 2); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = '#fef08a';
-          ctx.fillRect(4.5, bob + 2.5, 4, 2.2);
-        } else if (c.profile === 'business') {
-          ctx.fillStyle = '#f8fafc';
-          ctx.beginPath(); ctx.moveTo(-3.8, bob - 6); ctx.lineTo(3.8, bob - 6); ctx.lineTo(0, bob + 4.5); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = '#dc2626';
-          ctx.beginPath(); ctx.moveTo(0, bob - 5); ctx.lineTo(2, bob + 2); ctx.lineTo(0, bob + 6); ctx.lineTo(-2, bob + 2); ctx.closePath(); ctx.fill();
-        } else if (c.profile === 'tourist') {
-          // Diagonal camera strap + mini camera
-          ctx.strokeStyle = '#292524'; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.moveTo(-8, bob - 7); ctx.lineTo(7, bob + 7); ctx.stroke();
-          ctx.fillStyle = '#1f2937'; roundRect(3.5, bob + 3.5, 7, 5, 1.5); ctx.fill();
-          ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(7, bob + 6, 1.5, 0, Math.PI * 2); ctx.fill();
-        } else if (c.profile === 'student') {
-          // Backpack shoulder straps
-          ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2.4;
-          ctx.beginPath(); ctx.moveTo(-8.5, bob - 6); ctx.lineTo(-7.5, bob + 7); ctx.moveTo(8.5, bob - 6); ctx.lineTo(7.5, bob + 7); ctx.stroke();
-        } else if (c.profile === 'rush') {
-          // Sporty white racing shoulder stripes
-          ctx.strokeStyle = '#fef3c7'; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.moveTo(-11, bob - 3); ctx.lineTo(-5, bob - 6); ctx.moveTo(11, bob - 3); ctx.lineTo(5, bob - 6); ctx.stroke();
-        } else if (c.profile === 'regular') {
-          // Cozy knitted scarf + coffee pin
-          ctx.fillStyle = '#d97706';
-          roundRect(-9, bob - 6.5, 18, 4.8, 2.4); ctx.fill();
-          ctx.fillRect(3, bob - 2.5, 4.2, 8.5);
-          ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(-5, bob + 2.5, 2, 0, Math.PI * 2); ctx.fill();
-        } else {
-          // Crisp casual collar highlight
-          ctx.strokeStyle = 'rgba(255,255,255,0.42)'; ctx.lineWidth = 1.6;
-          ctx.beginPath(); ctx.arc(0, bob - 4, 5.2, 0.25, Math.PI - 0.25); ctx.stroke();
-        }
+      // Primary Blender 5.3 Cycles PBR 2.5D Directional Character Sprite
+      const drawnBlender = art.characters.complete && art.characters.naturalWidth > 0;
+      if (drawnBlender) {
+        ctx.save();
+        ctx.translate(0, bob);
+        ctx.rotate(isMoving ? stride * 0.065 : 0);
+        const spriteSize = isVip ? 68 : (isPlayer ? 66 : 62);
+        drawBlenderCharacter(isPlayer ? 'player' : role, c.profile, c.facing || (Math.PI / 2), 0, 0, spriteSize);
+        ctx.restore();
       }
-      ctx.restore();
 
-      // Head + Ears + Neck Shading
+      const sipPhase = isSeated ? Math.max(0, Math.sin(clock * 2.5 + ix * 0.09)) : 0;
+      const sleeveCol = isPlayer ? '#b56c2c' : (suit?.[0] || c.shirt || '#66695c');
       const skin = c.skin || '#fde0c5';
-      ctx.fillStyle = 'rgba(0,0,0,0.16)';
-      ctx.beginPath(); ctx.ellipse(0, -4.5 + bob, 6.2, 3.2, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = skin;
-      ctx.beginPath();
-      ctx.arc(-r * 0.64, -12 + bob, 3.1, 0, Math.PI * 2);
-      ctx.arc(r * 0.64, -12 + bob, 3.1, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(0, -12.5 + bob, r * 0.65, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(0,0,0,0.20)'; ctx.lineWidth = 1.4; ctx.stroke();
-
-      // Eyes with Directional Facing, Catchlights & Natural Blink
-      const eyeOffX = fx * 3.2;
-      const eyeOffY = fy * 2.1;
-      const blinking = Math.sin(clock * 1.9 + (c.x || 0) * 0.13) > 0.982;
-      ctx.fillStyle = '#1f1612';
-      if (blinking) {
-        ctx.strokeStyle = '#1f1612'; ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.moveTo(-6 + eyeOffX, -13 + bob + eyeOffY); ctx.lineTo(-2.8 + eyeOffX, -13 + bob + eyeOffY);
-        ctx.moveTo(2.8 + eyeOffX, -13 + bob + eyeOffY); ctx.lineTo(6 + eyeOffX, -13 + bob + eyeOffY);
-        ctx.stroke();
-      } else {
-        ctx.beginPath();
-        ctx.arc(-4.3 + eyeOffX, -13 + bob + eyeOffY, 2.0, 0, Math.PI * 2);
-        ctx.arc(4.3 + eyeOffX, -13 + bob + eyeOffY, 2.0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(-4.9 + eyeOffX, -13.7 + bob + eyeOffY, 0.7, 0, Math.PI * 2);
-        ctx.arc(3.7 + eyeOffX, -13.7 + bob + eyeOffY, 0.7, 0, Math.PI * 2);
-        ctx.fill();
+      if (!drawnBlender) {
+        // Fallback procedural body only if atlas has not loaded yet
+        ctx.fillStyle = isPlayer ? '#d4873e' : (suit?.[0] || c.shirt || '#76796a');
+        ctx.beginPath(); ctx.ellipse(0, bob, r * 0.8, r * 0.72, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = skin;
+        ctx.beginPath(); ctx.arc(0, -12 + bob, r * 0.62, 0, Math.PI * 2); ctx.fill();
       }
 
-      // Soft warm cheek tint
-      if (!isStaff && (c.patience == null || c.patience >= 0.35)) {
-        ctx.fillStyle = 'rgba(244,114,182,0.18)';
-        ctx.beginPath();
-        ctx.ellipse(-6.8 + eyeOffX * 0.5, -10.5 + bob + eyeOffY * 0.5, 2.2, 1.3, 0, 0, Math.PI * 2);
-        ctx.ellipse(6.8 + eyeOffX * 0.5, -10.5 + bob + eyeOffY * 0.5, 2.2, 1.3, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Expressive Mouth (Smiling, Sipping, or Impatient)
-      const sipPhase = isSeated ? Math.max(0, Math.sin(clock * 2.5 + c.x * 0.09)) : 0;
-      if (isSeated && sipPhase > 0.55) {
-        ctx.fillStyle = '#7c3f36';
-        ctx.beginPath(); ctx.arc(eyeOffX * 0.4, -8.3 + bob + eyeOffY * 0.4, 1.8, 0, Math.PI * 2); ctx.fill();
-      } else if (!isStaff) {
-        ctx.strokeStyle = c.patience < 0.28 ? '#991b1b' : '#714b43';
-        ctx.lineWidth = 1.45;
-        ctx.beginPath();
-        ctx.arc(eyeOffX * 0.35, -8.5 + bob + eyeOffY * 0.35, 2.8, c.patience < 0.28 ? Math.PI * 1.15 : 0.15, c.patience < 0.28 ? Math.PI * 1.85 : Math.PI - 0.15);
-        ctx.stroke();
-      }
-
-      // Hair / Staff Cap & Directional Visor / Chef Toque / VIP Crown
-      if (isStaff) {
-        if (role === 'cook') {
-          // Pleated white chef toque
-          ctx.fillStyle = '#faf8f2';
-          ctx.beginPath();
-          ctx.arc(-5, -23 + bob, 6.2, 0, Math.PI * 2);
-          ctx.arc(0, -25.5 + bob, 7.2, 0, Math.PI * 2);
-          ctx.arc(5, -23 + bob, 6.2, 0, Math.PI * 2);
-          ctx.fill();
-          roundRect(-9.5, -22 + bob, 19, 6, 2); ctx.fill();
-          ctx.strokeStyle = 'rgba(0,0,0,0.16)'; ctx.lineWidth = 1.1; ctx.stroke();
-        } else {
-          const capMain = isPlayer ? '#a65d2a' : (suit?.[0] || '#326b73');
-          const capTrim = isPlayer ? '#f6d186' : (suit?.[1] || '#a7dbce');
-          // Directional Visor Brim rotated toward facing direction
-          ctx.save();
-          ctx.translate(fx * 5.2, -16.5 + bob + fy * 3.0);
-          ctx.rotate(c.facing || 0);
-          ctx.fillStyle = capTrim;
-          ctx.beginPath();
-          ctx.ellipse(4.8, 0, 6.2, 8.6, 0, -Math.PI * 0.55, Math.PI * 0.55);
-          ctx.closePath(); ctx.fill();
-          ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 1.1; ctx.stroke();
-          ctx.restore();
-          // Cap Crown Dome
-          ctx.fillStyle = capMain;
-          ctx.beginPath();
-          ctx.arc(0, -16.8 + bob, r * 0.65, Math.PI * 0.92, Math.PI * 2.08);
-          ctx.closePath(); ctx.fill();
-          ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineWidth = 1.2; ctx.stroke();
-          // Cap front badge pin
-          ctx.fillStyle = isPlayer ? '#ffca28' : '#fef3c7';
-          ctx.beginPath(); ctx.arc(fx * 4.5, -18.8 + bob + fy * 1.4, 2.2, 0, Math.PI * 2); ctx.fill();
-        }
-      } else {
-        // Multi-style Customer Hair (deterministic from look/hair/profile)
-        const hairCol = c.hair || '#3f2e26';
-        const hSeed = ((c.look || 0) + (hairCol.charCodeAt(1) || 0) + (c.profile ? c.profile.charCodeAt(0) : 0)) % 5;
-        ctx.fillStyle = hairCol;
-        if (hSeed === 0) {
-          // Side-swept wave
-          ctx.beginPath(); ctx.arc(0, -15.8 + bob, r * 0.66, Math.PI * 0.92, Math.PI * 2.08); ctx.fill();
-          ctx.beginPath(); ctx.ellipse(-5.5, -18.5 + bob, 6.5, 4.0, -0.35, 0, Math.PI * 2); ctx.fill();
-        } else if (hSeed === 1) {
-          // High top-knot bun with ribbon tie
-          ctx.beginPath(); ctx.arc(0, -15.5 + bob, r * 0.64, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
-          ctx.beginPath(); ctx.arc(0, -25.2 + bob, 5.4, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = c.shirt || '#f59e0b';
-          roundRect(-4.5, -22 + bob, 9, 2.2, 1); ctx.fill();
-        } else if (hSeed === 2) {
-          // Fluffy curly puff curls
-          for (const [hx, hy, hr] of [[-7.5, -17.5, 5.2], [0, -20.8, 6.4], [7.5, -17.5, 5.2], [-4.5, -20.2, 5.2], [4.5, -20.2, 5.2]]) {
-            ctx.beginPath(); ctx.arc(hx, hy + bob, hr, 0, Math.PI * 2); ctx.fill();
-          }
-        } else if (hSeed === 3) {
-          // Sleek chin-framing bob
-          ctx.beginPath(); ctx.arc(0, -15.5 + bob, r * 0.68, Math.PI * 0.85, Math.PI * 2.15); ctx.fill();
-          roundRect(-12.5, -16 + bob, 3.6, 8.5, 1.8); ctx.fill();
-          roundRect(8.9, -16 + bob, 3.6, 8.5, 1.8); ctx.fill();
-        } else {
-          // Sculpted pompadour
-          ctx.beginPath(); ctx.arc(0, -16 + bob, r * 0.64, Math.PI, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.ellipse(1.5, -20.5 + bob, 9.2, 4.4, -0.18, 0, Math.PI * 2); ctx.fill();
-        }
-        // Subtle hair sheen highlight
-        ctx.fillStyle = 'rgba(255,255,255,0.16)';
-        ctx.beginPath(); ctx.ellipse(-2.5, -19.5 + bob, 4.5, 1.7, -0.2, 0, Math.PI * 2); ctx.fill();
-
-        // Glasses / Headphones / Sunhat / VIP Crown Emblem
-        if (c.look === 1 && !isVip) {
-          ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.3;
-          ctx.strokeRect(-7.8 + eyeOffX * 0.6, -15 + bob + eyeOffY * 0.6, 6.2, 4);
-          ctx.strokeRect(1.6 + eyeOffX * 0.6, -15 + bob + eyeOffY * 0.6, 6.2, 4);
-          ctx.beginPath(); ctx.moveTo(-1.6 + eyeOffX * 0.6, -13.2 + bob + eyeOffY * 0.6); ctx.lineTo(1.6 + eyeOffX * 0.6, -13.2 + bob + eyeOffY * 0.6); ctx.stroke();
-        } else if (c.look === 2 && !isVip) {
-          ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.arc(0, -13.5 + bob, r * 0.72, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
-          ctx.fillStyle = '#fef08a';
-          roundRect(-13.5, -15.5 + bob, 3.4, 6.5, 1.5); ctx.fill();
-          roundRect(10.1, -15.5 + bob, 3.4, 6.5, 1.5); ctx.fill();
-        }
-        if (c.profile === 'tourist') {
-          ctx.fillStyle = '#f3d999';
-          ctx.beginPath(); ctx.ellipse(0, -21 + bob, 14.5, 4.2, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#0ea5e9'; roundRect(-7.5, -24 + bob, 15, 3, 1.5); ctx.fill();
-        }
-        if (isVip) {
-          // Gleaming Golden VIP Crown Emblem
-          const crownY = -25.5 + bob + Math.sin(clock * 4 + c.x) * 0.8;
-          ctx.fillStyle = '#fbbf24';
-          ctx.beginPath();
-          ctx.moveTo(-8, crownY + 4);
-          ctx.lineTo(-9, crownY - 4);
-          ctx.lineTo(-4, crownY);
-          ctx.lineTo(0, crownY - 6.5);
-          ctx.lineTo(4, crownY);
-          ctx.lineTo(9, crownY - 4);
-          ctx.lineTo(8, crownY + 4);
-          ctx.closePath(); ctx.fill();
-          ctx.strokeStyle = '#92400e'; ctx.lineWidth = 1.2; ctx.stroke();
-          ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(0, crownY + 1, 1.6, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(-4.5, crownY + 1.4, 1.1, 0, Math.PI * 2); ctx.arc(4.5, crownY + 1.4, 1.1, 0, Math.PI * 2); ctx.fill();
-        }
+      // Customer Mood / Satisfaction Reaction Bubble
+      if (!isStaff && (c.moodEmoji || (c.state === 'queue' && c.patience < 0.35))) {
+        const em = c.moodEmoji || '⏳';
+        ctx.font = '14px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText(em, 15, -28 + bob);
       }
 
       // Seated Guest Cup-in-Hand & Live Sipping Steam Wisps
@@ -3089,15 +3362,13 @@
         const cupType = stack?.[0] || 'coffee';
         const cupX = -8 + sipPhase * 4.5;
         const cupY = -1.5 - sipPhase * 6.5 + bob;
-        // Raised forearm + hand holding cup
-        ctx.strokeStyle = sleeveCol; ctx.lineWidth = 4.2; ctx.lineCap = 'round';
+        ctx.strokeStyle = sleeveCol; ctx.lineWidth = 3.8; ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(-11, bob + 2); ctx.lineTo(cupX, cupY + 3); ctx.stroke();
         ctx.fillStyle = skin;
-        ctx.beginPath(); ctx.arc(cupX, cupY + 2.5, 2.8, 0, Math.PI * 2); ctx.fill();
-        drawItem(cupType, cupX, cupY - 1, 0.54);
-        // Delicate sipping steam curl on hot drinks
+        ctx.beginPath(); ctx.arc(cupX, cupY + 2.5, 2.6, 0, Math.PI * 2); ctx.fill();
+        drawItem(cupType, cupX, cupY - 1, 0.56);
         if (!coldCups.has(cupType) && cupType !== 'iced' && cupType !== 'iceCream') {
-          const sp = (clock * 1.1 + c.x * 0.05) % 1;
+          const sp = (clock * 1.1 + ix * 0.05) % 1;
           ctx.save();
           ctx.strokeStyle = `rgba(255,250,240,${(Math.sin(sp * Math.PI) * 0.52).toFixed(3)})`;
           ctx.lineWidth = 1.4;
@@ -3108,23 +3379,10 @@
           ctx.restore();
         }
       } else if (stack && stack.length > 0) {
-        // Staff / Player Carrying Serving Tray Animation OR Customer Carry Stack
         const sway = isPlayer ? player.swayX : 0;
         if (isStaff) {
           const trayX = fx * 15 + sway * 0.55;
           const trayY = fy * 7 - 1 + bob * 0.5;
-          // Outstretched carrying forearms + hands
-          ctx.strokeStyle = sleeveCol; ctx.lineWidth = 4.2; ctx.lineCap = 'round';
-          ctx.beginPath();
-          ctx.moveTo(-9, bob + 2); ctx.lineTo(trayX - 9, trayY + 2);
-          ctx.moveTo(9, bob + 2); ctx.lineTo(trayX + 9, trayY + 2);
-          ctx.stroke();
-          ctx.fillStyle = skin;
-          ctx.beginPath();
-          ctx.arc(trayX - 9.5, trayY + 2, 2.6, 0, Math.PI * 2);
-          ctx.arc(trayX + 9.5, trayY + 2, 2.6, 0, Math.PI * 2);
-          ctx.fill();
-          // 2.5D Wooden & Brass Serving Tray
           ctx.fillStyle = 'rgba(0,0,0,0.28)';
           ctx.beginPath(); ctx.ellipse(trayX, trayY + 5, 16, 7.5, 0, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = '#5c3820';
@@ -3132,16 +3390,14 @@
           ctx.fillStyle = '#8b5732';
           ctx.beginPath(); ctx.ellipse(trayX, trayY + 0.8, 14.5, 6.2, 0, 0, Math.PI * 2); ctx.fill();
           ctx.strokeStyle = '#f3c978'; ctx.lineWidth = 1.4; ctx.stroke();
-          // Stacked items visibly riding on the serving tray
           for (let i = 0; i < Math.min(8, stack.length); i++) {
-            const ix = trayX + sway * (i * 0.28) + (i % 2 ? 1.5 : -1.5);
-            const iy = trayY - 4 - i * 9.5;
-            drawItem(stack[i], ix, iy, 0.82);
+            const tx = trayX + sway * (i * 0.28) + (i % 2 ? 1.5 : -1.5);
+            const ty = trayY - 4 - i * 9.5;
+            drawItem(stack[i], tx, ty, 0.82);
           }
-          // Subtle live steam rising from carried hot cup on tray
           const topItem = stack[stack.length - 1];
           if (!coldCups.has(topItem) && topItem !== 'iced' && topItem !== 'iceCream') {
-            const sp = (clock * 1.3 + c.x * 0.04) % 1;
+            const sp = (clock * 1.3 + ix * 0.04) % 1;
             const topY = trayY - 12 - Math.min(7, stack.length - 1) * 9.5;
             ctx.strokeStyle = `rgba(255,250,242,${(Math.sin(sp * Math.PI) * 0.48).toFixed(3)})`;
             ctx.lineWidth = 1.5;
@@ -3171,6 +3427,7 @@
 
       ctx.restore();
     }
+    /* _LEGACY_CHAR_END_ */
 
     function draw25DBox(x, y, w, h, topColor, frontColor, radius = 12) {
       // Soft dual-layer 2.5D contact drop shadow
@@ -3688,17 +3945,10 @@
     function drawBranchPendantAndPool(x, topY, poolY, theme, clock, isLow, isNight) {
       const style = theme.pendantStyle || 'brassDome';
       const flicker = style === 'chaletIron' ? (0.86 + 0.14 * Math.sin(clock * 8.5 + x)) : 1;
-      // Branch-tailored floor/counter light pool
+      // Branch-tailored floor/counter light pool via pre-baked sprite (zero per-frame gradient allocation!)
       if (!isLow) {
         const r = isNight ? 168 : 142;
-        const pool = ctx.createRadialGradient(x, poolY, 8, x, poolY, r);
-        pool.addColorStop(0, theme.lampPool || theme.lampGlow);
-        pool.addColorStop(1, 'rgba(255,220,140,0)');
-        ctx.save();
-        ctx.globalAlpha = (isNight ? 1.15 : 0.85) * flicker;
-        ctx.fillStyle = pool;
-        ctx.fillRect(x - r, poolY - r, r * 2, r * 2);
-        ctx.restore();
+        drawCachedLightPool(x, poolY, r, (isNight ? 0.82 : 0.55) * flicker);
       }
       // Hanging Cord & Signature Branch Pendant Shade
       ctx.save();
@@ -3796,22 +4046,18 @@
       }
       ctx.restore();
     }
-    function render() {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
+    function render(renderAlpha = 1) {
+      const w = camera.viewW;
+      const h = camera.viewH;
       if (!Cafe.visible) return;
+      const alpha = Math.max(0, Math.min(1, renderAlpha));
       const clock = state.cafeClock || 0;
       const theme = branchTheme();
       const qTier = Cafe.quality();
       const isLow = qTier === 'low';
       const isHigh = qTier === 'high' || qTier === 'ultra';
-      const patterns = ensureFloorPatterns(state.branch || 0);
-      const background = ctx.createLinearGradient(0, 0, 0, h);
-      background.addColorStop(0, theme.bg[0]);
-      background.addColorStop(.5, theme.bg[1]);
-      background.addColorStop(1, theme.bg[2]);
-      ctx.fillStyle = background;
-      ctx.fillRect(0, 0, w, h);
+      const bgCache = ensureBgVignetteCache(state.branch || 0, w, h, qTier);
+      ctx.drawImage(bgCache.bgCanvas, 0, 0, w, h);
 
       const atmosphere=cafeAtmosphere();
       if (Cafe.quality() !== 'low' && atmosphere.rain) {
@@ -3823,68 +4069,26 @@
         }
       }
       ctx.save();
-      const shakeX = camera.shake > 0 ? (Math.random() - 0.5) * camera.shake : 0;
-      const shakeY = camera.shake > 0 ? (Math.random() - 0.5) * camera.shake : 0;
-      if (h > w && w < 690 || stageOf()>0) {
-        const half = w / (2 * camera.zoom);
-        camera.x += (Math.min(WORLD.right - half, Math.max(WORLD.left + half, player.x)) - camera.x) * .13;
-      } else camera.x = 560;
-      ctx.translate(w / 2 + shakeX, h * .46 + shakeY);
+      // Interpolated read-only camera transform (NEVER mutates camera.x / camera.y!)
+      const rawCamX = camera.prevX + (camera.x - camera.prevX) * alpha;
+      const rawCamY = camera.prevY + (camera.y - camera.prevY) * alpha;
+      // Snap screen translation to physical pixel grid to eliminate subpixel tile shimmer
+      const dpr = camera.dpr || 1;
+      const screenOriginX = Math.round((w * camera.anchorX - rawCamX * camera.zoom + camera.shakeX) * dpr) / dpr;
+      const screenOriginY = Math.round((h * camera.anchorY - rawCamY * camera.zoom + camera.shakeY) * dpr) / dpr;
+      camera.renderX = rawCamX;
+      camera.renderY = rawCamY;
+      ctx.translate(screenOriginX, screenOriginY);
       ctx.scale(camera.zoom, camera.zoom);
-      ctx.translate(-camera.x, -camera.y);
 
+      const viewHalfW = w / (2 * camera.zoom);
+      const viewHalfH = h / (2 * camera.zoom);
       const wingFixtures=[];
-      if (stageOf()>0) drawWings(camera.x-w/(2*camera.zoom)-100,camera.x+w/(2*camera.zoom)+100,wingFixtures);
-      if(camera.x-w/(2*camera.zoom)<1050) skyline(WORLD.left,-128,1050-WORLD.left,238);
-      // 1. Floor: Rich Warm Wooden Planks & Grouted Ceramic Kitchen Tiles (Branch-Specific Palette)
-      ctx.save();
-      roundRect(WORLD.left, WORLD.top, 1050 - WORLD.left, WORLD.bottom - WORLD.top, 24);
-      const floor = ctx.createLinearGradient(0, WORLD.top, 0, WORLD.bottom);
-      floor.addColorStop(0, theme.floorTop); floor.addColorStop(1, theme.floorBot);
-      ctx.fillStyle = floor;
-      ctx.fill();
-      ctx.clip();
-
-      if (Cafe.quality() !== 'low' && theme.wood && art.wood.complete && art.wood.naturalWidth) {
-        oakPattern ||= ctx.createPattern(art.wood,'repeat');
-        ctx.fillStyle=oakPattern;ctx.globalAlpha=state.branch===0?.42:.28;
-        ctx.fillRect(WORLD.left,WORLD.kitchenDividerY,1050-WORLD.left,WORLD.bottom-WORLD.kitchenDividerY);
-        ctx.globalAlpha=1;
-      }
-      // Staggered wooden plank joints, subtle woodgrain & satin edge highlights
-      if (patterns.plank) {
-        ctx.fillStyle = patterns.plank;
-        ctx.fillRect(WORLD.left, WORLD.kitchenDividerY, 1050 - WORLD.left, WORLD.bottom - WORLD.kitchenDividerY);
-      }
-
-      // Kitchen grouted checkered tiles with subtle ceramic bevel
-      if (patterns.tile) {
-        ctx.fillStyle = patterns.tile;
-        ctx.fillRect(WORLD.left, WORLD.top, 1050 - WORLD.left, WORLD.kitchenDividerY - WORLD.top);
-      }
-
-      // Brass-and-timber floor divider molding between kitchen tiles & dining wood floor
-      ctx.fillStyle = 'rgba(30,18,10,0.34)';
-      ctx.fillRect(WORLD.left, WORLD.kitchenDividerY - 3, 1050 - WORLD.left, 8);
-      ctx.fillStyle = theme.counterTrim;
-      ctx.fillRect(WORLD.left, WORLD.kitchenDividerY - 1, 1050 - WORLD.left, 2.5);
-
-      // Subtle interior wall base ambient occlusion along top, left & right room edges
-      const topAo = ctx.createLinearGradient(0, WORLD.top, 0, WORLD.top + 32);
-      topAo.addColorStop(0, 'rgba(20,11,5,0.30)'); topAo.addColorStop(1, 'rgba(20,11,5,0)');
-      ctx.fillStyle = topAo;
-      ctx.fillRect(WORLD.left, WORLD.top, 1050 - WORLD.left, 32);
-
-      const leftAo = ctx.createLinearGradient(WORLD.left, 0, WORLD.left + 20, 0);
-      leftAo.addColorStop(0, 'rgba(20,11,5,0.22)'); leftAo.addColorStop(1, 'rgba(20,11,5,0)');
-      ctx.fillStyle = leftAo;
-      ctx.fillRect(WORLD.left, WORLD.top, 20, WORLD.bottom - WORLD.top);
-
-      const rightAo = ctx.createLinearGradient(1050, 0, 1030, 0);
-      rightAo.addColorStop(0, 'rgba(20,11,5,0.22)'); rightAo.addColorStop(1, 'rgba(20,11,5,0)');
-      ctx.fillStyle = rightAo;
-      ctx.fillRect(1030, WORLD.top, 20, WORLD.bottom - WORLD.top);
-      ctx.restore();
+      if (stageOf()>0) drawWings(rawCamX - viewHalfW - 100, rawCamX + viewHalfW + 100, wingFixtures);
+      if (rawCamX - viewHalfW < 1050) skyline(WORLD.left,-128,1050-WORLD.left,238);
+      // 1. Cached Static Floor Layer (Single Offscreen Blit — Zero Per-Frame Pattern/Gradient Rebuilds!)
+      const cachedFloor = ensureStaticFloorCache(state.branch || 0, qTier);
+      ctx.drawImage(cachedFloor, WORLD.left, WORLD.top);
 
       // Top Cafe Wall (2.5D Branch-Themed with Brass Trim, Chalkboard Menu & Coffee-Bean Shelves)
       draw25DBox(560, WORLD.top - 16, 1050 - WORLD.left + 20, 44, theme.wallTop, theme.wallFront, 14);
@@ -3904,28 +4108,31 @@
       ctx.restore();
 
       ctx.fillStyle = theme.counterPanel;
-      roundRect(420, WORLD.top - 32, 280, 32, 10); ctx.fill();
+      roundRect(415, WORLD.top - 35, 290, 42, 10); ctx.fill();
       ctx.strokeStyle = '#ffca28'; ctx.lineWidth = 2; ctx.stroke();
       ctx.fillStyle = '#ffca28';
-      ctx.font = '700 18px Fredoka, sans-serif';
+      ctx.font = '700 17px Fredoka, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(Cafe.t('GND Kafe Telaşı', 'GND Cafe Rush'), 560, WORLD.top - 10);
-      ctx.fillStyle = '#ffe2ad'; ctx.font = '12px system-ui';
-      ctx.fillText('Gündoğdu Technologies', 560, WORLD.top + 15);
+      ctx.fillText(Cafe.t('GND Kafe Telaşı', 'GND Cafe Rush'), 560, WORLD.top - 15);
+      ctx.fillStyle = '#ffe2ad'; ctx.font = '600 10.5px system-ui';
+      ctx.fillText('Gündoğdu Technologies', 560, WORLD.top + 1);
 
-      const lamp = ctx.createRadialGradient(560, 112, 10, 560, 112, 420);
-      lamp.addColorStop(0, theme.lampGlow); lamp.addColorStop(1, 'rgba(255,191,102,0)');
-      ctx.fillStyle = lamp;
-      ctx.fillRect(WORLD.left, WORLD.top, WORLD.right - WORLD.left, 440);
+      drawCachedLightPool(560, 210, 320, 0.42);
 
-      // Potted Cafe Plants with Layered Leaves (Wall & Dining Accents)
-      [130, 875, 1015].forEach((x, idx) => {
-        drawPottedPlant(x, WORLD.top + 22, 1.0, theme, clock, idx * 1.7);
+      // Blender 5.3 PBR Potted Monstera Plants & Brass Olive Trees (Wall & Dining Accents)
+      [[130, WORLD.top + 22, 6, 56], [875, WORLD.top + 22, 7, 58], [1015, WORLD.top + 22, 6, 56],
+       [104, 455, 7, 52], [104, 575, 6, 50], [626, WORLD.bottom - 14, 6, 46], [786, WORLD.bottom - 14, 7, 46]].forEach(([px, py, fcell, psz], idx) => {
+        if (Math.abs(px - rawCamX) > viewHalfW + 80) return;
+        drawContactShadow(px, py + 14, 18, 7, 0.28);
+        if (!drawBlenderFurniture(fcell, px, py - 6, psz, psz)) {
+          drawPottedPlant(px, py, psz / 54, theme, clock, idx * 1.7);
+        }
       });
-      drawPottedPlant(104, 455, 0.86, theme, clock, 3.2);
-      drawPottedPlant(104, 575, 0.86, theme, clock, 4.9);
-      drawPottedPlant(626, WORLD.bottom - 14, 0.78, theme, clock, 6.1);
-      drawPottedPlant(786, WORLD.bottom - 14, 0.78, theme, clock, 7.4);
+      // Blender 5.3 Prep Sink decorative kitchen anchor on far left wall
+      if (Math.abs(118 - rawCamX) <= viewHalfW + 90) {
+        drawContactShadow(118, 178, 36, 11, 0.28);
+        drawBlenderEquipment(8, 118, 152, 86, 86);
+      }
 
       // Branch-Tailored Hanging Pendant Lamps & Warm Ambient Floor Light Pools (6 distinct vibes)
       [285, 520, 755].forEach(x => {
@@ -3934,11 +4141,7 @@
       if (!isLow) {
         [245, 455, 705].forEach(x => {
           const r = atmosphere.night ? 150 : 122;
-          const diningPool = ctx.createRadialGradient(x, 545, 8, x, 545, r);
-          diningPool.addColorStop(0, theme.lampPool || theme.lampGlow);
-          diningPool.addColorStop(1, 'rgba(255,220,140,0)');
-          ctx.fillStyle = diningPool;
-          ctx.fillRect(x - r, 545 - r, r * 2, r * 2);
+          drawCachedLightPool(x, 545, r, atmosphere.night ? 0.65 : 0.42);
         });
       }
 
@@ -3962,10 +4165,7 @@
         ctx.save();
         ctx.globalCompositeOperation='screen';
         for(const x of [250,550,850]){
-          const light=ctx.createRadialGradient(x,242,10,x,242,158);
-          light.addColorStop(0,atmosphere.night?'rgba(218,148,74,0.46)':theme.lampGlow);
-          light.addColorStop(1,'rgba(255,220,124,0)');
-          ctx.fillStyle=light;ctx.fillRect(x-158,84,316,316);
+          drawCachedLightPool(x, 242, 158, atmosphere.night ? 0.72 : 0.36);
         }
         if (isHigh) {
           // Subtle sunlit/pendant dust motes in upper quality tiers
@@ -4005,16 +4205,18 @@
       });
       drawZone(register.zoneX, register.zoneY, register.zoneR, '#ffca28', 'KASA');
 
-      // Trash Bin
+      // Trash Bin (Blender 5.3 PBR Brass-Rimmed Bin)
       ctx.save();
       ctx.translate(trashBin.x, trashBin.y);
       ctx.fillStyle = 'rgba(239,68,68,0.18)';
       ctx.beginPath(); ctx.arc(0, 0, trashBin.r, 0, Math.PI * 2); ctx.fill();
       drawContactShadow(0, 16, 19, 8, 0.30);
-      ctx.fillStyle = '#475569';
-      roundRect(-16, -18, 32, 34, 6); ctx.fill();
-      ctx.fillStyle = '#94a3b8';
-      roundRect(-19, -22, 38, 8, 3); ctx.fill();
+      if (!drawBlenderFurniture(10, 0, -4, 58, 58)) {
+        ctx.fillStyle = '#475569';
+        roundRect(-16, -18, 32, 34, 6); ctx.fill();
+        ctx.fillStyle = '#94a3b8';
+        roundRect(-19, -22, 38, 8, 3); ctx.fill();
+      }
       ctx.fillStyle = '#ef4444';
       ctx.font = '700 11px Nunito, sans-serif';
       ctx.textAlign = 'center';
@@ -4135,15 +4337,17 @@
       // 4. Depth-Sorted 2.5D Renderables (Machines, Counter, Tables, Characters)
       const renderList = wingFixtures;
 
-      // Stations (Grounded Drop-Shadows, Glowing Status Lights & Rising Animated Steam Wisps)
+      // Stations (Blender 5.3 PBR 2.5D Equipment Atlas with Visual Upgrade Tiers + Live Brew Progress & Steam)
       Object.values(stations).forEach(st => {
-        if (!st.unlocked() || Math.abs(st.x-camera.x)>w/camera.zoom/2+145) return;
+        if (!st.unlocked() || Math.abs(st.x - rawCamX) > viewHalfW + 145 || Math.abs(st.y - rawCamY) > viewHalfH + 145) return;
         renderList.push({
           y: st.y,
           draw: () => {
-            // Soft grounded contact shadow beneath every coffee/bakery/kitchen station
             drawContactShadow(st.x, st.y + 27, st.w * 0.48, 13, 0.34);
-            if(drawFixture(fixtureType(st.type),st.x,st.y-16,st.w+47,106)) {
+            const eqCell = equipmentCellForStation(st);
+            const drawnPbr = drawBlenderEquipment(eqCell, st.x, st.y - 16, st.w + 46, 118) ||
+                             drawFixture(fixtureType(st.type), st.x, st.y - 16, st.w + 47, 106);
+            if (drawnPbr) {
               const progress=Math.min(1,st.timer/getMachineInterval(st.baseInterval));
               const accent=fixtureType(st.type)===2?'#a9e8ec':fixtureType(st.type)===3?'#ffb45c':'#eed09a';
               if(st.items.length<getStationCapacity(st)&&progress>0){
@@ -4159,7 +4363,7 @@
               ctx.strokeStyle='rgba(243,201,120,0.55)';ctx.lineWidth=1;ctx.stroke();
               ctx.fillStyle=advanced?'#6ee7b7':'#f3c978';
               roundRect(st.x-38,st.y+19.5,76*progress,5,2.5);ctx.fill();
-              st.items.slice(-8).forEach((item,index)=>drawItem(item,st.x-31+(index%4)*20,st.y+7-Math.floor(index/4)*12,.62));
+              st.items.slice(-8).forEach((item,index)=>drawItem(item,st.x-31+(index%4)*20,st.y+7-Math.floor(index/4)*12,.64));
               drawStationSteamWisps(st, clock);
               return;
             }
@@ -4302,9 +4506,9 @@
             });
           });
 
-          // Cash Register with grounded contact shadow & glowing ready status light
+          // Cash Register (Blender 5.3 PBR POS Tablet + Cash Drawer + Tip Jar)
           drawContactShadow(register.x, register.y + 13, 34, 10, 0.30);
-          const regFixture = drawFixture(7, register.x, register.y - 12, 77, 67);
+          const regFixture = drawBlenderEquipment(9, register.x, register.y - 14, 84, 80) || drawFixture(7, register.x, register.y - 12, 77, 67);
           if (!regFixture) {
             draw25DBox(register.x, register.y - 8, 56, 42, '#475569', '#1e293b', 10);
             ctx.fillStyle = '#22c55e';
@@ -4331,21 +4535,19 @@
         }
       });
 
-      // Unlocked VIP Tables (Golden VIP Aura/Trim, Chair & Pedestal Contact Shadows, Warm Table Lamp Glow)
+      // Unlocked VIP Tables (Blender 5.3 PBR Luxury Velvet VIP Table & Glowing Brass Lamp + Branch Diversity)
       tables.forEach((t, idx) => {
-        if (!state.upgrades.tables[idx] || Math.abs(t.x-camera.x)>w/camera.zoom/2+145) return;
+        if (!state.upgrades.tables[idx] || Math.abs(t.x - rawCamX) > viewHalfW + 145 || Math.abs(t.y - rawCamY) > viewHalfH + 145) return;
         renderList.push({
           y: t.y,
           draw: () => {
             drawVipTableAura(t, clock);
-            // Distinct contact shadows for left chair, central table pedestal & right chair
             drawContactShadow(t.x - 32, t.y + 24, 14, 7, 0.30);
             drawContactShadow(t.x + 32, t.y + 24, 14, 7, 0.30);
             drawContactShadow(t.x, t.y + 26, 22, 9.5, 0.34);
-            // Plush VIP velvet seating chairs flanking the table
-            drawVipVelvetChairs(t, theme);
 
-            if(drawFixture(5,t.x,t.y-5,98,88)) {
+            const tableCell = t.stage ? (state.branch || 0) : 5;
+            if (drawBlenderFurniture(tableCell, t.x, t.y - 10, 114, 106) || drawFixture(5, t.x, t.y - 5, 98, 88)) {
               // Warm amber halo from the brass tabletop lamp
               const lampStrength = (t.state === 'occupied' ? 0.30 : 0.18) + (atmosphere.night ? 0.14 : 0);
               const lampHalo = ctx.createRadialGradient(t.x + 8, t.y - 24, 2, t.x + 8, t.y - 24, 30);
@@ -4408,22 +4610,27 @@
         });
       });
 
-      // Player, Workers, Customers
-      renderList.push({ y: player.y, draw: () => drawCharacter(player, true, 'player') });
-      workers.filter(wk=>Math.abs(wk.x-camera.x)<w/camera.zoom/2+90).forEach(wk => renderList.push({ y: wk.y, draw: () => drawCharacter(wk, false, wk.role) }));
+      // Player, Workers, Customers (Interpolated for Silky 90/120 Hz Motion + Full X/Y Culling)
+      renderList.push({ y: player.y, draw: () => drawCharacter(player, true, 'player', alpha) });
+      workers.forEach(wk => {
+        if (Math.abs(wk.x - rawCamX) > viewHalfW + 100 || Math.abs(wk.y - rawCamY) > viewHalfH + 100) return;
+        renderList.push({ y: wk.y, draw: () => drawCharacter(wk, false, wk.role, alpha) });
+      });
       customers.forEach(c => {
-        if(Math.abs(c.x-camera.x)>w/camera.zoom/2+120)return;
+        if (Math.abs(c.x - rawCamX) > viewHalfW + 120 || Math.abs(c.y - rawCamY) > viewHalfH + 120) return;
         renderList.push({
           y: c.y,
           draw: () => {
+            const cx = Number.isFinite(c.prevX) ? c.prevX + (c.x - c.prevX) * alpha : c.x;
+            const cy = Number.isFinite(c.prevY) ? c.prevY + (c.y - c.prevY) * alpha : c.y;
             if(c.vehicle) {
-              drawContactShadow(c.x, c.y + 13, 28, 10, 0.30);
-              draw25DBox(c.x,c.y,48,23,'#b47650','#5a4239',9);
-              ctx.fillStyle='#b7d6dd';roundRect(c.x-9,c.y-12,17,13,3);ctx.fill();
-            } else drawCharacter(c, false, 'customer');
+              drawContactShadow(cx, cy + 13, 28, 10, 0.30);
+              draw25DBox(cx,cy,48,23,'#b47650','#5a4239',9);
+              ctx.fillStyle='#b7d6dd';roundRect(cx-9,cy-12,17,13,3);ctx.fill();
+            } else drawCharacter(c, false, 'customer', alpha);
             if (c.state === 'queue') {
               ctx.save();
-              ctx.translate(c.x, c.y - (c.profile === 'vip' ? 58 : 52));
+              ctx.translate(cx, cy - (c.profile === 'vip' ? 58 : 52));
               if (c.profile === 'vip' || c.regular || c.profile === 'regular' || c.group) {
                 ctx.textAlign = 'center';
                 ctx.font = 'bold 13px system-ui';
@@ -4448,9 +4655,9 @@
               ctx.restore();
             } else if (c.state === 'eating') {
               ctx.fillStyle = 'rgba(0,0,0,0.45)';
-              roundRect(c.x - 20, c.y - 44, 40, 6, 3); ctx.fill();
+              roundRect(cx - 20, cy - 44, 40, 6, 3); ctx.fill();
               ctx.fillStyle = '#4ade80';
-              roundRect(c.x - 20, c.y - 44, 40 * (1 - c.eatTimer / 4.8), 6, 3); ctx.fill();
+              roundRect(cx - 20, cy - 44, 40 * (1 - c.eatTimer / 4.8), 6, 3); ctx.fill();
             }
           }
         });
@@ -4583,22 +4790,8 @@
 
       ctx.restore();
 
-      // 8. Branch-Specific Warm Cafe Ambient Lighting Vignette & Virtual Joystick Overlay
-      const quality = Cafe.quality();
-      const vigStrength = quality === 'low' ? 0.55 : (quality === 'medium' || quality === 'med') ? 0.85 : 1.0;
-      ctx.save();
-      ctx.fillStyle = theme.warmTint;
-      ctx.fillRect(0, 0, w, h);
-      const rInner = Math.min(w, h) * 0.30;
-      const rOuter = Math.hypot(w, h) * 0.58;
-      const rim = ctx.createRadialGradient(w * 0.5, h * 0.48, rInner, w * 0.5, h * 0.48, rOuter);
-      rim.addColorStop(0, 'rgba(0,0,0,0)');
-      rim.addColorStop(0.66, 'rgba(0,0,0,0)');
-      rim.addColorStop(1, theme.vignetteEdge);
-      ctx.globalAlpha = vigStrength;
-      ctx.fillStyle = rim;
-      ctx.fillRect(0, 0, w, h);
-      ctx.restore();
+      // 8. Cached Branch-Specific Warm Cafe Ambient Lighting Vignette & Virtual Joystick Overlay
+      ctx.drawImage(bgCache.vigCanvas, 0, 0, w, h);
       if (atmosphere.night) {
         ctx.fillStyle='rgba(20,42,74,0.24)';
         ctx.fillRect(0,0,w,h);
@@ -4645,7 +4838,8 @@
         if (Number.isFinite(renderedAt) && Cafe.running && elapsed < .25) frameSamples.push(now - renderedAt);
         nextDraw += (Math.floor(Math.max(0, now - nextDraw) / drawInterval) + 1) * drawInterval;
         renderedAt = now;
-        render();
+        const renderAlpha = Cafe.running ? Math.max(0, Math.min(1, accumulated / simulationStep)) : 1;
+        render(renderAlpha);
       }
       if (now - measuredAt >= 5000) {
         Cafe.reportFrames(frameSamples);
@@ -4658,6 +4852,7 @@
     window.onload = function () {
       resizeCanvas();
       loadGame();
+      snapCameraToPlayer();
       Cafe.mount();
       requestAnimationFrame(loop);
     };
