@@ -1595,8 +1595,14 @@ function draw() {
     ctx.fillStyle = p.color;
     ctx.globalAlpha = Math.max(0, p.life * 2);
     if(p.pulse){
-      ctx.strokeStyle=p.color;ctx.lineWidth=1.5;
-      ctx.beginPath();ctx.arc(p.x,p.y,8+(1-p.life/.48)*(24+38*p.strength),0,Math.PI*2);ctx.stroke();
+      const prog = 1 - p.life / 0.48;
+      const rMain = 8 + prog * (24 + 38 * p.strength);
+      ctx.strokeStyle = p.color; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(p.x, p.y, rMain, 0, Math.PI * 2); ctx.stroke();
+      // V2.4 Secondary harmonic overtone interference ring
+      ctx.globalAlpha = Math.max(0, p.life * 1.15);
+      ctx.lineWidth = 1.0;
+      ctx.beginPath(); ctx.arc(p.x, p.y, rMain * 0.64, 0, Math.PI * 2); ctx.stroke();
     }else{
       const size=quality==='high'?3:2;
       ctx.fillRect(p.x-size/2,p.y-size/2,size,size);

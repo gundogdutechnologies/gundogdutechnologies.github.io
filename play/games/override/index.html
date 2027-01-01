@@ -1543,7 +1543,7 @@
         ctx.translate(offsetX + sx, offsetY + sy);
         ctx.scale(scale, scale);
 
-        // 1. Subtle Tactical Grid
+        // 1. V2.4 Cyber-Motherboard PCB Layer (IC packages, copper bus traces & animated data pulses)
         ctx.strokeStyle = 'rgba(0, 240, 255, 0.045)';
         ctx.lineWidth = 1;
         for (let x = 0; x <= WORLD_W; x += 30) {
@@ -1552,6 +1552,26 @@
         for (let y = 0; y <= WORLD_H; y += 30) {
           ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(WORLD_W, y); ctx.stroke();
         }
+        const pcbT = (now || 0) * 0.001;
+        ctx.save();
+        for (let ci = 0; ci < 5; ci++) {
+          const cx = 60 + ((ci * 173) % (WORLD_W - 120));
+          const cy = 60 + ((ci * 131) % (WORLD_H - 120));
+          ctx.fillStyle = 'rgba(12, 24, 42, 0.55)';
+          ctx.strokeStyle = 'rgba(0, 240, 255, 0.14)';
+          ctx.lineWidth = 1.2;
+          ctx.fillRect(cx - 18, cy - 12, 36, 24);
+          ctx.strokeRect(cx - 18, cy - 12, 36, 24);
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.28)';
+          for (let pin = -12; pin <= 12; pin += 6) {
+            ctx.fillRect(cx + pin - 1, cy - 15, 2, 3);
+            ctx.fillRect(cx + pin - 1, cy + 12, 2, 3);
+          }
+          const px = cx + 18 + ((pcbT * 38 + ci * 47) % 90);
+          ctx.fillStyle = 'rgba(0, 240, 255, 0.42)';
+          ctx.beginPath(); ctx.arc(px, cy, 2.0, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
 
         // 2. Draw Neon Paths
         paths.forEach(path => {
